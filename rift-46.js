@@ -14,7 +14,8 @@
 
   // calm tone of the shrine crystal for the decks; basalt lips; molten flow
   // one material for every deck half (vertex colours carry the tones) → 1 draw call per half
-  const deckMat = new T.MeshStandardMaterial({ vertexColors: true, emissive: A.lin('#0c3550'), emissiveIntensity: .2, roughness: .68, metalness: 0, flatShading: true });
+  const deckMat = underGlow(new T.MeshStandardMaterial({ vertexColors: true, emissive: A.lin('#0c3550'), emissiveIntensity: .2, roughness: .68, metalness: 0, flatShading: true }), .9, -.2, 0);   // deck: only the underside / keel, never the walking surface
+  deckMat.polygonOffset = true; deckMat.polygonOffsetFactor = -6; deckMat.polygonOffsetUnits = -18;  // depth order at this camera distance: snow < melt < crust < deck
   const TONE = { top: '#1f6a82', keel: '#123e52', rim: '#57b7cb', joint: '#3d93aa' };
   function merged(parts) {      // parts: [geometry, tone, x, y, z, sx, sy, sz]
     const pos = [], nor = [], col = [], m = new T.Matrix4(), q = new T.Quaternion(), c = new T.Color(), v = new T.Vector3(), nm = new T.Matrix3();
@@ -26,7 +27,7 @@
     }
     const out = new T.BufferGeometry(); out.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new T.Float32BufferAttribute(col, 3)); out.computeBoundingSphere(); return out;
   }
-  const basalt = A.material('#4c3d45'), basaltTop = A.material('#6a5560');
+  const basalt = underGlow(A.material('#4c3d45').clone(), .55, 2.4), basaltTop = underGlow(A.material('#6a5560').clone(), .55, 2.4);
 
   function lavaTexture() {
     const tex = A.texture(512, 64, (g, w, h) => {
@@ -57,7 +58,71 @@
   }
   // block-arena-lava-v2.glb: one 16×5 lava tile = 'Lava surface' (molten quad, emissive) + 'Floating crust'
   // (chipped basalt plates with ember edges, vertex colours) + animation 'Slow crust drift' (crust bob).
-  const LAVA_GLB = './block-arena-lava-v2.glb?v=48';
+  const LAVA_GLB = './block-arena-lava-v2.glb?v=49';
+  // --- 4.9 lava look: one world-space flow (left → right) shared by every tile, so the melt continues across
+  // tile joints and under the round platform; soft shadow under the decks; glow only in veins and at plate rims.
+  const FLOW = { speed: 2.4, slow: 1.45, tileW: 89.6 };                 // world units / s — slow, viscous
+  const deckU = [new T.Vector4(BX[0], 0, 0, 0), new T.Vector4(BX[1], 0, 0, 0)], flowU = { value: 0 };
+  const GLSL_COMMON = `uniform vec4 uDeck[2]; uniform float uFlow; varying vec2 vLavaW;
+    float deckShadow(vec2 w){ float s = 1.; for (int i = 0; i < 2; i++) { vec4 d = uDeck[i];
+      float dx = abs(w.x - d.x - 1.5) - ${BW / 2 + 1}.0, az = abs(w.y - ${RY}.0), inZ = min(az - d.y, d.y + ${DECK}.0 - az);
+      s *= 1. - .5 * smoothstep(0., 4., -dx) * smoothstep(-1.5, 2.5, inZ); } return s; }
+    float deckCover(vec2 w){ for (int i = 0; i < 2; i++) { vec4 d = uDeck[i]; float az = abs(w.y - ${RY}.0);
+      if (abs(w.x - d.x) < ${BW / 2}.0 && min(az - d.y, d.y + ${DECK}.0 - az) > 0.) return 1.; } return 0.; }
+    float sealFade(vec2 w){ return mix(.26, 1., smoothstep(55., 69., length(w - vec2(180., ${RY}.0)))); }`;
+  const WORLD_XZ = `vec4 lavaW = vec4(transformed, 1.0);
+    #ifdef USE_INSTANCING
+      lavaW = instanceMatrix * lavaW;
+    #endif
+    vLavaW = (modelMatrix * lavaW).xz;`;
+  const hook = (sh) => { sh.uniforms.uDeck = { value: deckU }; sh.uniforms.uFlow = flowU; };
+  // smooth, tileable blob mask for the large cooled-crust patches (soft gradients, no blur/mipmaps needed)
+  const crustMaskTex = A.texture(128, 128, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); const rng = A.rng(4907);
+    for (let i = 0; i < 26; i++) { const x = rng() * w, y = rng() * h, r = 12 + rng() * 22;
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.55, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r); } } }, true);
+  crustMaskTex.encoding = T.LinearEncoding;
+  function lavaSurfaceMaterial(tex) {               // unlit melt; brightness lives in narrow veins only
+    const m = new T.MeshBasicMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });   // over the winter snow strip
+    m.onBeforeCompile = (sh) => { hook(sh); sh.uniforms.uCrust = { value: crustMaskTex };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uDeck[2]; uniform float uFlow; varying vec2 vLavaW;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WORLD_XZ);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + '\nuniform sampler2D uCrust;').replace('#include <map_fragment>', `
+        float vv = clamp((vLavaW.y - ${RY - HALF}.0) / ${2 * HALF}.0, 0., 1.);
+        vec3 c1 = mapTexelToLinear(texture2D(map, vec2((vLavaW.x - uFlow * ${FLOW.speed}) / ${FLOW.tileW}, vv))).rgb;
+        vec3 c2 = mapTexelToLinear(texture2D(map, vec2((vLavaW.x - uFlow * ${FLOW.slow}) / ${(FLOW.tileW * 1.7).toFixed(2)} + .37, vv * .86 + .07))).rgb;
+        float l1 = dot(c1, vec3(.3, .59, .11)), l2 = dot(c2, vec3(.3, .59, .11));
+        float vein = max(smoothstep(.5, .84, l1), .7 * smoothstep(.58, .9, l2));    // narrow; two speeds → veins stretch
+        vec3 melt = mix(vec3(.11, .016, .004) + c1 * .07, vec3(1.0, .46, .09) * 1.6 + c1 * .3, vein);
+        // large calm patches of cooled crust: static in the world, so the moving veins slide around their edges
+        float n = texture2D(uCrust, vLavaW * vec2(.0062, .019) + vec2(.13, .41)).r * .7 + texture2D(uCrust, vLavaW * vec2(.013, .031)).r * .3;
+        float crust = smoothstep(.54, .7, n);
+        // one winding molten channel along the rift: it visibly slips under the platform and comes out on the far side
+        crust *= smoothstep(2.5, 8.5, abs(vLavaW.y - ${RY}.0 - (n - .55) * 11.));
+        float rim = crust * (1. - crust) * 4.;
+        vec3 skin = vec3(.042, .027, .025) + vec3(.5, .16, .04) * vein * .12;      // dark skin, faint glints only
+        melt = mix(melt, skin, crust) + vec3(1.0, .4, .08) * rim * (.35 + .9 * vein); // brightest right at the crust edges
+        diffuseColor.rgb = melt * sealFade(vLavaW) * deckShadow(vLavaW);`); };
+    return m;
+  }
+  function crustGlow(m) {                                     // brightest at the lower rim of each plate, calm tops
+    m.onBeforeCompile = (sh) => { hook(sh);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uDeck[2]; uniform float uFlow; varying vec2 vLavaW; varying float vPlateY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlateY = position.y;\n' + WORLD_XZ);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + '\nvarying float vPlateY;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nif (deckCover(vLavaW) > .5) discard;   // never shows through a deck\ndiffuseColor.rgb *= deckShadow(vLavaW);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, .38, .08) * 1.15 * smoothstep(.11, .0, vPlateY) * sealFade(vLavaW) * deckShadow(vLavaW);'); };
+    return m;
+  }
+  function underGlow(m, k, y0, side = .45) {                                  // soft orange from the melt on the lower faces of supports
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUgY; varying float vUgN;').replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 ugW = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          ugW = instanceMatrix * ugW;
+        #endif
+        ugW = modelMatrix * ugW; vUgY = ugW.y; vUgN = normalize(mat3(modelMatrix) * objectNormal).y;`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUgY; varying float vUgN;').replace('#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, .42, .12) * ${k.toFixed(2)} * smoothstep(${y0.toFixed(1)}, ${(y0 - 4).toFixed(1)}, vUgY) * (${side.toFixed(2)} + ${(1 - side).toFixed(2)} * max(0., -vUgN));`); };
+    return m;
+  }
   async function loadLavaTile() {
     if (typeof ArenaBinary === 'undefined') throw Error('ArenaBinary missing');
     const res = await fetch(LAVA_GLB, { cache: 'force-cache' }); if (!res.ok) throw Error('lava GLB: HTTP ' + res.status);
@@ -74,8 +139,8 @@
     const node = (name) => doc.nodes.findIndex(n => n.name === name);
     const surf = geometry(doc.nodes[node('Lava surface')].mesh), crust = geometry(doc.nodes[node('Floating crust')].mesh);
     const sm = surf.mat, cm = crust.mat;
-    const surfaceMat = new T.MeshStandardMaterial({ map: tex[sm.pbrMetallicRoughness.baseColorTexture.index], emissiveMap: tex[sm.emissiveTexture.index], emissive: new T.Color(...sm.emissiveFactor), roughness: sm.pbrMetallicRoughness.roughnessFactor, metalness: 0 });
-    const crustMat = new T.MeshStandardMaterial({ map: tex[cm.pbrMetallicRoughness.baseColorTexture.index], vertexColors: true, roughness: cm.pbrMetallicRoughness.roughnessFactor, metalness: 0, side: cm.doubleSided ? T.DoubleSide : T.FrontSide });
+    const surfaceMat = lavaSurfaceMaterial(tex[sm.pbrMetallicRoughness.baseColorTexture.index]);
+    const crustMat = crustGlow(new T.MeshStandardMaterial({ polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -10, map: tex[cm.pbrMetallicRoughness.baseColorTexture.index], vertexColors: true, roughness: cm.pbrMetallicRoughness.roughnessFactor, metalness: 0, side: cm.doubleSided ? T.DoubleSide : T.FrontSide }));
     let drift = null; const anim = (doc.animations || []).find(a => a.name === 'Slow crust drift');
     if (anim) { const ch = anim.channels.find(c => c.target.node === node('Floating crust') && c.target.path === 'translation'), sp = ch && anim.samplers[ch.sampler];
       if (sp) drift = { times: read(sp.input, 'SCALAR'), values: read(sp.output, 'VEC3') }; }
@@ -89,8 +154,9 @@
     const lavaMat = new T.MeshBasicMaterial({ map: lavaTex, toneMapped: false, side: T.DoubleSide });
     const basePieces = [-1, 1].map(side => { const m = new T.Mesh(stripPiece(side, HALF, -30, 390, 3), lavaMat); m.position.y = .38; m.renderOrder = -1; root.add(m); return m; });
     // new lava (block-arena-lava-v2.glb): tile 16×5 scaled ×5.6 → 89.6 × 28 = the rift exactly; 2 tiles each side,
-    // ending at the seal edge (x 126 / 234) and running under the bridges. Crust top ≈ y .59, below the decks (.7).
-    const TILE = 5.6, LAVA_Y = .4, CRUST_SY = .5, tiles = [[126 - 44.8, 0], [126 - 44.8 * 3, Math.PI], [234 + 44.8, Math.PI], [234 + 44.8 * 3, 0]];
+    // ending at the seal edge (x 126 / 234) and running under the bridges. Melt y .56 sits over the floor lane marks,
+    // crust top ≈ y .65, below the decks (.7) and the stone platform rim.
+    const TILE = 5.6, LAVA_Y = .56, CRUST_SY = .25, tiles = [[126 - 44.8, 0], [126 - 44.8 * 3, Math.PI], [234 + 44.8, Math.PI], [234 + 44.8 * 3, 0]];
     const glb = { crustMesh: null, drift: null };
     loadLavaTile().then(L => {
       const surf = new T.InstancedMesh(L.surface, L.surfaceMat, tiles.length), crust = new T.InstancedMesh(L.crust, L.crustMat, tiles.length), o = new T.Object3D();
@@ -145,7 +211,8 @@
       const dt = Math.min(.05, Math.max(0, t - lastT)); lastT = t;
       if (!motion.matches) lavaTex.offset.x = (lavaTex.offset.x + dt * .018) % 1;   // slow flow
       if (glb.crustMesh && glb.drift && !motion.matches) glb.crustMesh.position.y = LAVA_Y + .01 + sampleDrift(glb.drift, t) * CRUST_SY;
-      heat.material.opacity = .5 + .06 * Math.sin(t * 1.3);
+      heat.material.opacity = .16;                                                    // steady and faint: no whole-surface wash or blinking
+      if (!motion.matches) flowU.value = t;
       const br = state && state.br;
       bridges.forEach((b, i) => {
         const st = br && br[i] ? br[i] : { state: 'open', gap: 0, t: 0 };
@@ -155,6 +222,7 @@
         const target = st.gap; b.shown += (target - b.shown) * Math.min(1, dt * 14); if (Math.abs(target - b.shown) < .002 || target === 0 && st.state !== 'join') b.shown = target;
         const e = b.shown * b.shown * (3 - 2 * b.shown);
         for (const h of b.halves) h.g.position.z = RY + h.s * e * DECK;          // each half slides back to its own bank
+        deckU[i].y = e * DECK;                                                   // lava shadow follows the deck halves
         const warn = st.state === 'warn' ? 1 : st.state === 'clear' ? .35 : 0, pulse = st.state === 'warn' ? .75 + .25 * Math.sin(t * 12) : 1;
         b.seamMat.opacity = warn * .95 * pulse * (1 - e); b.seamGlow.material.opacity = warn * .42 * pulse * (1 - e);
       });
