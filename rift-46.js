@@ -9,7 +9,7 @@
   const T = THREE, A = ArenaArt3D, G = A.G, original = ArenaEnvironment3D.build;
   const RY = 280, HALF = 14, BW = 56, BX = [90, 270], DECK = HALF + 6;          // each half spans 20: 14 over lava + 6 on the bank
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const stats = { ready: false, states: ['open', 'open'], gaps: [0, 0] };
+  const stats = { ready: false, states: ['open', 'open'], gaps: [0, 0], lavaGlb: 'loading', lavaTiles: 0 };
   window.CDRift46 = { stats: () => ({ ...stats, states: [...stats.states], gaps: [...stats.gaps] }) };
 
   // calm tone of the shrine crystal for the decks; basalt lips; molten flow
@@ -55,11 +55,53 @@
     for (let i = 0; i < P.count; i++) uv.setXY(i, (P.getX(i) - x0) / (x1 - x0) * uScale, (P.getY(i) + hw) / (2 * hw));
     g.rotateX(Math.PI / 2); g.translate(0, 0, RY); return g;      // shape y → world z (positive z = south)
   }
+  // block-arena-lava-v2.glb: one 16×5 lava tile = 'Lava surface' (molten quad, emissive) + 'Floating crust'
+  // (chipped basalt plates with ember edges, vertex colours) + animation 'Slow crust drift' (crust bob).
+  const LAVA_GLB = './block-arena-lava-v2.glb?v=48';
+  async function loadLavaTile() {
+    if (typeof ArenaBinary === 'undefined') throw Error('ArenaBinary missing');
+    const res = await fetch(LAVA_GLB, { cache: 'force-cache' }); if (!res.ok) throw Error('lava GLB: HTTP ' + res.status);
+    const buf = await res.arrayBuffer(), { doc, read } = ArenaBinary.decode(buf);
+    const dv = new DataView(buf), bin = 20 + dv.getUint32(12, true) + 8;
+    const image = async (i) => { const bv = doc.bufferViews[doc.images[i].bufferView], blob = new Blob([new Uint8Array(buf, bin + (bv.byteOffset || 0), bv.byteLength)], { type: doc.images[i].mimeType });
+      const img = await createImageBitmap(blob); const t = new T.Texture(img); t.flipY = false; t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };
+    const tex = await Promise.all(doc.textures.map(t => image(t.source)));
+    const geometry = (mesh) => { const p = doc.meshes[mesh].primitives[0], g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(read(p.attributes.POSITION, 'VEC3'), 3)); g.setAttribute('normal', new T.BufferAttribute(read(p.attributes.NORMAL, 'VEC3'), 3));
+      g.setAttribute('uv', new T.BufferAttribute(read(p.attributes.TEXCOORD_0, 'VEC2'), 2));
+      if (p.attributes.COLOR_0 !== undefined) g.setAttribute('color', new T.BufferAttribute(read(p.attributes.COLOR_0, 'VEC3'), 3));
+      g.computeBoundingSphere(); return { g, mat: doc.materials[p.material] }; };
+    const node = (name) => doc.nodes.findIndex(n => n.name === name);
+    const surf = geometry(doc.nodes[node('Lava surface')].mesh), crust = geometry(doc.nodes[node('Floating crust')].mesh);
+    const sm = surf.mat, cm = crust.mat;
+    const surfaceMat = new T.MeshStandardMaterial({ map: tex[sm.pbrMetallicRoughness.baseColorTexture.index], emissiveMap: tex[sm.emissiveTexture.index], emissive: new T.Color(...sm.emissiveFactor), roughness: sm.pbrMetallicRoughness.roughnessFactor, metalness: 0 });
+    const crustMat = new T.MeshStandardMaterial({ map: tex[cm.pbrMetallicRoughness.baseColorTexture.index], vertexColors: true, roughness: cm.pbrMetallicRoughness.roughnessFactor, metalness: 0, side: cm.doubleSided ? T.DoubleSide : T.FrontSide });
+    let drift = null; const anim = (doc.animations || []).find(a => a.name === 'Slow crust drift');
+    if (anim) { const ch = anim.channels.find(c => c.target.node === node('Floating crust') && c.target.path === 'translation'), sp = ch && anim.samplers[ch.sampler];
+      if (sp) drift = { times: read(sp.input, 'SCALAR'), values: read(sp.output, 'VEC3') }; }
+    return { surface: surf.g, crust: crust.g, surfaceMat, crustMat, drift };
+  }
+  const sampleDrift = (d, t) => { const ts = d.times, end = ts[ts.length - 1], x = t % end; let j = 0; while (j < ts.length - 2 && x > ts[j + 1]) j++;
+    const f = (x - ts[j]) / ((ts[j + 1] - ts[j]) || 1); return d.values[j * 3 + 1] * (1 - f) + d.values[j * 3 + 4] * f; };
   function rift(base) {
     const root = new T.Group(); root.name = 'Rift 4.6'; base.root.add(root);
     const lavaTex = lavaTexture();
     const lavaMat = new T.MeshBasicMaterial({ map: lavaTex, toneMapped: false, side: T.DoubleSide });
-    for (const side of [-1, 1]) { const m = new T.Mesh(stripPiece(side, HALF, -30, 390, 3), lavaMat); m.position.y = .55; m.renderOrder = -1; root.add(m); }
+    const basePieces = [-1, 1].map(side => { const m = new T.Mesh(stripPiece(side, HALF, -30, 390, 3), lavaMat); m.position.y = .38; m.renderOrder = -1; root.add(m); return m; });
+    // new lava (block-arena-lava-v2.glb): tile 16×5 scaled ×5.6 → 89.6 × 28 = the rift exactly; 2 tiles each side,
+    // ending at the seal edge (x 126 / 234) and running under the bridges. Crust top ≈ y .59, below the decks (.7).
+    const TILE = 5.6, LAVA_Y = .4, CRUST_SY = .5, tiles = [[126 - 44.8, 0], [126 - 44.8 * 3, Math.PI], [234 + 44.8, Math.PI], [234 + 44.8 * 3, 0]];
+    const glb = { crustMesh: null, drift: null };
+    loadLavaTile().then(L => {
+      const surf = new T.InstancedMesh(L.surface, L.surfaceMat, tiles.length), crust = new T.InstancedMesh(L.crust, L.crustMat, tiles.length), o = new T.Object3D();
+      tiles.forEach(([x, ry], i) => { o.position.set(x, 0, RY); o.rotation.set(0, ry, 0); o.scale.set(TILE, 1, TILE); o.updateMatrix(); surf.setMatrixAt(i, o.matrix);
+        o.scale.set(TILE, CRUST_SY, TILE); o.updateMatrix(); crust.setMatrixAt(i, o.matrix); });
+      surf.position.y = LAVA_Y; crust.position.y = LAVA_Y + .01; surf.receiveShadow = crust.receiveShadow = true; crust.castShadow = false; surf.renderOrder = crust.renderOrder = -1;
+      surf.name = 'Lava v2 surface'; crust.name = 'Lava v2 basalt crust'; root.add(surf, crust);
+      glb.crustMesh = crust; glb.drift = L.drift; stats.lavaGlb = 'ready'; stats.lavaTiles = tiles.length;
+      // the procedural lava now only fills the thin slivers between the tiles and the round seal edge (no overlap → no flicker)
+      basePieces.forEach((m, k) => { const side = k ? 1 : -1; m.geometry.dispose(); m.geometry = side < 0 ? stripPiece(-1, HALF, 126, 390, .02) : stripPiece(1, HALF, -30, 234, .02); });
+    }).catch(e => { stats.lavaGlb = 'fallback: ' + e.message; console.warn('Lava v2 GLB fallback:', e); });
     // heat haze on both banks (additive, soft)
     const heatTex = A.texture(8, 64, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, 'rgba(255,120,40,0)'); r.addColorStop(.38, 'rgba(255,120,40,.55)'); r.addColorStop(.5, 'rgba(255,160,70,.2)'); r.addColorStop(.62, 'rgba(255,120,40,.55)'); r.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
     const heatMat = new T.MeshBasicMaterial({ map: heatTex, transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, side: T.DoubleSide });
@@ -102,6 +144,7 @@
       base.update(t, state);
       const dt = Math.min(.05, Math.max(0, t - lastT)); lastT = t;
       if (!motion.matches) lavaTex.offset.x = (lavaTex.offset.x + dt * .018) % 1;   // slow flow
+      if (glb.crustMesh && glb.drift && !motion.matches) glb.crustMesh.position.y = LAVA_Y + .01 + sampleDrift(glb.drift, t) * CRUST_SY;
       heat.material.opacity = .5 + .06 * Math.sin(t * 1.3);
       const br = state && state.br;
       bridges.forEach((b, i) => {
