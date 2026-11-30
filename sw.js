@@ -1,11 +1,24 @@
 // Living Battlefield 3.3: additive arena and audio update, existing gameplay and lobby unchanged.
-const VERSION='crystal-dominion-39-ultimate-vision', V='?v=31', L='?v=32', B='?v=33', F='?v=331', P='?v=332', Q='?v=34', K='?v=35', R='?v=37', C='?v=38', N='?v=39';
-const CORE=['citadel-38.js'+C,'camera-38.js'+N,'citadel-ui-38.js'+N,'citadel-38.css'+N,'imperial-scene-37.js'+R,'battle-safe-sfx-37.js'+R,'battle-sfx-37.json','battle-sfx-37.wav','battle-ambience-37.mp3','royal-scene-37.js'+R, 'royal-ui-37.js'+R, 'royal-37.css'+R, 'runes-37.webp', 'royal-unit-atlas-37.webp', 'royal-floor-royal-37.webp', 'royal-floor-forest-37.webp', 'royal-floor-frost-37.webp', 'royal-floor-ember-37.webp', 'royal-floor-sky-37.webp', 'guard-imperial-37.glb'+V, 'archer-imperial-37.glb'+V, 'colossus-imperial-37.glb'+V, 'imp-imperial-37.glb'+V, 'mage-imperial-37.glb'+V, 'hounds-imperial-37.glb'+V, 'swarm-imperial-37.glb'+V, 'brute-imperial-37.glb'+V, 'citadel-imperial-37.glb'+V,'./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','cards-v27.svg',
- 'kingdom-scene-35.js'+K,'kingdom-ui-35.js'+N,'kingdom-35.css'+K,'runes-35.webp','guardians-35.webp','guardian-titan-35.glb'+V,'guardian-dragon-35.glb'+V,'guardian-phoenix-35.glb'+V,'guardian-frost-35.glb'+V,
- 'visual-34.js'+Q,'arena-floor-34.webp','stone-reforged-34.webp','gold-reforged-34.webp','guard-reforged-34.glb'+V,'colossus-reforged-34.glb'+V,'citadel-reforged-34.glb'+V,
- 'style.css'+V,'three.min.js'+V,'three-fallback.js'+V,'art.js'+V,'environment.js'+V,'binary-models.js'+V,'hd-models.js'+V,'towers.js'+V,'character-models-37.js'+R,'characters.js'+V,'battle-safe-sfx-331.js'+F,'audio-37.js'+R,'battle-safe-theme-331.mp3','battlefield-332.js'+P,'performance-332.js'+P,'performance-332.css'+P,'battlefield-33.css'+B,'render3d.js'+N,'game.js'+V,'pwa.js'+V,
- 'citadel-hd.glb'+V,'guardian-hd.glb'+V,'guard-unit.glb'+V,'archer-unit.glb'+V,'colossus-unit.glb'+V,'imp-unit.glb'+V,'mage-unit.glb'+V,'hounds-unit.glb'+V,'swarm-unit.glb'+V,'brute-unit.glb'+V,
- 'lobby-32.css'+L,'lobby-32.js'+L,'sanctuary-bg.webp','sanctuary-forge.webp','sanctuary-hall.webp','sanctuary-profile.webp','sanctuary-guardian.webp','sanctuary-crystal.svg','sanctuary-ambient.mp3','battle-sfx-33.json','battle-sfx-33.wav','battle-theme-33.mp3','battle-tension-33.mp3','battle-ambience-33.mp3'];
+// Sanctum 5.1: precache list regenerated from index.html (every ?v= matches the page), new layers and assets added.
+const VERSION='crystal-dominion-51-sanctum';
+const CORE=[
+ 'citadel-38.js?v=42','camera-38.js?v=39','citadel-ui-38.js?v=39','citadel-38.css?v=46','imperial-scene-37.js?v=37','battle-safe-sfx-37.js?v=37',
+ 'battle-sfx-37.json','battle-sfx-37.wav','battle-ambience-37.mp3','royal-scene-37.js?v=37','royal-ui-37.js?v=37','royal-37.css?v=37','runes-37.webp',
+ 'royal-unit-atlas-37.webp','royal-floor-royal-37.webp','royal-floor-forest-37.webp','royal-floor-frost-37.webp','royal-floor-ember-37.webp',
+ 'royal-floor-sky-37.webp','guard-imperial-37.glb?v=31','archer-imperial-37.glb?v=31','colossus-imperial-37.glb?v=31','imp-imperial-37.glb?v=31',
+ 'mage-imperial-37.glb?v=31','hounds-imperial-37.glb?v=31','swarm-imperial-37.glb?v=31','brute-imperial-37.glb?v=31','citadel-imperial-37.glb?v=31',
+ './','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','cards-v27.svg','kingdom-scene-35.js?v=35',
+ 'kingdom-ui-35.js?v=39','kingdom-35.css?v=35','runes-35.webp','guardians-35.webp','guardian-titan-35.glb?v=31','guardian-dragon-35.glb?v=31',
+ 'guardian-phoenix-35.glb?v=31','guardian-frost-35.glb?v=31','visual-34.js?v=34','arena-floor-34.webp','stone-reforged-34.webp',
+ 'gold-reforged-34.webp','guard-reforged-34.glb?v=31','colossus-reforged-34.glb?v=31','citadel-reforged-34.glb?v=31','style.css?v=31',
+ 'three.min.js?v=31','three-fallback.js?v=31','art.js?v=31','environment.js?v=44','binary-models.js?v=31','hd-models.js?v=31','towers.js?v=31',
+ 'character-models-37.js?v=37','characters.js?v=31','battle-safe-sfx-331.js?v=331','audio-37.js?v=37','battle-safe-theme-331.mp3',
+ 'battlefield-332.js?v=44','performance-332.js?v=332','performance-332.css?v=332','battlefield-33.css?v=33','render3d.js?v=46','game.js?v=46',
+ 'pwa.js?v=31','citadel-hd.glb?v=31','guardian-hd.glb?v=31','guard-unit.glb?v=31','archer-unit.glb?v=31','colossus-unit.glb?v=31','imp-unit.glb?v=31',
+ 'mage-unit.glb?v=31','hounds-unit.glb?v=31','swarm-unit.glb?v=31','brute-unit.glb?v=31','lobby-32.css?v=32','lobby-32.js?v=32','sanctuary-bg.webp',
+ 'sanctuary-forge.webp','sanctuary-hall.webp','sanctuary-profile.webp','sanctuary-guardian.webp','sanctuary-crystal.svg','sanctuary-ambient.mp3',
+ 'battle-sfx-33.json','battle-sfx-33.wav','battle-theme-33.mp3','battle-tension-33.mp3','battle-ambience-33.mp3','cards-43.css?v=45',
+ 'winter-45.js?v=46','rift-46.js?v=49','premium-50.js?v=50','sanctum-51.js?v=51','cards.webp?v=45','block-arena-lava-v2.glb?v=49'];
 const scope=self.registration.scope;
 const urls=new Set(CORE.map(path=>new URL(path,scope).href));
 // Install atomically: do not remove a usable old cache until the complete new release is available.
