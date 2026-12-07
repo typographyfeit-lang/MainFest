@@ -52,7 +52,16 @@
     const crystals = pool(root, bipyramid(5), hot('#557ba6', .3), 48, 'vfx crystals');
     const smoke = pool(root, new T.IcosahedronGeometry(1, 0), heatShader(new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), 'diffuseColor.rgb *= vHeat;', '#include <color_fragment>'), 44, 'vfx smoke');
     const embers = pool(root, new T.OctahedronGeometry(1, 0), heatShader(new T.MeshBasicMaterial({ color: 0xffffff, blending: T.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }), 'diffuseColor.rgb *= vHeat;', '#include <color_fragment>'), 72, 'vfx embers');
-    const POOLS = [rocks, crystals, smoke, embers];
+    // 5.5: flame puffs / flash spheres / fireball heads, ground shockwave rings, branched lightning segments
+    const addMat = () => heatShader(new T.MeshBasicMaterial({ color: 0xffffff, blending: T.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }), 'diffuseColor.rgb *= vHeat;', '#include <color_fragment>');
+    const flame = pool(root, new T.IcosahedronGeometry(1, 1), addMat(), 96, 'vfx flame');
+    const ringGeo = new T.RingGeometry(.78, 1, 48, 1); ringGeo.rotateX(-Math.PI / 2);
+    const rings = pool(root, ringGeo, addMat(), 12, 'vfx rings'); rings.mesh.renderOrder = 8;
+    const bolts = pool(root, new T.BoxGeometry(1, 1, 1), addMat(), 72, 'vfx bolts'); bolts.mesh.renderOrder = 9;
+    const POOLS = [rocks, crystals, smoke, embers, flame, rings, bolts];
+    const L = () => window.CDLumen55;
+    const UP = new T.Vector3(0, 1, 0), dirV = new T.Vector3();
+    const timers = []; function later(d, fn) { timers.push({ d, fn }); }
     let seed = 52051; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
     const o = new T.Object3D(), col = new T.Color();
     const FIRE = [1.9, .62, .12], TEAM = [[.25, .9, 1.6], [1.7, .28, .3]];
@@ -86,6 +95,46 @@
         emit(embers, 3, x, y, z, Math.sin(a) * v, speed * (.8 + rnd() * 1.1), Math.cos(a) * v * .8, 1, 1, 1, .7 + rnd() * .7, heat, delay); }
     }
 
+    function puffs(x, y, z, n, speed, size, heat, life, delay = 0, up = 30) {
+      for (let k = 0; k < n; k++) { const a = rnd() * TAU, e = rnd() * .9, v = speed * (.4 + rnd() * .8);
+        emit(flame, 5, x + (rnd() - .5) * 4, y + rnd() * 3, z + (rnd() - .5) * 4, Math.sin(a) * Math.cos(e) * v, Math.sin(e) * v * .6 + up * .3, Math.cos(a) * Math.cos(e) * v * .8, size * (.7 + rnd() * .6), 0, 0, life * (.7 + rnd() * .6), heat, delay); }
+    }
+    const flash = (x, y, z, size, heat, life, delay = 0) => emit(flame, 6, x, y, z, 0, 0, 0, size, size * .85, size, life, heat, delay);
+    const ring = (x, z, r, heat, life, delay = 0, y = 1.2) => emit(rings, 7, x, y, z, 0, 0, 0, r, 1, r, life, heat, delay);
+    // a jagged lightning path made of box segments; returns nothing, segments live `life` seconds
+    function bolt(x0, y0, z0, x1, y1, z1, n, w, jit, life, heat, delay) {
+      let px = x0, py = y0, pz = z0;
+      for (let k = 1; k <= n; k++) { const f = k / n, j = jit * (1 - f * .85);
+        const nx = k === n ? x1 : x0 + (x1 - x0) * f + (rnd() - .5) * j, ny = k === n ? y1 : y0 + (y1 - y0) * f + (rnd() - .5) * j * .3, nz = k === n ? z1 : z0 + (z1 - z0) * f + (rnd() - .5) * j;
+        const i = emit(bolts, 8, (px + nx) / 2, (py + ny) / 2, (pz + nz) / 2, nx - px, ny - py, nz - pz, w * (1 - f * .45), 1, 1, life, heat, delay);
+        if (k > 2 && k < n - 1 && rnd() < .34) { const bx = nx + (rnd() - .5) * 46, bz = nz + (rnd() - .5) * 46, by = Math.max(2, ny - 25 - rnd() * 30);
+          bolt2(nx, ny, nz, bx, by, bz, 4, w * .55, jit * .5, life * .9, heat, delay); }
+        px = nx; py = ny; pz = nz; }
+    }
+    function bolt2(x0, y0, z0, x1, y1, z1, n, w, jit, life, heat, delay) {
+      let px = x0, py = y0, pz = z0;
+      for (let k = 1; k <= n; k++) { const f = k / n, nx = x0 + (x1 - x0) * f + (rnd() - .5) * jit, ny = y0 + (y1 - y0) * f, nz = z0 + (z1 - z0) * f + (rnd() - .5) * jit;
+        emit(bolts, 8, (px + nx) / 2, (py + ny) / 2, (pz + nz) / 2, nx - px, ny - py, nz - pz, w * (1 - f * .5), 1, 1, life, heat, delay); px = nx; py = ny; pz = nz; }
+    }
+    const CYAN = [.7, 1.4, 1.9], CYAN_HOT = [1.5, 1.9, 2.2], FIRE_HOT = [1.9, 1.1, .38], FIRE_MID = [1.5, .52, .1];
+    function lightning(x, z, r) {
+      stats.bolts = (stats.bolts || 0) + 1; const q = reduce();
+      [0, .09, .19].forEach((d, p) => {
+        const sx = x + (rnd() - .5) * 50, sz = z - 50 + (rnd() - .5) * 30;
+        bolt(sx, 175, sz, x + (rnd() - .5) * r * .4, 1.5, z + (rnd() - .5) * r * .4, 10, p ? 1.6 : 2.2, 30, .075, p === 1 ? CYAN : CYAN_HOT, d);
+        later(d, () => { const l = L(); if (l) l.flash(x, 50, z, '#7fe6ff', p ? .9 : 1.2, .16, r * .8); });
+        ring(x, z, r * (1 + p * .18), [.12, .4, .7], .28, d);
+      });
+      flash(x, 5, z, r * .4, [.8, 1.1, 1.3], .12);
+      sparks(x, 4, z, Math.round(20 * q), 80, CYAN, 0);
+      for (let k = 0, n = Math.round(10 * q); k < n; k++) emit(embers, 3, x + (rnd() - .5) * r, 3, z + (rnd() - .5) * r, (rnd() - .5) * 10, 18 + rnd() * 20, (rnd() - .5) * 10, 1, 1, 1, 1 + rnd() * .6, CYAN, .2 + rnd() * .3);
+    }
+    function fireball(x0, z0, x, z, r) {
+      stats.fireballs = (stats.fireballs || 0) + 1; const q = reduce();
+      const i = emit(flame, 9, x0, 20, z0, x0, 0, z0, 6.5, 6.5, 6.5, .15, FIRE_HOT); flame.aux[i * 2] = x; flame.aux[i * 2 + 1] = z;
+      later(.15, () => { flash(x, 6, z, r * .6, [1.4, .85, .32], .16); puffs(x, 4, z, Math.round(9 * q), 34, 5.5, FIRE_MID, .55); ring(x, z, r * 1.1, [.7, .22, .04], .36);
+        sparks(x, 6, z, Math.round(12 * q), 70, FIRE, 0); const l = L(); if (l) l.flash(x, 24, z, '#ff9a4a', 1.3, .35, r * 1.2); });
+    }
     const reduce = () => motion.matches ? .5 : 1;
     function meteor(x, z, r) {
       stats.meteors++; const q = reduce();
@@ -96,13 +145,24 @@
       chunks(x, z, Math.round(12 * q), 70, 3.4, [2.6, .7, .12], FALL);
       dust(x, z, r, Math.round(16 * q), [1, .78, .62], FALL + .02);
       sparks(x, 6, z, Math.round(26 * q), 95, FIRE, FALL);
+      // 5.5: blinding flash, double shockwave (fire + dust), rolling fire, coloured light on everything nearby
+      flash(x, 8, z, r * .55, [1.3, .7, .25], .15, FALL);
+      ring(x, z, r * 1.45, [.72, .22, .03], .45, FALL);   // saturated fire ring only: the ground is bright, additive dust would wash out
+      puffs(x, 4, z, Math.round(14 * q), 46, 7, FIRE_MID, .8, FALL);
+      later(0, () => { const l = L(); if (l) l.flash(x + 70, 210, z - 110, '#ff8a3a', 1.2, FALL + .02, 50, meteorLight(x, z)); });
+      later(FALL, () => { const l = L(); if (l) l.flash(x, 30, z, '#ff8f3a', 1.9, .7, r * 1.5); });
     }
+    const mPos = [0, 0, 0];
+    function meteorLight(tx, tz) { const t0 = now; return () => { const s = Math.min(1, (now - t0) / FALL) ** 2; mPos[0] = tx + 70 * (1 - s); mPos[1] = 210 * (1 - s) + 10 * s; mPos[2] = tz - 110 * (1 - s); return mPos; }; }
     function blast(x, z, r, big) {
       stats.blasts++; const q = reduce();
       chunks(x, z, Math.round((big ? 7 : 3) * q), big ? 55 : 40, big ? 2.4 : 1.8, [1.8, .55, .12], 0);
       dust(x, z, r * .8, Math.round((big ? 9 : 5) * q), [.95, .8, .68], .02);
       sparks(x, 5, z, Math.round((big ? 16 : 10) * q), big ? 80 : 65, FIRE, 0);
       if (big) rupture(rocks, x, z, r * .8, Math.round(6 * q), 9, [2, .6, .14], 1.2, 0);
+      if (big) { flash(x, 6, z, r * .5, [1.3, .7, .25], .14); ring(x, z, r * 1.35, [.72, .22, .03], .4);
+        puffs(x, 4, z, Math.round(10 * q), 40, 6, FIRE_MID, .65); const l = L(); if (l) l.flash(x, 26, z, '#ff8f3a', 1.6, .5, r * 1.3); }
+      else ring(x, z, r * 1.1, [.42, .2, .06], .3);
     }
     let lastSum = -9, lsx = 0, lsz = 0, now = 0;
     function summon(x, z, team, big) {
@@ -121,10 +181,37 @@
         const a = (P.age[i] += dt), life = P.life[i], k = a / life, mode = P.mode[i];
         if (k >= 1) { P.life[i] = -1; continue; }
         let sx = P.s[j], sy = P.s[j + 1], sz = P.s[j + 2], heatK = 1, x = P.p[j], y = P.p[j + 1], z = P.p[j + 2];
+        let custom = false, cr = 0, cg = 0, cb = 0;
         if (mode === 4) {                                                   // scripted meteor fall, same curve as render3d.js
           const s = k * k, tx = P.aux[i * 2], tz = P.aux[i * 2 + 1], x0 = tx + 70, z0 = tz - 110;
           x = x0 + (tx - x0) * s; y = 210 * (1 - s) + 6 * s; z = z0 + (tz - z0) * s;
           P.r[j] += dt * 7; P.r[j + 2] += dt * 5;
+          // fire trail: hot puffs at the rock, smoke falling behind
+          emit(flame, 5, x + (rnd() - .5) * 5, y + (rnd() - .5) * 5, z + (rnd() - .5) * 5, (rnd() - .5) * 12, 6, (rnd() - .5) * 12, 6 + rnd() * 4, 0, 0, .28 + rnd() * .14, FIRE_HOT);
+          emit(flame, 5, x, y, z, 0, 0, 0, 8, 0, 0, .12, [2, 1.1, .4]);
+          if (rnd() < .7) { const si = emit(smoke, 2, x + (rnd() - .5) * 6, y + 3, z + (rnd() - .5) * 6, 0, 4, 0, 4.2, 3.6, 4.2, .7, [.5, .42, .4]); smoke.aux[si * 2] = 1.7; }
+        } else if (mode === 5) {                                            // flame puff: drag, rise, swell, white → orange → red → gone
+          const drag = Math.exp(-4 * dt); P.v[j] *= drag; P.v[j + 2] *= drag; P.v[j + 1] = P.v[j + 1] * drag + 26 * dt;
+          x += P.v[j] * dt; y += P.v[j + 1] * dt; z += P.v[j + 2] * dt; const sw = sx * (.55 + 1.1 * Math.sqrt(k)); sx = sy = sz = sw;
+          const f = 1 - k; custom = true; cr = P.c[j] * f; cg = P.c[j + 1] * f * f; cb = P.c[j + 2] * f * f * f;
+          P.r[j + 1] += dt * 2;
+        } else if (mode === 6) {                                            // flash sphere: 1–3 frame punch, then gone
+          const e = 1 - (1 - k) * (1 - k); sx *= .35 + .8 * e; sy *= .35 + .8 * e; sz *= .35 + .8 * e;
+          const f = (1 - k) * (1 - k); custom = true; cr = P.c[j] * f; cg = P.c[j + 1] * f; cb = P.c[j + 2] * f;
+        } else if (mode === 7) {                                            // ground shockwave ring
+          const e = 1 - Math.pow(1 - k, 3), rr = sx * (.12 + .88 * e); sx = rr; sz = rr; sy = 1;
+          const f = Math.pow(1 - k, 1.6); custom = true; cr = P.c[j] * f; cg = P.c[j + 1] * f; cb = P.c[j + 2] * f;
+        } else if (mode === 8) {                                            // lightning segment: flicker, gone in a few frames
+          dirV.set(P.v[j], P.v[j + 1], P.v[j + 2]); const len = dirV.length() + .001; dirV.multiplyScalar(1 / len);
+          o.quaternion.setFromUnitVectors(UP, dirV); o.position.set(x, y, z); o.scale.set(sx, len + sx * .5, sx); o.updateMatrix(); m.setMatrixAt(n, o.matrix);
+          const f = (1 - k) * (.55 + .45 * Math.sin(a * 140 + i)); P.heat.setXYZ(n, P.c[j] * f, P.c[j + 1] * f, P.c[j + 2] * f); n++; continue;
+        } else if (mode === 9) {                                            // fireball head: arc from caster to target, sheds flame + smoke
+          const s = 1 - (1 - k) * (1 - k), tx = P.aux[i * 2], tz = P.aux[i * 2 + 1], x0 = P.v[j], z0 = P.v[j + 2];
+          x = x0 + (tx - x0) * s; z = z0 + (tz - z0) * s; y = 20 * (1 - s) + 8 + Math.sin(s * Math.PI) * 10;
+          emit(flame, 5, x, y, z, (rnd() - .5) * 10, 4, (rnd() - .5) * 10, 4 + rnd() * 2.5, 0, 0, .3, FIRE_MID);
+          if (rnd() < .6) { const si = emit(smoke, 2, x, y + 2, z, 0, 3, 0, 2.6, 2.2, 2.6, .55, [.42, .38, .38]); smoke.aux[si * 2] = 1.6; }
+          if (rnd() < .5) emit(embers, 3, x, y, z, (rnd() - .5) * 30, 20 + rnd() * 20, (rnd() - .5) * 30, 1, 1, 1, .4, FIRE, 0);
+          const fl = 1 + .15 * Math.sin(a * 60); sx *= fl; sy *= fl; sz *= fl; custom = true; cr = P.c[j]; cg = P.c[j + 1]; cb = P.c[j + 2]; P.r[j + 1] += dt * 9;
         } else if (mode === 0 || mode === 3) {                              // ballistic: gravity, ground bounce, drag
           P.v[j + 1] -= GRAV * dt * (mode === 3 ? .55 : 1);
           x += P.v[j] * dt; y += P.v[j + 1] * dt; z += P.v[j + 2] * dt;
@@ -145,9 +232,10 @@
         }
         P.p[j] = x; P.p[j + 1] = y; P.p[j + 2] = z;
         o.position.set(x, y, z);
-        if (mode === 1) o.rotation.set(P.r[j], P.r[j + 1], 0, 'YXZ'); else o.rotation.set(P.r[j], P.r[j + 1], P.r[j + 2]);
+        if (mode === 1) o.rotation.set(P.r[j], P.r[j + 1], 0, 'YXZ'); else if (mode === 7) o.rotation.set(0, 0, 0); else o.rotation.set(P.r[j], P.r[j + 1], P.r[j + 2]);
         o.scale.set(sx, sy, sz); o.updateMatrix(); m.setMatrixAt(n, o.matrix);
-        if (mode === 2) { const g = .78 + .2 * k; col.setRGB(P.c[j] * (1 - k) + g * k, P.c[j + 1] * (1 - k) + g * k, P.c[j + 2] * (1 - k) + (g + .04) * k); }
+        if (custom) col.setRGB(cr, cg, cb);
+        else if (mode === 2) { const g = .78 + .2 * k; col.setRGB(P.c[j] * (1 - k) + g * k, P.c[j + 1] * (1 - k) + g * k, P.c[j + 2] * (1 - k) + (g + .04) * k); }
         else { const h = heatK * heatK; col.setRGB(P.c[j] * h, P.c[j + 1] * h, P.c[j + 2] * h); }
         P.heat.setXYZ(n, col.r, col.g, col.b); n++;
       }
@@ -168,7 +256,8 @@
           if (f.k !== 'c' || !Number.isFinite(f.x) || !Number.isFinite(f.y)) continue;
           if (f.card === 'meteor') meteor(f.x, f.y, f.r || 50);
           else if (f.card === 'imp') blast(f.x, f.y, f.r || 40, true);
-          else if (f.card === 'mage') blast(f.x, f.y, f.r || 28, false);
+          else if (f.card === 'mage') { if (f.a && Number.isFinite(f.a.x)) fireball(f.a.x, f.a.y, f.x, f.y, f.r || 28); later(.15, () => blast(f.x, f.y, f.r || 28, false)); }
+          else if (f.card === 'spark') lightning(f.x, f.y, f.r || 28);
         }
         for (const u of state.u || []) {
           if (seenU.has(u)) continue; seenU.add(u);
@@ -176,6 +265,7 @@
         }
         primed = true;
       }
+      for (let k = timers.length - 1; k >= 0; k--) { const tm = timers[k]; tm.d -= dt; if (tm.d <= 0) { timers.splice(k, 1); tm.fn(); } }
       let live = 0; for (const P of POOLS) live += step(P, dt);
       stats.live = live; if (live > stats.peak) stats.peak = live;
     } };
