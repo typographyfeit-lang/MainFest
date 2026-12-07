@@ -1,6 +1,6 @@
 // Living Battlefield 3.3: additive arena and audio update, existing gameplay and lobby unchanged.
 // Sanctum 5.1: precache list regenerated from index.html (every ?v= matches the page), new layers and assets added.
-const VERSION='crystal-dominion-57-crowd';
+const VERSION='crystal-dominion-58b-nospin';
 const CORE=[
  'citadel-38.js?v=42','camera-38.js?v=39','citadel-ui-38.js?v=39','citadel-38.css?v=46','imperial-scene-37.js?v=37','battle-safe-sfx-37.js?v=37',
  'battle-sfx-37.json','battle-sfx-37.wav','battle-ambience-37.mp3','royal-scene-37.js?v=37','royal-ui-37.js?v=37','royal-37.css?v=37','runes-37.webp',
@@ -12,8 +12,8 @@ const CORE=[
  'guardian-phoenix-35.glb?v=31','guardian-frost-35.glb?v=31','visual-34.js?v=34','arena-floor-34.webp','stone-reforged-34.webp',
  'gold-reforged-34.webp','guard-reforged-34.glb?v=31','colossus-reforged-34.glb?v=31','citadel-reforged-34.glb?v=31','style.css?v=31',
  'three.min.js?v=31','three-fallback.js?v=31','art.js?v=31','environment.js?v=44','binary-models.js?v=31','hd-models.js?v=31','towers.js?v=31',
- 'character-models-37.js?v=37','characters.js?v=57','battle-safe-sfx-331.js?v=331','audio-37.js?v=37','battle-safe-theme-331.mp3',
- 'battlefield-332.js?v=44','performance-332.js?v=332','performance-332.css?v=332','battlefield-33.css?v=33','render3d.js?v=56','game.js?v=57',
+ 'character-models-37.js?v=37','characters.js?v=58','battle-safe-sfx-331.js?v=331','audio-37.js?v=58','battle-safe-theme-331.mp3',
+ 'battlefield-332.js?v=44','performance-332.js?v=332','performance-332.css?v=332','battlefield-33.css?v=33','render3d.js?v=56','game.js?v=58',
  'pwa.js?v=31','citadel-hd.glb?v=31','guardian-hd.glb?v=31','guard-unit.glb?v=31','archer-unit.glb?v=31','colossus-unit.glb?v=31','imp-unit.glb?v=31',
  'mage-unit.glb?v=31','hounds-unit.glb?v=31','swarm-unit.glb?v=31','brute-unit.glb?v=31','lobby-32.css?v=32','lobby-32.js?v=32','sanctuary-bg.webp',
  'sanctuary-forge.webp','sanctuary-hall.webp','sanctuary-profile.webp','sanctuary-guardian.webp','sanctuary-crystal.svg','sanctuary-ambient.mp3',

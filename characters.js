@@ -7,6 +7,7 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
   const SCALE = { guard: 1, archer: .88, colossus: 1.45, imp: .78, mage: .96, hounds: .9, swarm: .69, brute: 1.35 };
   const WALK_CYCLE = .68;          // seconds per Walk clip at rate 1 (two steps)
   const SPAWN_TIME = .34;
+  const TURN_RATE = 8.5;           // rad/s: a half turn takes ~0.37 s
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const easeOutBack = k => { const c = 1.9, x = k - 1; return 1 + (c + 1) * x * x * x + c * x * x; };
 
@@ -18,7 +19,7 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
     const rig = ArenaCharacterModels.instantiate(u.id, u.team, body, opts);
     body.scale.setScalar(s);
     let ry = u.team ? 0 : Math.PI, age = 0, lastHp = u.hp, lastAttack = u.attackSeq || 0;
-    let attack = 0, hit = 0, flinch = 0, walk = 0, stride = 0, dying = false, deathAge = 0, lastX = u.x, lastZ = u.y;
+    let attack = 0, hit = 0, flinch = 0, walk = 0, stride = 0, dying = false, deathAge = 0, lastX = u.x, lastZ = u.y, fvx = 0, fvz = 0;
     root.position.set(u.x, 0, u.y);
     body.rotation.y = ry;
     const size = (u.big ? 19 : u.k > 2 ? 10 : 12) * (u.bonus ? 1.14 : 1);
@@ -45,10 +46,13 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
         const moving = u.moving === undefined ? Math.hypot(sx, sz) > .02 : !!u.moving;
         walk += ((moving ? 1 : 0) - walk) * Math.min(1, dt * 10);
         // Facing: along the last step while walking, towards the target while fighting.
+        // The step vector is low-pass filtered (back-and-forth jostling cancels out instead of flipping the body),
+        // and the body turns at a limited rate, so a unit can never spin on the spot whatever the simulation does.
+        const kf = Math.min(1, dt * 7); fvx += ((moving ? sx : 0) - fvx) * kf; fvz += ((moving ? sz : 0) - fvz) * kf;
         let want = null;
-        if (moving && Math.hypot(sx, sz) > .12) want = Math.atan2(sx, sz);          // ignore sub-step jostling: no spinning in crowds
+        if (moving && Math.hypot(fvx, fvz) > .1) want = Math.atan2(fvx, fvz);
         else if (u.attacking && Number.isFinite(u.targetX) && Number.isFinite(u.targetY)) want = Math.atan2(u.targetX - u.x, u.targetY - u.y);
-        if (want !== null) ry += wrap(want - ry) * Math.min(1, dt * 12);
+        if (want !== null) { const turn = wrap(want - ry), lim = TURN_RATE * dt; ry += Math.max(-lim, Math.min(lim, turn * Math.min(1, dt * 12 * 3))); }
         // Reactions.
         if (u.hp < lastHp) { hit = .26; flinch = .18; }
         lastHp = u.hp;

@@ -9,6 +9,58 @@ window.ArenaAudio = (() => {
   const cfgKey='cd-battle-audio-v33', masterKey='ba_audio_v27', names=['music','sfx','ambient','voice'];
   const defaults={music:30,sfx:80,ambient:25,voice:55,vibration:true};
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+  /* 5.8 — procedural cues for the newer arena features (no downloads, no paid services): drawbridge bell and
+     stone/chain grind, lava bed loop, lightning re-strike crackles, falling rubble, shrine charge risers.
+     Built once per AudioContext into plain AudioBuffers, normalised to the same peak as the sample bank. */
+  const SYNKEYS=new Set(['bridgebell','bridgegrind','crackle','rubble','chargea','chargeb','lavabed']);
+  const FIXEDPITCH=new Set(['win','lose','draw','final','start','tick','ui','error','upgrade','chargea','chargeb','bridgebell']);
+  let SYN=null;
+  function buildSynth(c){
+    const sr=c.sampleRate, out={};let seed=5801;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+    const buf=(sec,ch=1)=>c.createBuffer(ch,Math.ceil(sec*sr),sr);
+    const norm=(b,peak=.8)=>{let m=1e-6;for(let k=0;k<b.numberOfChannels;k++){const d=b.getChannelData(k);for(let i=0;i<d.length;i++)m=Math.max(m,Math.abs(d[i]))}for(let k=0;k<b.numberOfChannels;k++){const d=b.getChannelData(k);for(let i=0;i<d.length;i++)d[i]*=peak/m}return b};
+    const TAU=Math.PI*2;
+    // drawbridge warning bell: inharmonic bronze partials, ding-dong
+    out.bridgebell=[587,523,659].map(f0=>{const b=buf(1.7),d=b.getChannelData(0),P=[[1,1],[2.01,.5],[2.76,.36],[4.07,.2],[5.4,.12]];
+      for(const [t0,f] of [[0,f0],[.3,f0*.84]])for(let i=Math.floor(t0*sr);i<d.length;i++){const t=i/sr-t0,a=Math.min(1,t*500);let v=0;P.forEach(([r,g],k)=>{v+=g*Math.sin(TAU*f*r*t)*Math.exp(-t*(1.6+k*1.5))});d[i]+=v*a*(t0?0.7:1)}
+      return norm(b,.75)});
+    // stone deck grinding on its rails + chain links clinking
+    out.bridgegrind=[0,1].map(v=>{const b=buf(1.35),d=b.getChannelData(0);let lp=0,br=0;
+      for(let i=0;i<d.length;i++){const t=i/sr,env=Math.min(1,t/.1)*Math.min(1,(1.35-t)/.28);br=br*.985+(rnd()*2-1)*.06;lp+=(br-lp)*.06;d[i]=lp*3.2*env*(.75+.25*Math.sin(TAU*(8+v*3)*t))}
+      for(let t=.05;t<1.15;t+=.05+rnd()*.09){const f=2100+rnd()*1600,i0=Math.floor(t*sr);for(let i=0;i<sr*.045&&i0+i<d.length;i++){const u=i/sr;d[i0+i]+=.22*Math.exp(-u*90)*(Math.sin(TAU*f*u)+.5*Math.sin(TAU*f*1.52*u))}}
+      for(let i=0;i<sr*.12;i++){const u=i/sr;d[i]+=.5*Math.exp(-u*30)*Math.sin(TAU*(70-u*120)*u)}
+      return norm(b,.8)});
+    // lightning re-strike: gated bright noise crackle
+    out.crackle=[0,1,2].map(()=>{const b=buf(.3),d=b.getChannelData(0);let prev=0,gate=0;
+      for(let i=0;i<d.length;i++){const t=i/sr;if(gate<=0&&rnd()<.012)gate=Math.floor(sr*(.002+rnd()*.007));const w=rnd()*2-1,hp=w-prev;prev=w;d[i]=(gate-->0?hp:hp*.08)*Math.exp(-t*9)}
+      for(let i=0;i<sr*.05;i++){const u=i/sr;d[i]+=.6*Math.exp(-u*60)*Math.sin(TAU*95*u)}
+      return norm(b,.8)});
+    // rubble: knocks and small stones settling after an impact (dense first, then sparse)
+    out.rubble=[0,1,2].map(()=>{const b=buf(1.1),d=b.getChannelData(0);
+      for(let k=0;k<22;k++){const t=Math.pow(rnd(),1.8)*.95,f=80+rnd()*170,g=(1-t)*(.5+rnd()*.5),i0=Math.floor(t*sr);let lp=0;
+        for(let i=0;i<sr*.08&&i0+i<d.length;i++){const u=i/sr;lp+=((rnd()*2-1)-lp)*.25;d[i0+i]+=g*Math.exp(-u*55)*(Math.sin(TAU*f*u)*.8+lp*.6)}}
+      return norm(b,.8)});
+    // shrine charge: a rising crystal chord (major for your team, minor for the enemy) with shimmer
+    const riser=(r2)=>{const b=buf(1.55),d=b.getChannelData(0);let ph1=0,ph2=0,ph3=0;
+      for(let i=0;i<d.length;i++){const t=i/sr,k=t/1.5,f=220*Math.pow(2,k);ph1+=TAU*f/sr;ph2+=TAU*f*r2/sr;ph3+=TAU*f*4/sr;
+        const env=Math.min(1,k*1.3)*Math.min(1,(1.55-t)/.12);d[i]=env*(.55*Math.sin(ph1)+.4*Math.sin(ph2)+.18*Math.sin(ph1*2)+.12*Math.sin(ph3)*(.5+.5*Math.sin(TAU*9*t)))}
+      return norm(b,.7)};
+    out.chargea=[riser(1.26)];out.chargeb=[riser(1.19)];
+    // lava bed: deep rumble + bubbles popping left and right (seamless 6 s stereo loop)
+    {const L=6,b=buf(L,2),X=b.getChannelData(0),Y=b.getChannelData(1);let br=0,lp=0;
+      for(let i=0;i<X.length;i++){const t=i/sr;br=br*.995+(rnd()*2-1)*.03;lp+=(br-lp)*.02;const v=lp*6*(.8+.2*Math.sin(TAU*t/L*2));X[i]=v;Y[i]=v}
+      for(let k=0;k<26;k++){const t=rnd()*(L-.2),i0=Math.floor(t*sr),side=rnd()<.5,g=.25+rnd()*.35,f0=150+rnd()*120;
+        for(let i=0;i<sr*.06;i++){const u=i/sr,v=g*Math.exp(-u*45)*Math.sin(TAU*(f0+u*6000)*u);(side?X:Y)[i0+i]+=v;(side?Y:X)[i0+i]+=v*.35}}
+      const xf=Math.floor(sr*.3);for(let i=0;i<xf;i++){const a=i/xf;for(const D of [X,Y]){D[i]=D[i]*a+D[D.length-xf+i]*(1-a)}}
+      for(const D of [X,Y])D.copyWithin(0,0,D.length-xf);
+      out.lavabed=[norm(b,.32)];}   // a bed under the ambience, not a feature
+    return out;
+  }
+  function impulse(c,sec=1.7){const sr=c.sampleRate,b=c.createBuffer(2,Math.ceil(sec*sr),sr);let seed=77;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+    for(let k=0;k<2;k++){const d=b.getChannelData(k);let lp=0;for(let i=0;i<d.length;i++){const t=i/sr,a=Math.min(.9,.15+t*1.6);lp+=((rnd()*2-1)-lp)*(1-a);d[i]=lp*Math.exp(-t*3.4)*(t<.004?0:1)}
+      for(const [ms,g] of [[13+k*4,.5],[27+k*3,.36],[41+k*5,.26],[63,.18]])d[Math.floor(ms/1000*sr)]+=g}
+    return b}
+
   const read=(key,fallback)=>{try{return localStorage.getItem(key)??fallback}catch(_){return fallback}};
   const write=(key,v)=>{try{localStorage.setItem(key,v)}catch(_){}};
   let cfg={...defaults};try{const v=JSON.parse(read(cfgKey,'{}'));for(const k of names)if(Number.isFinite(v[k]))cfg[k]=clamp(v[k],0,100);if(typeof v.vibration==='boolean')cfg.vibration=v.vibration}catch(_){}
@@ -20,6 +72,7 @@ window.ArenaAudio = (() => {
   const nativeMode=()=>preference==='media'||autoFallback;
   let enabled=read(masterKey,'on')!=='off', ctx=null, main=null, buses={}, tension=null, loaded={}, loading=null, loadFail=false;
   let lastLoadAttempt=0;
+  let brPrev=[], chargeSide=-1;
   let current=null, ended=false, seen=new WeakSet(), stepped=new WeakMap(), lastUnits=new Set(), evi=0, shrineOwner=-1, shrineTick=-1;
   let loops=[], lastMix=0, intensity=0, playing=new Set(), lastSound=new Map(), variants=new Map(), counts={}, starts=0;
   let pageGone=false, lastStatus='', lastPreference='', statusWrites=0, denied=0, soundAttempts=0;
@@ -110,7 +163,7 @@ window.ArenaAudio = (() => {
       if(!ctx||ctx.state==='closed'){
         if(!gesture)return;
         ctx=new AC();main=ctx.createGain();main.gain.value=.84;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-15;comp.knee.value=18;comp.ratio.value=5;comp.attack.value=.006;comp.release.value=.22;main.connect(comp);comp.connect(ctx.destination);
-        buses={};for(const k of names){buses[k]=ctx.createGain();buses[k].connect(main)}tension=ctx.createGain();tension.gain.value=0;tension.connect(buses.music);sync();
+        buses={};for(const k of names){buses[k]=ctx.createGain();buses[k].connect(main)}tension=ctx.createGain();tension.gain.value=0;tension.connect(buses.music);try{SYN=buildSynth(ctx);loaded.lavabed=SYN.lavabed[0]}catch(e){SYN=null;console.warn('Synth cues:',e.message)}try{if(perfLevel()>0&&ctx.createConvolver){const conv=ctx.createConvolver(),send=ctx.createGain();conv.buffer=impulse(ctx);send.gain.value=.15;buses.sfx.connect(send);buses.voice.connect(send);send.connect(conv);conv.connect(main)}}catch(e){console.warn('Reverb:',e.message)}sync();
         ctx.onstatechange=()=>{if(ctx.state==='running')refresh();else if(ctx.state!=='closed'){stopLoops();stopVoices()}showStatus()};
       }
       if(ctx.state!=='running'&&gesture){
@@ -147,7 +200,7 @@ window.ArenaAudio = (() => {
     if(!ui&&priority===0&&(nativeMode()||perfLevel()===0))return false;
     if(!ui&&priority<3&&now-prev<(priority===0?.24:nativeMode()?.14:.085))return false;
     if(!budget(performance.now(),priority,ui))return false;
-    if(nativeMode()){lastSound.set(key,now);return nativePlay(key,vol,bus,priority,ui,delay)}
+    if(nativeMode()){if(SYNKEYS.has(key))return false;lastSound.set(key,now);return nativePlay(key,vol,bus,priority,ui,delay)}
     const cap=perfLevel()===0?5:perfLevel()===1?7:8;
     const limit=ui||priority>=3?cap:cap-2;
     if(playing.size>=limit){let victim=null;for(const v of playing)if(!victim||v.priority<victim.priority)victim=v;if(!victim||victim.priority>=priority)return false;kill(victim)}
@@ -159,7 +212,8 @@ window.ArenaAudio = (() => {
     let node,when=now+clamp(delay,0,.25);
     try{
       const list=loaded.map?.[key];
-      if(list?.length){const i=(variants.get(key)||0)%list.length;variants.set(key,i+1);const [start,duration]=list[i];node=ctx.createBufferSource();node.buffer=loaded.sfx;node.connect(g);node.start(when,start,duration)}
+      if(list?.length){const i=(variants.get(key)||0)%list.length;variants.set(key,i+1);const [start,duration]=list[i];node=ctx.createBufferSource();node.buffer=loaded.sfx;if(!ui&&!FIXEDPITCH.has(key))node.playbackRate.value=1+(Math.random()-.5)*.08;node.connect(g);node.start(when,start,duration)}
+      else if(SYN&&SYN[key]){const set=SYN[key],i=(variants.get(key)||0)%set.length;variants.set(key,i+1);node=ctx.createBufferSource();node.buffer=set[i];if(!FIXEDPITCH.has(key))node.playbackRate.value=1+(Math.random()-.5)*.1;node.connect(g);node.start(when)}
       else { // audible independent fallback while the sample atlas is loading or failed
         const f=key==='error'?190:/heavy|meteor|collapse|corefall|stepstone|imp/.test(key)?100:/arrow|spark|metal/.test(key)?900:/step/.test(key)?160:key==='guardian'?392:440;
         const duration=priority>=3?.26:.14;node=ctx.createOscillator();node.type=/metal|arrow|spark/.test(key)?'triangle':'sine';node.frequency.setValueAtTime(f,when);node.frequency.exponentialRampToValueAtTime(Math.max(35,f*(priority>=3?1.45:.45)),when+duration);g.gain.setValueAtTime(Math.max(.005,vol*.32),when);g.gain.exponentialRampToValueAtTime(.001,when+duration);node.connect(g);node.start(when);node.stop(when+duration+.01);
@@ -173,7 +227,7 @@ window.ArenaAudio = (() => {
     if(nativeMode()){startNativeMusic();return}
     try{
       const when=ctx.currentTime+.035,elapsed=Math.max(0,180-(current.t??180));
-      for(const [key,bus] of [['theme',buses.music],['drums',tension],['ambient',buses.ambient]]){
+      for(const [key,bus] of [['theme',buses.music],['drums',tension],['ambient',buses.ambient],['lavabed',buses.ambient]]){
         const buf=loaded[key];if(!buf||loops.some(item=>item.key===key))continue;
         const n=ctx.createBufferSource();n.buffer=buf;n.loop=true;n.loopEnd=buf.duration;n.connect(bus);n.start(when,elapsed%buf.duration);loops.push({key,node:n});starts++;
       }
@@ -200,7 +254,7 @@ window.ArenaAudio = (() => {
   if(game&&pause){const o=new MutationObserver(()=>{if(game.hidden){current=null;stopLoops();stopVoices()}else refresh()});o.observe(game,{attributes:true,attributeFilter:['hidden']});o.observe(pause,{attributes:true,attributeFilter:['hidden']})}
   const hand=$('#hand');if(hand)hand.addEventListener('click',e=>{if(e.target.closest('.card'))ui('click')},{passive:true});
   function ui(kind){unlock();const key=kind==='error'?'error':kind==='unlock'||kind==='upgrade'?'upgrade':'ui';if(kind==='error')vibrate(12);play(key,{priority:2,ui:true,vol:key==='upgrade'?.23:.16})}
-  function begin(state){stopLoops();stopVoices();current=state||null;ended=false;seen=new WeakSet();stepped=new WeakMap();lastUnits=new Set();evi=0;shrineOwner=-1;shrineTick=-1;lastMix=0;intensity=0;lastSound.clear();clearBudget();unlock();startLoops();play('start',{priority:3,vol:.31})}
+  function begin(state){stopLoops();stopVoices();brPrev=[];chargeSide=-1;current=state||null;ended=false;seen=new WeakSet();stepped=new WeakMap();lastUnits=new Set();evi=0;shrineOwner=-1;shrineTick=-1;lastMix=0;intensity=0;lastSound.clear();clearBudget();unlock();startLoops();play('start',{priority:3,vol:.31})}
   const pos=o=>({x:Number.isFinite(o?.x)?o.x:180,y:Number.isFinite(o?.y)?o.y:280});
   const creature=id=>id==='hounds'?'voicebeast':id==='mage'||id==='imp'?'voicemagic':'voiceguard';
   const feet=id=>id==='guard'?'stepmetal':id==='colossus'||id==='brute'||id==='swarm'?'stepstone':id==='hounds'?'stepbeast':'steplight';
@@ -211,12 +265,12 @@ window.ArenaAudio = (() => {
     else if(e.type==='guardian'){play('guardian',{vol:.55,priority:5});vibrate([16,35,16])}
     else if(e.type==='final'){play('final',{vol:.45,priority:5});vibrate([15,40,15])}
     else if(e.type==='rage')play('rage',{vol:.35,priority:3});
-    else if(e.type==='tower'){const o=current.tw?.find(t=>t.team===e.team&&!!t.king===!!e.king&&t.hp<=0&&!destroyed.has(t));if(o)destroyed.add(o);play(e.king?'corefall':'collapse',{...pos(o),vol:e.king?.66:.48,priority:5});vibrate(e.king?[40,40,25]:[25,35,20])}
+    else if(e.type==='tower'){const o=current.tw?.find(t=>t.team===e.team&&!!t.king===!!e.king&&t.hp<=0&&!destroyed.has(t));if(o)destroyed.add(o);play(e.king?'corefall':'collapse',{...pos(o),vol:e.king?.66:.48,priority:5});play('rubble',{...pos(o),vol:.34,priority:5,delay:.35});vibrate(e.king?[40,40,25]:[25,35,20])}
   }
   let destroyed=new WeakSet();const oldBegin=begin;
   function fx(f){const a=pos(f.a),b=pos(f.b);if(f.k==='m'){play(strike(f.a?.id),{...b,vol:f.a?.big?.42:.28,priority:2});return}
     if(f.k==='l'){const tower=f.a?.king!==undefined;play(tower?'towercast':'arrow',{...a,vol:.20,priority:1});play(tower?'towerhit':'arrowhit',{...b,vol:.25,priority:2,delay:tower?.16:.14});return}
-    if(f.k!=='c')return;const p=pos(f);switch(f.card){case 'mage':play('firecast',{...a,vol:.22,priority:1});play('firehit',{...p,vol:.35,priority:2,delay:.15});break;case 'meteor':play('meteorcast',{...p,vol:.28,priority:2});play('meteor',{...p,vol:.57,priority:4,delay:.14});vibrate(30);break;case 'spark':play('spark',{...p,vol:.46,priority:3});vibrate(16);break;case 'imp':play('imp',{...p,vol:.42,priority:3});break;case 'shrine':break;default:play('firehit',{...p,vol:.27,priority:2})}
+    if(f.k!=='c')return;const p=pos(f);switch(f.card){case 'mage':play('firecast',{...a,vol:.22,priority:1});play('firehit',{...p,vol:.35,priority:2,delay:.15});break;case 'meteor':play('meteorcast',{...p,vol:.28,priority:2});play('meteor',{...p,vol:.57,priority:4,delay:.14});play('rubble',{...p,vol:.3,priority:3,delay:.24});vibrate(30);break;case 'spark':play('spark',{...p,vol:.46,priority:3});play('crackle',{...p,vol:.3,priority:3,delay:.09});play('crackle',{...p,vol:.24,priority:3,delay:.19});vibrate(16);break;case 'imp':play('imp',{...p,vol:.42,priority:3});break;case 'shrine':break;default:play('firehit',{...p,vol:.27,priority:2})}
   }
   function frame(state){
     if(!state||!game||game.hidden)return;current=state;
@@ -227,7 +281,8 @@ window.ArenaAudio = (() => {
     for(const f of state.fx||[])if(!seen.has(f)){seen.add(f);fx(f)}
     unduck();
     if(!state.done){
-      const sh=state.shrine;if(sh){if(sh.owner!==shrineOwner){if(sh.owner>=0)play('shrine',{vol:.34,priority:3});shrineOwner=sh.owner}const tick=Math.ceil(sh.next);if(tick>=1&&tick<=5&&tick!==shrineTick)play('tick',{vol:.19,priority:3});shrineTick=tick}
+      const brs=state.br;if(brs)brs.forEach((b,i)=>{const was=brPrev[i];if(was!==undefined&&was!==b.state){const at={x:b.x,y:280};if(b.state==='warn')play('bridgebell',{...at,vol:.3,priority:3});else if(b.state==='part'||b.state==='join')play('bridgegrind',{...at,vol:.36,priority:3});else if(b.state==='open'&&was==='join')play('heavy',{...at,vol:.2,priority:2})}brPrev[i]=b.state});
+        const sh=state.shrine;if(sh){if(sh.candidate!==chargeSide){if(sh.candidate>=0&&sh.owner<0)play(sh.candidate===0?'chargea':'chargeb',{vol:.2,priority:3});chargeSide=sh.candidate}if(sh.owner!==shrineOwner){if(sh.owner>=0)play('shrine',{vol:.34,priority:3});shrineOwner=sh.owner}const tick=Math.ceil(sh.next);if(tick>=1&&tick<=5&&tick!==shrineTick)play('tick',{vol:.19,priority:3});shrineTick=tick}
       if(wall-stepAt>=200){stepAt=wall;if(ready()&&!nativeMode()&&perfLevel()>0){const live=new Set(units.filter(u=>u.hp>0));
         for(const u of lastUnits)if(!live.has(u)&&!u.boom)play('death',{...pos(u),vol:.10,priority:0,bus:'voice'});
         // At most one footstep per 200 ms control tick. No footsteps in compatibility/eco modes.
@@ -237,5 +292,5 @@ window.ArenaAudio = (() => {
     }
     if(state.done&&!ended){ended=true;stopLoops();play(state.result>0?'win':state.result<0?'lose':'draw',{priority:6,vol:.48});}
   }
-  return {begin(state){destroyed=new WeakSet();oldBegin(state)},frame,ui,stop(){current=null;stopLoops();stopVoices()},stats(){return{loaded:!!loaded.sfx&&!!loaded.theme&&!!loaded.drums&&!!loaded.ambient,bank:!!loaded.sfx,tracks:['theme','drums','ambient'].filter(k=>!!loaded[k]),loadFail,loadErrors:{...loadErrors},enabled,mode:nativeMode()?'media':'web',settings:{...cfg},activeVoices:playing.size+mediaPool.filter(e=>e._busy).length,loops:loops.length,starts,intensity,counts:{...counts},ctx:ctx?.state||'none',nativeStarts,nativeError,statusWrites,denied,profile,ducked,soundAttempts,pendingNative:nativeTimers.size,poolSize:mediaPool.length,normalLastSecond:normalStarts.filter(t=>performance.now()-t<1000).length,criticalLastSecond:criticalStarts.filter(t=>performance.now()-t<1000).length,nativeMusic:!nativeMusic.paused&&nativeMusic.src.endsWith('battle-safe-theme-331.mp3')}}};
+  return {debugSynth:c=>({...buildSynth(c),impulse:impulse(c)}),begin(state){destroyed=new WeakSet();oldBegin(state)},frame,ui,stop(){current=null;stopLoops();stopVoices()},stats(){return{loaded:!!loaded.sfx&&!!loaded.theme&&!!loaded.drums&&!!loaded.ambient,bank:!!loaded.sfx,tracks:['theme','drums','ambient'].filter(k=>!!loaded[k]),loadFail,loadErrors:{...loadErrors},enabled,mode:nativeMode()?'media':'web',settings:{...cfg},activeVoices:playing.size+mediaPool.filter(e=>e._busy).length,loops:loops.length,starts,intensity,counts:{...counts},ctx:ctx?.state||'none',nativeStarts,nativeError,statusWrites,denied,profile,ducked,soundAttempts,pendingNative:nativeTimers.size,poolSize:mediaPool.length,normalLastSecond:normalStarts.filter(t=>performance.now()-t<1000).length,criticalLastSecond:criticalStarts.filter(t=>performance.now()-t<1000).length,nativeMusic:!nativeMusic.paused&&nativeMusic.src.endsWith('battle-safe-theme-331.mp3')}}};
 })();

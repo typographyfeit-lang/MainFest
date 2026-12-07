@@ -246,6 +246,10 @@ function waypoint(u, x, y) {
     return [x, y];
   }
   const su = u.y < RIFT.y ? -1 : 1, sd = y < RIFT.y ? -1 : 1;
+  // A unit that has committed to a bridge keeps walking onto it (no toggling between "go to the bridge head"
+  // and "cross" every step, which made big units bob and spin at the entrance). The commitment ends when the
+  // unit reaches the far bank or the bridge stops accepting new walkers.
+  if (u.crossing && u.crossDir === -su && su !== sd) { const cb = G.br[u.br]; if (cb && enterable(cb)) return [laneX(cb, u, -su), RIFT.y - su * (edge + 3)]; }
   u.crossing = false;
   if (su === sd && !inRift(y, u.rad)) { u.br = -1; return [x, y]; }
   let b = G.br[u.br];
@@ -256,7 +260,7 @@ function waypoint(u, x, y) {
   if (!b) return [u.x, RIFT.y + su * edge];              // no open bridge (never happens: the other one is always open)
   const ex = laneX(b, u, -su);
   u.crossDir = -su;
-  if (Math.abs(u.x - ex) < 1.5 && Math.abs(u.y - (RIFT.y + su * edge)) < 6) { u.crossing = true; return [ex, RIFT.y - su * (edge + 3)]; }
+  if (Math.abs(u.x - ex) < 4 && Math.abs(u.y - (RIFT.y + su * edge)) < 6) { u.crossing = true; return [ex, RIFT.y - su * (edge + 3)]; }
   return [ex, RIFT.y + su * edge];
 }
 function constrain(u, oldX = u.x, oldY = u.y) {
