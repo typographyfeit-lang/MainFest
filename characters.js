@@ -46,7 +46,7 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
         walk += ((moving ? 1 : 0) - walk) * Math.min(1, dt * 10);
         // Facing: along the last step while walking, towards the target while fighting.
         let want = null;
-        if (moving && Math.hypot(sx, sz) > .001) want = Math.atan2(sx, sz);
+        if (moving && Math.hypot(sx, sz) > .12) want = Math.atan2(sx, sz);          // ignore sub-step jostling: no spinning in crowds
         else if (u.attacking && Number.isFinite(u.targetX) && Number.isFinite(u.targetY)) want = Math.atan2(u.targetX - u.x, u.targetY - u.y);
         if (want !== null) ry += wrap(want - ry) * Math.min(1, dt * 12);
         // Reactions.

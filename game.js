@@ -205,6 +205,7 @@ $('#import').onclick = () => {
 const cv = $('#cv');
 let G = null, raf = 0, gesture = null, drag = null, ignoreClickUntil = 0, hintTimer = 0, bannerTimer = 0;
 const route = x => x < 130 ? 'left' : x > 230 ? 'right' : 'center';
+const HOLD = [-.3, .3, -.75, .75, 0, -1, 1, -.52, .52];   // shrine hold slots, as a fraction of the half-width available on the bank
 const tower = (team, x, y, king) => ({ team, x, y, king: !!king, hp: king ? 3600 : 1100, max: king ? 3600 : 1100, rad: king ? 37 : 16, r: king ? 112 : 96, d: king ? 65 : 42, as: king ? 1 : 1.1, cd: 0 });
 function structures() { return [tower(0, 53, 391, false), tower(0, 307, 391, false), tower(0, 180, 508, true), tower(1, 53, 169, false), tower(1, 307, 169, false), tower(1, 180, 52, true)]; }
 function core(team) { return G.tw.find(t => t.team === team && t.king); }
@@ -621,6 +622,7 @@ function step(dt) {
   G.u.forEach(u => act(u, dt));
   G.tw.forEach(t => t.hp > 0 && tow(t, dt));
   sep();
+  for (const u of G.u) if (u.moving && Math.hypot(u.x - u.px, u.y - u.py) < (u.s || 40) * dt * .3) u.moving = false;
   G.u = G.u.filter(u => u.hp > 0);
   G.fx.forEach(f => f.l -= dt);
   G.fx = G.fx.filter(f => f.l > 0);
@@ -699,8 +701,12 @@ function act(u, dt) {
   }
   if (center) {
     if (target && target.king === undefined && dist(target, SHRINE) < 75 && (target.y < RIFT.y) === (u.y < RIFT.y)) { move(u, target.x, target.y, dt); return; }
-    const x = 180 + (u.x < 180 ? -13 : 13), y = 280 + (u.team ? -1 : 1) * (RIFT.half + u.rad + 4);
-    if (Math.hypot(u.x - x, u.y - y) > 10) move(u, x, y, dt);
+    // Each holder gets its own slot along the bank-side edge of the shrine (inside the capture circle),
+    // instead of everyone queueing for the same two points and being shoved back and forth by sep().
+    if (u.slot === undefined) { const used = new Set(); for (const o of G.u) if (o !== u && o.team === u.team && o.hp > 0 && o.slot !== undefined) used.add(o.slot); u.slot = HOLD.findIndex((_, k) => !used.has(k)); if (u.slot < 0) u.slot = (G.steps || 0) % HOLD.length; }
+    const dy = RIFT.half + u.rad + 4, span = Math.sqrt(Math.max(0, (SHRINE.rad - 6) ** 2 - dy * dy));
+    const x = 180 + HOLD[u.slot] * span, y = 280 + (u.team ? -1 : 1) * dy, off = Math.hypot(u.x - x, u.y - y);
+    if (off > (u.holding ? 14 : 3)) { u.holding = false; move(u, x, y, dt); } else u.holding = true;   // hysteresis: arrive, then stay put
     return;
   }
   if (flank && before) {
