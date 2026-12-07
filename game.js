@@ -648,12 +648,18 @@ function move(u, x, y, dt) {
     if (t.hp <= 0 || Math.hypot(x - t.x, y - t.y) < .1) continue;
     const ox = t.x - u.x, oy = t.y - u.y, dd = Math.hypot(ox, oy), clear = t.rad + u.rad + 5, forward = ox * nx + oy * ny, side = ox * ny - oy * nx;
     if (dd > clear + 28 || forward <= 0 || forward > d || Math.abs(side) >= clear) continue;
-    // Choose a stable bypass side. At the field edge prefer the direction into the arena.
+    // Choose a stable bypass side: the side the destination lies on, unless that side is too narrow
+    // (tower close to the field edge). The choice is kept for 1.5 s so units never flip-flop behind a tower.
     const rx = ox / (dd || 1), ry = oy / (dd || 1);
-    let turn = side >= 0 ? -1 : 1;
-    if (Math.abs(side) < 1) turn = u.x < 180 ? 1 : -1;
-    const px = -ry * turn, py = rx * turn;
-    if (u.x + px * clear < u.rad || u.x + px * clear > W - u.rad || u.y + py * clear < u.rad || u.y + py * clear > H - u.rad) turn = -turn;
+    const fits = k => { const bx = t.x - ry * k * clear, by = t.y + rx * k * clear; return bx > u.rad && bx < W - u.rad && by > u.rad && by < H - u.rad; };
+    let turn;
+    if (u.detour && u.detour.t === t && G.steps - u.detour.s < 45) turn = u.detour.turn;
+    else {
+      const along = (x - t.x) * -ry + (y - t.y) * rx;
+      turn = Math.abs(along) > 1 ? (along > 0 ? 1 : -1) : (side >= 0 ? -1 : 1);
+      if (!fits(turn) && fits(-turn)) turn = -turn;
+      u.detour = { t, turn, s: G.steps };
+    }
     nx = -ry * turn - rx * .14; ny = rx * turn - ry * .14;
     const n = Math.hypot(nx, ny) || 1;
     nx /= n; ny /= n;

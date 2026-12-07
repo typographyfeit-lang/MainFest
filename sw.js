@@ -1,6 +1,6 @@
 // Living Battlefield 3.3: additive arena and audio update, existing gameplay and lobby unchanged.
 // Sanctum 5.1: precache list regenerated from index.html (every ?v= matches the page), new layers and assets added.
-const VERSION='crystal-dominion-55-lumen';
+const VERSION='crystal-dominion-56-rift';
 const CORE=[
  'citadel-38.js?v=42','camera-38.js?v=39','citadel-ui-38.js?v=39','citadel-38.css?v=46','imperial-scene-37.js?v=37','battle-safe-sfx-37.js?v=37',
  'battle-sfx-37.json','battle-sfx-37.wav','battle-ambience-37.mp3','royal-scene-37.js?v=37','royal-ui-37.js?v=37','royal-37.css?v=37','runes-37.webp',
@@ -13,12 +13,12 @@ const CORE=[
  'gold-reforged-34.webp','guard-reforged-34.glb?v=31','colossus-reforged-34.glb?v=31','citadel-reforged-34.glb?v=31','style.css?v=31',
  'three.min.js?v=31','three-fallback.js?v=31','art.js?v=31','environment.js?v=44','binary-models.js?v=31','hd-models.js?v=31','towers.js?v=31',
  'character-models-37.js?v=37','characters.js?v=31','battle-safe-sfx-331.js?v=331','audio-37.js?v=37','battle-safe-theme-331.mp3',
- 'battlefield-332.js?v=44','performance-332.js?v=332','performance-332.css?v=332','battlefield-33.css?v=33','render3d.js?v=46','game.js?v=46',
+ 'battlefield-332.js?v=44','performance-332.js?v=332','performance-332.css?v=332','battlefield-33.css?v=33','render3d.js?v=56','game.js?v=56',
  'pwa.js?v=31','citadel-hd.glb?v=31','guardian-hd.glb?v=31','guard-unit.glb?v=31','archer-unit.glb?v=31','colossus-unit.glb?v=31','imp-unit.glb?v=31',
  'mage-unit.glb?v=31','hounds-unit.glb?v=31','swarm-unit.glb?v=31','brute-unit.glb?v=31','lobby-32.css?v=32','lobby-32.js?v=32','sanctuary-bg.webp',
  'sanctuary-forge.webp','sanctuary-hall.webp','sanctuary-profile.webp','sanctuary-guardian.webp','sanctuary-crystal.svg','sanctuary-ambient.mp3',
  'battle-sfx-33.json','battle-sfx-33.wav','battle-theme-33.mp3','battle-tension-33.mp3','battle-ambience-33.mp3','cards-43.css?v=45',
- 'winter-45.js?v=46','rift-46.js?v=49','premium-50.js?v=50','sanctum-51.js?v=51','impact-52.js?v=55','arena-53.js?v=53','heroes-54.js?v=54','lumen-55.js?v=55','cards.webp?v=45','block-arena-lava-v2.glb?v=49'];
+ 'winter-45.js?v=46','rift-46.js?v=56','premium-50.js?v=50','sanctum-51.js?v=51','impact-52.js?v=56','arena-53.js?v=53','heroes-54.js?v=54','lumen-55.js?v=56','cards.webp?v=45','block-arena-lava-v2.glb?v=49'];
 const scope=self.registration.scope;
 const urls=new Set(CORE.map(path=>new URL(path,scope).href));
 // Install atomically: do not remove a usable old cache until the complete new release is available.

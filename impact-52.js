@@ -133,7 +133,7 @@
       stats.fireballs = (stats.fireballs || 0) + 1; const q = reduce();
       const i = emit(flame, 9, x0, 20, z0, x0, 0, z0, 6.5, 6.5, 6.5, .15, FIRE_HOT); flame.aux[i * 2] = x; flame.aux[i * 2 + 1] = z;
       later(.15, () => { flash(x, 6, z, r * .6, [1.4, .85, .32], .16); puffs(x, 4, z, Math.round(9 * q), 34, 5.5, FIRE_MID, .55); ring(x, z, r * 1.1, [.7, .22, .04], .36);
-        sparks(x, 6, z, Math.round(12 * q), 70, FIRE, 0); const l = L(); if (l) l.flash(x, 24, z, '#ff9a4a', 1.3, .35, r * 1.2); });
+        sparks(x, 6, z, Math.round(12 * q), 70, FIRE, 0); const l = L(); if (l) l.pool(x, z, r * 1.1, '#ff9a4a', .22, .4); });   // fireballs are frequent: ground glow only, the point light is kept for big events
     }
     const reduce = () => motion.matches ? .5 : 1;
     function meteor(x, z, r) {
@@ -162,13 +162,13 @@
       if (big) rupture(rocks, x, z, r * .8, Math.round(6 * q), 9, [2, .6, .14], 1.2, 0);
       if (big) { flash(x, 6, z, r * .5, [1.3, .7, .25], .14); ring(x, z, r * 1.35, [.72, .22, .03], .4);
         puffs(x, 4, z, Math.round(10 * q), 40, 6, FIRE_MID, .65); const l = L(); if (l) l.flash(x, 26, z, '#ff8f3a', 1.6, .5, r * 1.3); }
-      else ring(x, z, r * 1.1, [.42, .2, .06], .3);
+      // small blasts (mage) already get their ring from the fireball impact: no second additive ring
     }
     let lastSum = -9, lsx = 0, lsz = 0, now = 0;
     function summon(x, z, team, big) {
       if (now - lastSum < .3 && Math.abs(x - lsx) < 45 && Math.abs(z - lsz) < 45) return;   // a squad (swarm, hounds) gets one burst
       lastSum = now; lsx = x; lsz = z; stats.summons++; const heat = TEAM[team] || TEAM[0], q = reduce();
-      rupture(crystals, x, z, big ? 36 : 28, Math.round((big ? 8 : 6) * q), big ? 24 : 18, heat, .9, 0);
+      rupture(crystals, x, z, big ? 30 : 24, Math.round((big ? 6 : 5) * q), big ? 15 : 11, heat, .6, 0);   // short: crowded fights stay readable
       sparks(x, 4, z, Math.round(8 * q), 55, heat, .05);
     }
 
@@ -189,7 +189,7 @@
           // fire trail: hot puffs at the rock, smoke falling behind
           emit(flame, 5, x + (rnd() - .5) * 5, y + (rnd() - .5) * 5, z + (rnd() - .5) * 5, (rnd() - .5) * 12, 6, (rnd() - .5) * 12, 6 + rnd() * 4, 0, 0, .28 + rnd() * .14, FIRE_HOT);
           emit(flame, 5, x, y, z, 0, 0, 0, 8, 0, 0, .12, [2, 1.1, .4]);
-          if (rnd() < .7) { const si = emit(smoke, 2, x + (rnd() - .5) * 6, y + 3, z + (rnd() - .5) * 6, 0, 4, 0, 4.2, 3.6, 4.2, .7, [.5, .42, .4]); smoke.aux[si * 2] = 1.7; }
+          if (rnd() < .35) { const si = emit(smoke, 2, x + (rnd() - .5) * 6, y + 3, z + (rnd() - .5) * 6, 0, 4, 0, 3, 2.6, 3, .5, [.74, .68, .64]); smoke.aux[si * 2] = 1.4; }
         } else if (mode === 5) {                                            // flame puff: drag, rise, swell, white → orange → red → gone
           const drag = Math.exp(-4 * dt); P.v[j] *= drag; P.v[j + 2] *= drag; P.v[j + 1] = P.v[j + 1] * drag + 26 * dt;
           x += P.v[j] * dt; y += P.v[j + 1] * dt; z += P.v[j + 2] * dt; const sw = sx * (.55 + 1.1 * Math.sqrt(k)); sx = sy = sz = sw;
@@ -209,7 +209,7 @@
           const s = 1 - (1 - k) * (1 - k), tx = P.aux[i * 2], tz = P.aux[i * 2 + 1], x0 = P.v[j], z0 = P.v[j + 2];
           x = x0 + (tx - x0) * s; z = z0 + (tz - z0) * s; y = 20 * (1 - s) + 8 + Math.sin(s * Math.PI) * 10;
           emit(flame, 5, x, y, z, (rnd() - .5) * 10, 4, (rnd() - .5) * 10, 4 + rnd() * 2.5, 0, 0, .3, FIRE_MID);
-          if (rnd() < .6) { const si = emit(smoke, 2, x, y + 2, z, 0, 3, 0, 2.6, 2.2, 2.6, .55, [.42, .38, .38]); smoke.aux[si * 2] = 1.6; }
+          if (rnd() < .45) { const si = emit(smoke, 2, x, y + 2, z, 0, 3, 0, 2.2, 1.9, 2.2, .45, [.7, .64, .6]); smoke.aux[si * 2] = 1.4; }
           if (rnd() < .5) emit(embers, 3, x, y, z, (rnd() - .5) * 30, 20 + rnd() * 20, (rnd() - .5) * 30, 1, 1, 1, .4, FIRE, 0);
           const fl = 1 + .15 * Math.sin(a * 60); sx *= fl; sy *= fl; sz *= fl; custom = true; cr = P.c[j]; cg = P.c[j + 1]; cb = P.c[j + 2]; P.r[j + 1] += dt * 9;
         } else if (mode === 0 || mode === 3) {                              // ballistic: gravity, ground bounce, drag

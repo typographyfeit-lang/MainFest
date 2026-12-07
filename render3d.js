@@ -251,12 +251,19 @@ const V = (() => {
       for (const off of [0, Math.PI / 3]) { g.beginPath(); for (let i = 0; i <= 3; i++) { const a = off + i * Math.PI * 2 / 3 - Math.PI / 2; i ? g.lineTo(Math.cos(a) * 88, Math.sin(a) * 88) : g.moveTo(Math.cos(a) * 88, Math.sin(a) * 88); } g.stroke(); }
       for (let i = 0; i < 12; i++) { g.save(); g.rotate(i * Math.PI / 6); g.beginPath(); g.moveTo(0, -100); g.lineTo(0, -108); g.stroke(); g.restore(); }
     });
-    const scorchTex = A.texture(128, 128, g => {
-      const r = g.createRadialGradient(64, 64, 4, 64, 64, 64);
-      r.addColorStop(0, 'rgba(22,12,24,.82)'); r.addColorStop(.45, 'rgba(34,18,30,.55)'); r.addColorStop(1, 'rgba(34,18,30,0)');
-      g.fillStyle = r; g.fillRect(0, 0, 128, 128);
-      const n = A.rng(77);
-      for (let i = 0; i < 26; i++) { const a = n() * Math.PI * 2, d = 18 + n() * 34; g.fillStyle = 'rgba(18,9,20,.35)'; g.beginPath(); g.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 2 + n() * 5, 0, Math.PI * 2); g.fill(); }
+    // 5.6: a readable crater (charred bowl, radial fissures, lighter blast ring) instead of a dark smudge with dots
+    const scorchTex = A.texture(256, 256, g => {
+      const n = A.rng(77), c = 128;
+      let r = g.createRadialGradient(c, c, 6, c, c, 126);
+      r.addColorStop(0, 'rgba(30,18,24,.72)'); r.addColorStop(.32, 'rgba(48,30,32,.5)'); r.addColorStop(.62, 'rgba(70,46,40,.22)'); r.addColorStop(1, 'rgba(70,46,40,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+      r = g.createRadialGradient(c, c, 58, c, c, 92); r.addColorStop(0, 'rgba(255,236,200,0)'); r.addColorStop(.5, 'rgba(255,232,196,.16)'); r.addColorStop(1, 'rgba(255,236,200,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 256, 256);                                                   // pale blast ring
+      g.lineCap = 'round';
+      for (let i = 0; i < 11; i++) { let a = i / 11 * Math.PI * 2 + n() * .4, d = 10 + n() * 8, x = c + Math.cos(a) * d, y = c + Math.sin(a) * d;
+        g.beginPath(); g.moveTo(x, y);
+        for (let k = 0; k < 5; k++) { a += (n() - .5) * .5; d += 10 + n() * 12; x = c + Math.cos(a) * d; y = c + Math.sin(a) * d; g.lineTo(x, y); }
+        g.strokeStyle = 'rgba(24,12,16,.75)'; g.lineWidth = 3 - n(); g.stroke(); g.strokeStyle = 'rgba(255,150,70,.35)'; g.lineWidth = 1; g.stroke(); }
     });
 
     const blobs = batch(geo.plane, new T.MeshBasicMaterial({ map: A.shadowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 110, 1);
@@ -535,9 +542,9 @@ const V = (() => {
           }
           case 'boom': {
             const fade = 1 - k, size = e.r * (e.big ? 3.2 : 2.6);
-            ground(flats, e.x, e.z, size * (.7 + .3 * k), size * (.7 + .3 * k), scaled(e.c, 1.5 * fade * fade));
-            ground(waves, e.x, e.z, e.r * 2 * (.3 + 1.05 * easeOut(k)), e.r * 2 * (.3 + 1.05 * easeOut(k)), scaled(e.c, 1.5 * fade), 0, .35);
-            billboard(glows, e.x, 8 + k * 8, e.z, e.r * (1.3 - .6 * k), e.r * (1.3 - .6 * k), scaled(e.core, 1.3 * Math.pow(fade, 1.5)));
+            ground(flats, e.x, e.z, size * (.7 + .3 * k), size * (.7 + .3 * k), scaled(e.c, .95 * fade * fade));   // 5.6: was 1.5 → crowded fights washed to white
+            ground(waves, e.x, e.z, e.r * 2 * (.3 + 1.05 * easeOut(k)), e.r * 2 * (.3 + 1.05 * easeOut(k)), scaled(e.c, 1.1 * fade), 0, .35);
+            billboard(glows, e.x, 8 + k * 8, e.z, e.r * (1.3 - .6 * k), e.r * (1.3 - .6 * k), scaled(e.core, 1.0 * Math.pow(fade, 1.5)));
             if (e.big) billboard(glows, e.x, 16 + k * 18, e.z, e.r * 1.6, e.r * 1.6, scaled(e.c, .7 * fade));
             break;
           }

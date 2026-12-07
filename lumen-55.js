@@ -97,7 +97,8 @@
     const o = new T.Object3D(); o.rotation.x = -Math.PI / 2;
     let next = 0;
     return {
-      add(x, z, r, color, k, dur) { const d = dyn[next]; next = (next + 1) % dyn.length; d.x = x; d.z = z; d.r = r; d.c.copy(color); d.k = k; d.dur = dur; d.life = dur; stats.pools++; },
+      add(x, z, r, color, k, dur) { let near = 0; for (const q of dyn) if (q.life > 0 && Math.abs(q.x - x) < r && Math.abs(q.z - z) < r) near++; if (near >= 2) return;   // overlapping additive pools would wash to white
+        const d = dyn[next]; next = (next + 1) % dyn.length; d.x = x; d.z = z; d.r = r; d.c.copy(color); d.k = k; d.dur = dur; d.life = dur; stats.pools++; },
       update(t, dt) {
         let n = 0;
         for (const p of base) { const pulse = motion.matches ? 1 : .82 + .18 * Math.sin(t * 1.7 + p.ph);
@@ -156,7 +157,9 @@
     const tmpC = new T.Color();
     api = {
       flash(x, y, z, color, intensity = 1.6, dur = .5, radius = 60, follow = null) {
-        stats.flashes++; tmpC.set(color); light.color.copy(tmpC); light.position.set(x, y, z); lPeak = Math.min(1.3, intensity * .7); lDur = lLife = dur; lFollow = follow;
+        stats.flashes++; tmpC.set(color);
+        const want = Math.min(1.3, intensity * .7);
+        if (!(lLife > 0 && light.intensity > want * .8)) { light.color.copy(tmpC); light.position.set(x, y, z); lPeak = want; lDur = lLife = dur; lFollow = follow; }   // a weaker event never steals the light from a bigger one
         if (!follow) lp.add(x, z, radius, tmpC, Math.min(.45, intensity * .16), dur * 1.4);   // bright ground saturates fast: keep pools subtle
       },
       pool(x, z, r, color, k = .6, dur = .6) { tmpC.set(color); lp.add(x, z, r, tmpC, k, dur); }

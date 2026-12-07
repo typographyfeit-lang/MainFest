@@ -16,7 +16,7 @@
   // one material for every deck half (vertex colours carry the tones) → 1 draw call per half
   const deckMat = underGlow(new T.MeshStandardMaterial({ vertexColors: true, emissive: A.lin('#0c3550'), emissiveIntensity: .2, roughness: .68, metalness: 0, flatShading: true }), .9, -.2, 0);   // deck: only the underside / keel, never the walking surface
   deckMat.polygonOffset = true; deckMat.polygonOffsetFactor = -6; deckMat.polygonOffsetUnits = -18;  // depth order at this camera distance: snow < melt < crust < deck
-  const TONE = { top: '#1f6a82', keel: '#123e52', rim: '#57b7cb', joint: '#3d93aa' };
+  const TONE = { top: '#1f6a82', keel: '#123e52', rim: '#57b7cb', joint: '#3d93aa', gold: '#d9a447', groove: '#0d3242', rune: '#8ff0ff', post: '#2a7d97' };
   function merged(parts) {      // parts: [geometry, tone, x, y, z, sx, sy, sz]
     const pos = [], nor = [], col = [], m = new T.Matrix4(), q = new T.Quaternion(), c = new T.Color(), v = new T.Vector3(), nm = new T.Matrix3();
     for (const [geo, tone, x, y, z, sx, sy, sz] of parts) {
@@ -90,16 +90,18 @@
         vec3 c1 = mapTexelToLinear(texture2D(map, vec2((vLavaW.x - uFlow * ${FLOW.speed}) / ${FLOW.tileW}, vv))).rgb;
         vec3 c2 = mapTexelToLinear(texture2D(map, vec2((vLavaW.x - uFlow * ${FLOW.slow}) / ${(FLOW.tileW * 1.7).toFixed(2)} + .37, vv * .86 + .07))).rgb;
         float l1 = dot(c1, vec3(.3, .59, .11)), l2 = dot(c2, vec3(.3, .59, .11));
-        float vein = max(smoothstep(.5, .84, l1), .7 * smoothstep(.58, .9, l2));    // narrow; two speeds → veins stretch
-        vec3 melt = mix(vec3(.11, .016, .004) + c1 * .07, vec3(1.0, .46, .09) * 1.6 + c1 * .3, vein);
+        float vein = max(smoothstep(.46, .82, l1), .75 * smoothstep(.56, .88, l2));  // two speeds → veins stretch
+        vec3 melt = mix(vec3(.2, .035, .006) + c1 * .1, vec3(1.0, .5, .1) * 1.85 + c1 * .3, vein);
+        float pulse = pow(.5 + .5 * sin(vLavaW.x * .075 - uFlow * 1.6 + l2 * 2.), 6.);   // slow heat waves rolling downstream
+        melt += vec3(1.0, .42, .06) * pulse * .35;
         // large calm patches of cooled crust: static in the world, so the moving veins slide around their edges
         float n = texture2D(uCrust, vLavaW * vec2(.0062, .019) + vec2(.13, .41)).r * .7 + texture2D(uCrust, vLavaW * vec2(.013, .031)).r * .3;
-        float crust = smoothstep(.54, .7, n);
+        float crust = smoothstep(.58, .73, n);
         // one winding molten channel along the rift: it visibly slips under the platform and comes out on the far side
-        crust *= smoothstep(2.5, 8.5, abs(vLavaW.y - ${RY}.0 - (n - .55) * 11.));
+        crust *= smoothstep(3.5, 10.5, abs(vLavaW.y - ${RY}.0 - (n - .55) * 11.));
         float rim = crust * (1. - crust) * 4.;
-        vec3 skin = vec3(.042, .027, .025) + vec3(.5, .16, .04) * vein * .12;      // dark skin, faint glints only
-        melt = mix(melt, skin, crust) + vec3(1.0, .4, .08) * rim * (.35 + .9 * vein); // brightest right at the crust edges
+        vec3 skin = vec3(.05, .032, .03) + vec3(.6, .2, .05) * vein * .2;         // dark skin with ember glints
+        melt = mix(melt, skin, crust) + vec3(1.0, .42, .08) * rim * (.5 + 1.1 * vein); // brightest right at the crust edges
         diffuseColor.rgb = melt * sealFade(vLavaW) * deckShadow(vLavaW);`); };
     return m;
   }
@@ -108,7 +110,7 @@
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uDeck[2]; uniform float uFlow; varying vec2 vLavaW; varying float vPlateY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlateY = position.y;\n' + WORLD_XZ);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + '\nvarying float vPlateY;')
         .replace('#include <color_fragment>', '#include <color_fragment>\nif (deckCover(vLavaW) > .5) discard;   // never shows through a deck\ndiffuseColor.rgb *= deckShadow(vLavaW);')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, .38, .08) * 1.15 * smoothstep(.11, .0, vPlateY) * sealFade(vLavaW) * deckShadow(vLavaW);'); };
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, .4, .08) * 1.45 * smoothstep(.11, .0, vPlateY) * sealFade(vLavaW) * deckShadow(vLavaW);'); };
     return m;
   }
   function underGlow(m, k, y0, side = .45) {                                  // soft orange from the melt on the lower faces of supports
@@ -196,6 +198,18 @@
           [G.bevel, TONE.keel, 0, -5.2, zc + s * 1.5, BW * .86, 6, DECK - 3]];                   // keel: visible thickness when parted
         for (const e of [-1, 1]) parts.push([G.bevel, TONE.rim, e * (BW / 2 - 1.3), 1.4, zc, 2.6, 2.4, DECK - .6]);
         for (let i = 0; i < 3; i++) parts.push([G.bevel, TONE.joint, (i - 1) * 16, .75, zc + s * (DECK / 2 - 2.2), 9, .5, 1.2]);   // facet joints
+        // 5.6: crystal tiles (grooves), a rune inlay down the middle, gold-capped rails with balusters and a gold handrail,
+        // gate posts at the bank end and a gold lip where the halves meet
+        for (let k = 1; k < 5; k++) parts.push([G.box, TONE.groove, 0, .78, s * k * 4, BW - 7, .22, .45]);
+        for (const lx of [-BW / 4, BW / 4]) for (let k = 0; k < 4; k++) parts.push([G.box, TONE.groove, lx + (k % 2 ? 6 : -6), .78, s * (2 + k * 4), .45, .22, 3.6]);
+        parts.push([G.box, TONE.rune, 0, .82, zc, 1.6, .2, DECK - 3]);
+        for (let k = 0; k < 4; k++) parts.push([G.oct, TONE.rune, 0, .86, s * (2.5 + k * 4.6), 1.8, .22, 1.8]);
+        for (const e of [-1, 1]) { const rx = e * (BW / 2 - 1.3);
+          parts.push([G.box, TONE.gold, rx, 2.75, zc, 2.9, .45, DECK - .4]);
+          for (let k = 0; k < 5; k++) parts.push([G.box, TONE.post, rx, 4, s * (1.6 + k * 3.9), 1.2, 2.6, 1.2]);
+          parts.push([G.box, TONE.gold, rx, 5.45, zc - s * 1.2, 1.9, .6, DECK - 3]);
+          parts.push([G.bevel, TONE.post, rx, 4.4, s * (DECK - 1.6), 3.2, 7.6, 3.2]); parts.push([G.box, TONE.gold, rx, 8.4, s * (DECK - 1.6), 3.6, .6, 3.6]); }
+        parts.push([G.box, TONE.gold, 0, .95, s * .55, BW - 4, .5, 1.1]);
         const half = new T.Mesh(merged(parts), deckMat); half.castShadow = true; half.receiveShadow = true; g.add(half);
         return { g, s };
       });
@@ -205,13 +219,49 @@
       return { bx, halves, seam, seamMat, seamGlow, shown: 0 };
     });
 
+    // crystal finials on the gate posts (move with the decks)
+    const finMat = new T.MeshStandardMaterial({ color: A.lin('#a7ecff'), emissive: A.lin('#2bc6f0'), emissiveIntensity: .95, roughness: .18, metalness: .05, flatShading: true });
+    const finGeo = new T.OctahedronGeometry(1, 0); finGeo.scale(1, 1.8, 1);
+    const finials = new T.InstancedMesh(finGeo, finMat, 8); finials.name = 'Bridge finials'; finials.frustumCulled = false; root.add(finials);
+    // drawbridge chains: bollard top on the bank → gate post on the deck, they sag when the deck is home and pull taut as it parts
+    const LINKS = 7, linkGeo = new T.TorusGeometry(1, .32, 4, 8);
+    const chains = new T.InstancedMesh(linkGeo, A.material('#c9963f', 'gold'), BX.length * 4 * LINKS); chains.name = 'Bridge chains'; chains.frustumCulled = false; chains.castShadow = false; root.add(chains);
+    // lava bubbles: domes swell and pop in the open melt (never under a deck or the platform)
+    const bubbleGeo = new T.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+    const bubbles = new T.InstancedMesh(bubbleGeo, new T.MeshBasicMaterial({ color: A.lin('#ffa040'), toneMapped: false }), 16); bubbles.name = 'Lava bubbles'; bubbles.frustumCulled = false; root.add(bubbles);
+    const bub = Array.from({ length: 16 }, (_, i) => ({ x: 0, z: 0, r: 0, t: -i * .37, life: 1 }));
+    let bSeed = 4656; const bRnd = () => { bSeed = (bSeed * 16807) % 2147483647; return (bSeed - 1) / 2147483646; };
+    const freeSpot = (b) => { for (let k = 0; k < 8; k++) { const x = 4 + bRnd() * 352; if (Math.abs(x - 180) < SEAL + 6 || BX.some(bx => Math.abs(x - bx) < BW / 2 + 4)) continue; b.x = x; b.z = RY + (bRnd() - .5) * (HALF * 2 - 7); return true; } return false; };
+    const lo = new T.Object3D(), pa = new T.Vector3(), pb = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+    function placeChain(i, x0, y0, z0, x1, y1, z1) {
+      const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0), sag = Math.max(.6, 9 - len * .32);
+      for (let k = 0; k < LINKS; k++) { const f0 = k / LINKS, f1 = (k + 1) / LINKS, s0 = Math.sin(f0 * Math.PI) * sag, s1 = Math.sin(f1 * Math.PI) * sag;
+        pa.set(x0 + (x1 - x0) * f0, y0 + (y1 - y0) * f0 - s0, z0 + (z1 - z0) * f0); pb.set(x0 + (x1 - x0) * f1, y0 + (y1 - y0) * f1 - s1, z0 + (z1 - z0) * f1);
+        lo.position.copy(pa).add(pb).multiplyScalar(.5); pb.sub(pa); const l = pb.length() || 1; pb.multiplyScalar(1 / l);
+        lo.quaternion.setFromUnitVectors(up, pb); lo.rotateY(k % 2 ? Math.PI / 2 : 0); lo.scale.set(.75, Math.max(.6, l * .62), .75); lo.updateMatrix(); chains.setMatrixAt(i * LINKS + k, lo.matrix); }
+    }
+    function dressBridges(t, dt) {
+      let fi = 0, ci = 0;
+      bridges.forEach(b => b.halves.forEach(h => { for (const e of [-1, 1]) {
+        const px = b.bx + e * (BW / 2 - 1.3), pz = h.g.position.z + h.s * (DECK - 1.6);
+        lo.position.set(px, 11.2 + (motion.matches ? 0 : Math.sin(t * 1.6 + px) * .4), pz); lo.quaternion.identity(); lo.rotateY(t * .7 + px); lo.scale.set(1.5, 1.5, 1.5); lo.updateMatrix(); finials.setMatrixAt(fi++, lo.matrix);
+        placeChain(ci++, b.bx + e * (BW / 2 + 4), 10.6, RY + h.s * (HALF + 5), px, 8.6, pz); } }));
+      finials.instanceMatrix.needsUpdate = true; chains.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < bub.length; i++) { const b = bub[i];
+        if (!motion.matches) b.t += dt;
+        if (b.t >= b.life) { b.t = 0; b.life = .8 + bRnd() * .9; b.r = 1.4 + bRnd() * 2.2; if (!freeSpot(b)) b.t = -1; }
+        const k = b.t / b.life, sc = b.t < 0 ? 0 : k < .85 ? b.r * Math.sqrt(k / .85) : b.r * (1.25 - (k - .85) / .15 * 1.25);
+        lo.position.set(b.x, LAVA_Y + .1, b.z); lo.quaternion.identity(); lo.scale.set(sc, sc * .7, sc); lo.updateMatrix(); bubbles.setMatrixAt(i, lo.matrix); }
+      bubbles.instanceMatrix.needsUpdate = true;
+    }
+
     let lastT = 0; stats.ready = true;
     return { root: base.root, update(t, state) {
       base.update(t, state);
       const dt = Math.min(.05, Math.max(0, t - lastT)); lastT = t;
       if (!motion.matches) lavaTex.offset.x = (lavaTex.offset.x + dt * .018) % 1;   // slow flow
       if (glb.crustMesh && glb.drift && !motion.matches) glb.crustMesh.position.y = LAVA_Y + .01 + sampleDrift(glb.drift, t) * CRUST_SY;
-      heat.material.opacity = .16;                                                    // steady and faint: no whole-surface wash or blinking
+      heat.material.opacity = .2;                                                     // steady and faint: no whole-surface wash or blinking
       if (!motion.matches) flowU.value = t;
       const br = state && state.br;
       bridges.forEach((b, i) => {
@@ -226,6 +276,7 @@
         const warn = st.state === 'warn' ? 1 : st.state === 'clear' ? .35 : 0, pulse = st.state === 'warn' ? .75 + .25 * Math.sin(t * 12) : 1;
         b.seamMat.opacity = warn * .95 * pulse * (1 - e); b.seamGlow.material.opacity = warn * .42 * pulse * (1 - e);
       });
+      dressBridges(t, dt);
     } };
   }
 
