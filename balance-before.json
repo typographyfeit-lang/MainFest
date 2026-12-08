@@ -1,0 +1,504 @@
+{
+ "analytic": [
+  {
+   "id": "guard",
+   "cd": 7,
+   "hp": 420,
+   "dps": 50,
+   "value": 20.7,
+   "bldOnly": false
+  },
+  {
+   "id": "archer",
+   "cd": 9,
+   "hp": 260,
+   "dps": 56,
+   "value": 13.4,
+   "bldOnly": false
+  },
+  {
+   "id": "colossus",
+   "cd": 14,
+   "hp": 1500,
+   "dps": 56.3,
+   "value": 20.7,
+   "bldOnly": true
+  },
+  {
+   "id": "imp",
+   "cd": 7,
+   "hp": 80,
+   "dps": 150,
+   "value": 15.6,
+   "bldOnly": false
+  },
+  {
+   "id": "mage",
+   "cd": 11,
+   "hp": 190,
+   "dps": 74.3,
+   "value": 10.8,
+   "bldOnly": false
+  },
+  {
+   "id": "hounds",
+   "cd": 10,
+   "hp": 300,
+   "dps": 105,
+   "value": 17.7,
+   "bldOnly": false
+  },
+  {
+   "id": "swarm",
+   "cd": 8,
+   "hp": 180,
+   "dps": 80,
+   "value": 15,
+   "bldOnly": false
+  },
+  {
+   "id": "brute",
+   "cd": 12,
+   "hp": 800,
+   "dps": 73.1,
+   "value": 20.1,
+   "bldOnly": false
+  }
+ ],
+ "duels": {
+  "table": {
+   "guard": {
+    "archer": {
+     "win": 1,
+     "margin": 0.13
+    },
+    "imp": {
+     "win": 1,
+     "margin": 1
+    },
+    "mage": {
+     "win": 1,
+     "margin": 0.38
+    },
+    "hounds": {
+     "win": 0.67,
+     "margin": 0.1
+    },
+    "swarm": {
+     "win": 1,
+     "margin": 0.69
+    },
+    "brute": {
+     "win": 0,
+     "margin": -0.66
+    }
+   },
+   "archer": {
+    "guard": {
+     "win": 0,
+     "margin": -0.08
+    },
+    "imp": {
+     "win": 1,
+     "margin": 1
+    },
+    "mage": {
+     "win": 0,
+     "margin": -0.46
+    },
+    "hounds": {
+     "win": 0.17,
+     "margin": -0.1
+    },
+    "swarm": {
+     "win": 1,
+     "margin": 0.93
+    },
+    "brute": {
+     "win": 0,
+     "margin": -0.51
+    }
+   },
+   "imp": {
+    "guard": {
+     "win": 0,
+     "margin": -0.4
+    },
+    "archer": {
+     "win": 0.42,
+     "margin": -0.17
+    },
+    "mage": {
+     "win": 0.5,
+     "margin": 0
+    },
+    "hounds": {
+     "win": 0.5,
+     "margin": 0
+    },
+    "swarm": {
+     "win": 0.5,
+     "margin": 0
+    },
+    "brute": {
+     "win": 0,
+     "margin": -0.84
+    }
+   },
+   "mage": {
+    "guard": {
+     "win": 0,
+     "margin": -0.23
+    },
+    "archer": {
+     "win": 1,
+     "margin": 0.31
+    },
+    "imp": {
+     "win": 0.5,
+     "margin": 0
+    },
+    "hounds": {
+     "win": 1,
+     "margin": 0.85
+    },
+    "swarm": {
+     "win": 1,
+     "margin": 1
+    },
+    "brute": {
+     "win": 0,
+     "margin": -0.67
+    }
+   },
+   "hounds": {
+    "guard": {
+     "win": 0,
+     "margin": -0.44
+    },
+    "archer": {
+     "win": 0.17,
+     "margin": -0.5
+    },
+    "imp": {
+     "win": 1,
+     "margin": 0.56
+    },
+    "mage": {
+     "win": 0,
+     "margin": -0.85
+    },
+    "swarm": {
+     "win": 1,
+     "margin": 0.42
+    },
+    "brute": {
+     "win": 0,
+     "margin": -0.59
+    }
+   },
+   "swarm": {
+    "guard": {
+     "win": 0.17,
+     "margin": -0.57
+    },
+    "archer": {
+     "win": 0,
+     "margin": -1
+    },
+    "imp": {
+     "win": 0.92,
+     "margin": 0.38
+    },
+    "mage": {
+     "win": 0,
+     "margin": -1
+    },
+    "hounds": {
+     "win": 0,
+     "margin": -0.7
+    },
+    "brute": {
+     "win": 0,
+     "margin": -0.85
+    }
+   },
+   "brute": {
+    "guard": {
+     "win": 1,
+     "margin": 0.59
+    },
+    "archer": {
+     "win": 1,
+     "margin": 0.61
+    },
+    "imp": {
+     "win": 1,
+     "margin": 0.95
+    },
+    "mage": {
+     "win": 1,
+     "margin": 0.76
+    },
+    "hounds": {
+     "win": 0.75,
+     "margin": 0.21
+    },
+    "swarm": {
+     "win": 1,
+     "margin": 0.76
+    }
+   }
+  },
+  "summary": [
+   {
+    "id": "guard",
+    "winRate": 0.78,
+    "winPerCd": 1.11
+   },
+   {
+    "id": "archer",
+    "winRate": 0.36,
+    "winPerCd": 0.4
+   },
+   {
+    "id": "imp",
+    "winRate": 0.32,
+    "winPerCd": 0.46
+   },
+   {
+    "id": "mage",
+    "winRate": 0.58,
+    "winPerCd": 0.53
+   },
+   {
+    "id": "hounds",
+    "winRate": 0.36,
+    "winPerCd": 0.36
+   },
+   {
+    "id": "swarm",
+    "winRate": 0.18,
+    "winPerCd": 0.23
+   },
+   {
+    "id": "brute",
+    "winRate": 0.96,
+    "winPerCd": 0.8
+   }
+  ]
+ },
+ "siege": [
+  {
+   "id": "guard",
+   "cd": 7,
+   "obeliskDamagePct": 40,
+   "killed": false,
+   "seconds": 13,
+   "perCd": 5.7
+  },
+  {
+   "id": "archer",
+   "cd": 9,
+   "obeliskDamagePct": 100,
+   "killed": true,
+   "seconds": 40.2,
+   "perCd": 11.1
+  },
+  {
+   "id": "colossus",
+   "cd": 14,
+   "obeliskDamagePct": 100,
+   "killed": true,
+   "seconds": 26.1,
+   "perCd": 7.1
+  },
+  {
+   "id": "imp",
+   "cd": 7,
+   "obeliskDamagePct": 23,
+   "killed": false,
+   "seconds": 2.4,
+   "perCd": 3.2
+  },
+  {
+   "id": "mage",
+   "cd": 11,
+   "obeliskDamagePct": 100,
+   "killed": true,
+   "seconds": 25.7,
+   "perCd": 9.1
+  },
+  {
+   "id": "hounds",
+   "cd": 10,
+   "obeliskDamagePct": 43,
+   "killed": false,
+   "seconds": 10.2,
+   "perCd": 4.3
+  },
+  {
+   "id": "swarm",
+   "cd": 8,
+   "obeliskDamagePct": 20,
+   "killed": false,
+   "seconds": 9.4,
+   "perCd": 2.5
+  },
+  {
+   "id": "brute",
+   "cd": 12,
+   "obeliskDamagePct": 100,
+   "killed": true,
+   "seconds": 19.8,
+   "perCd": 8.3
+  }
+ ],
+ "strategies": {
+  "rush:normal": {
+   "win": 0,
+   "loss": 16,
+   "draw": 0,
+   "n": 16,
+   "avgSec": 170,
+   "guardians": "0:74"
+  },
+  "rush:hard": {
+   "win": 0,
+   "loss": 16,
+   "draw": 0,
+   "n": 16,
+   "avgSec": 143,
+   "guardians": "0:68"
+  },
+  "crystal:normal": {
+   "win": 14,
+   "loss": 0,
+   "draw": 2,
+   "n": 16,
+   "avgSec": 161,
+   "guardians": "57:0"
+  },
+  "crystal:hard": {
+   "win": 14,
+   "loss": 2,
+   "draw": 0,
+   "n": 16,
+   "avgSec": 176,
+   "guardians": "51:1"
+  },
+  "turtle:normal": {
+   "win": 14,
+   "loss": 2,
+   "draw": 0,
+   "n": 16,
+   "avgSec": 180,
+   "guardians": "4:31"
+  },
+  "turtle:hard": {
+   "win": 5,
+   "loss": 6,
+   "draw": 5,
+   "n": 16,
+   "avgSec": 174,
+   "guardians": "0:52"
+  },
+  "siege:normal": {
+   "win": 16,
+   "loss": 0,
+   "draw": 0,
+   "n": 16,
+   "avgSec": 138,
+   "guardians": "0:30"
+  },
+  "siege:hard": {
+   "win": 10,
+   "loss": 6,
+   "draw": 0,
+   "n": 16,
+   "avgSec": 167,
+   "guardians": "0:62"
+  },
+  "balanced:normal": {
+   "win": 16,
+   "loss": 0,
+   "draw": 0,
+   "n": 16,
+   "avgSec": 102,
+   "guardians": "20:1"
+  },
+  "balanced:hard": {
+   "win": 15,
+   "loss": 1,
+   "draw": 0,
+   "n": 16,
+   "avgSec": 138,
+   "guardians": "31:2"
+  }
+ },
+ "contribution": {
+  "baselineWin": 0.41,
+  "cards": [
+   {
+    "id": "guard",
+    "games": 51,
+    "win": 0.35,
+    "delta": -0.06
+   },
+   {
+    "id": "archer",
+    "games": 55,
+    "win": 0.47,
+    "delta": 0.06
+   },
+   {
+    "id": "colossus",
+    "games": 59,
+    "win": 0.54,
+    "delta": 0.13
+   },
+   {
+    "id": "imp",
+    "games": 58,
+    "win": 0.33,
+    "delta": -0.08
+   },
+   {
+    "id": "mage",
+    "games": 66,
+    "win": 0.48,
+    "delta": 0.07
+   },
+   {
+    "id": "hounds",
+    "games": 60,
+    "win": 0.22,
+    "delta": -0.2
+   },
+   {
+    "id": "swarm",
+    "games": 73,
+    "win": 0.33,
+    "delta": -0.08
+   },
+   {
+    "id": "brute",
+    "games": 58,
+    "win": 0.59,
+    "delta": 0.17
+   },
+   {
+    "id": "meteor",
+    "games": 69,
+    "win": 0.42,
+    "delta": 0.01
+   },
+   {
+    "id": "spark",
+    "games": 91,
+    "win": 0.41,
+    "delta": -0.01
+   }
+  ]
+ }
+}

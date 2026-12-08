@@ -1,4 +1,4 @@
-{"1_before_gesture": {"ctx": "none"}, "2_first_tap": {"ctx": "running", "startCue": 1, "loops": 4, "bank": true, "tracks": ["theme", "drums", "ambient"], "everRan": true, "loadErrors": {}}, "3_pause": {"loops": 0, "voices": 0}, "4_resume": {"loops": 4}, "5_hidden_then_visible": {"hiddenLoops": 0, "autoPaused": true, "whilePausedLoops": 0, "afterResumeLoops": 4, "ctx": "running", "mode": "web"}, "6_meteor_burst": {"requested": 8, "played": 3}, "7_ui_channel_zero": {"uiPlayed": 0, "saved": 0}, "8_master_zero": {"played": 0}, "9_capture_cues": {"shrine": 1, "shrinelost": 1}, "10_battle_end": {"done": true, "loops": 0, "win": 1, "lose": 0}, "10b_result": {"done": true, "res": true, "t": 169.4000000000006, "paused": false}}
+{"1_before_gesture": {"ctx": "none"}, "2_first_tap": {"ctx": "running", "startCue": 1, "loops": 4, "bank": true, "tracks": ["theme", "drums", "ambient"], "everRan": true, "loadErrors": {}}, "3_pause": {"loops": 0, "voices": 0}, "4_resume": {"loops": 4}, "5_hidden_then_visible": {"hiddenLoops": 0, "autoPaused": true, "whilePausedLoops": 0, "afterResumeLoops": 4, "ctx": "running", "mode": "web"}, "6_meteor_burst": {"requested": 8, "played": 3}, "7_ui_channel_zero": {"uiPlayed": 0, "saved": 0}, "8_master_zero": {"played": 0}, "9_capture_cues": {"shrine": 1, "shrinelost": 1}, "10_battle_end": {"done": true, "loops": 0, "win": 1, "lose": 0}, "10b_result": {"done": true, "res": true, "t": 169.66666666666725, "paused": false}}
 {
  "1_before_gesture": {
   "ctx": "none"
@@ -55,7 +55,7 @@
  "10b_result": {
   "done": true,
   "res": true,
-  "t": 169.4000000000006,
+  "t": 169.66666666666725,
   "paused": false
  },
  "11_menu": {

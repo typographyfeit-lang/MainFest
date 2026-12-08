@@ -1,0 +1,45 @@
+{
+  "test": "DOM and gameplay; renderer mocked",
+  "results": [
+    {
+      "width": 320,
+      "canvas": [
+        320,
+        498
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 375,
+      "canvas": [
+        375,
+        608
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 390,
+      "canvas": [
+        390,
+        637
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 430,
+      "canvas": [
+        430,
+        717
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 480,
+      "canvas": [
+        480,
+        821
+      ],
+      "status": "PASS"
+    }
+  ]
+}

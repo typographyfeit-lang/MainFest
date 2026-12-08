@@ -1,0 +1,89 @@
+{
+ "cycles": [
+  {
+   "quality": "medium",
+   "dpr": 1.5,
+   "shadow": "static",
+   "rendererFps": 2,
+   "workMs": 14.45,
+   "drawCalls": 202,
+   "peakCalls": 253,
+   "triangles": 125378,
+   "peakTriangles": 189372,
+   "geometries": 95,
+   "textures": 79,
+   "simUnits": 6,
+   "fx": 0,
+   "heapMB": 26.2,
+   "frameMs": {
+    "p50": 549.9,
+    "p95": 633.3
+   },
+   "afterQuit": {
+    "heapMB": 24.9,
+    "geometries": 85,
+    "textures": 67,
+    "gameHidden": true,
+    "audioLoops": 0,
+    "voices": 0
+   }
+  },
+  {
+   "quality": "medium",
+   "dpr": 1.5,
+   "shadow": "static",
+   "rendererFps": 2,
+   "workMs": 3.15,
+   "drawCalls": 192,
+   "peakCalls": 260,
+   "triangles": 118992,
+   "peakTriangles": 195346,
+   "geometries": 103,
+   "textures": 81,
+   "simUnits": 5,
+   "fx": 0,
+   "heapMB": 26.6,
+   "frameMs": {
+    "p50": 550,
+    "p95": 649.9
+   },
+   "afterQuit": {
+    "heapMB": 25.6,
+    "geometries": 93,
+    "textures": 68,
+    "gameHidden": true,
+    "audioLoops": 0,
+    "voices": 0
+   }
+  },
+  {
+   "quality": "medium",
+   "dpr": 1.5,
+   "shadow": "static",
+   "rendererFps": 2,
+   "workMs": 6.07,
+   "drawCalls": 248,
+   "peakCalls": 257,
+   "triangles": 180856,
+   "peakTriangles": 191654,
+   "geometries": 105,
+   "textures": 82,
+   "simUnits": 8,
+   "fx": 2,
+   "heapMB": 27.3,
+   "frameMs": {
+    "p50": 516.6,
+    "p95": 566.7
+   },
+   "afterQuit": {
+    "heapMB": 26.1,
+    "geometries": 95,
+    "textures": 68,
+    "gameHidden": true,
+    "audioLoops": 0,
+    "voices": 0
+   }
+  }
+ ],
+ "errors": []
+}

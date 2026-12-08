@@ -1,0 +1,25 @@
+/* Crystal Dominion 3.3 — result summary (why you won or lost, match stats, trophies, achievements) and the
+   achievements list in the profile. Compact so the result card still fits a 568 px tall phone. */
+.res-summary{display:grid;gap:6px;margin:4px 0 2px;min-width:0}
+.res-reason{margin:0;font:800 13px/1.25 system-ui,sans-serif;color:#ffe7b3;letter-spacing:.02em}
+.res-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0}
+.res-stats div{background:#1a1428cc;border:1px solid #a58b5e66;border-radius:6px;padding:4px 2px;min-width:0}
+.res-stats dt{font:650 9.5px/1.1 system-ui,sans-serif;color:#cdb9a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res-stats dd{margin:2px 0 0;font:800 13px/1.1 system-ui,sans-serif;color:#fff3d8;font-variant-numeric:tabular-nums}
+.res-rank{margin:0;font:700 12px/1.3 system-ui,sans-serif;color:#f3d79c}
+.res-ach{margin:0;font:650 11.5px/1.3 system-ui,sans-serif;color:#e9fbff;background:#163a46cc;border:1px solid #5fd3ea88;border-radius:6px;padding:4px 6px}
+.res-ach b{color:#9ff2ff}
+@media(max-height:620px){.res-stats dd{font-size:12px}.res-summary{gap:4px}}
+.achievements{margin:6px 0;background:#140f20b3;border:1px solid #a58b5e66;border-radius:10px;padding:6px 8px}
+.achievements summary{cursor:pointer;font:800 13px/1.3 system-ui,sans-serif;color:#f3d79c;min-height:32px;display:flex;align-items:center;gap:6px}
+.achievements summary span{font-weight:650;color:#cdb9a0}
+.ach-list{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}
+.ach-list li{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:5px 6px;border-radius:6px;background:#1d1630;border:1px solid #3b2f50;opacity:.78}
+.ach-list li.done{opacity:1;border-color:#b38a4e;background:#2a2036}
+.ach-list b{font:750 12px/1.25 system-ui,sans-serif;color:#fff1d6}
+.ach-list span{grid-column:1;font:600 11px/1.25 system-ui,sans-serif;color:#cdb9a0}
+.ach-list em{grid-column:2;grid-row:1/3;align-self:center;font:800 12px/1 system-ui,sans-serif;font-style:normal;color:#f3c86b}
+.ach-list li.done em{color:#7fe6ff}
+.res-stats dd{white-space:nowrap}
+@media(max-width:360px){.res-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.res-stats div{display:flex;justify-content:space-between;align-items:baseline;gap:4px;padding:3px 7px}.res-stats dd{margin:0}.res-stats dt{font-size:10.5px}}
+@media(max-height:620px){#res .kingdom-result-emblem{display:none}}

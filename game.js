@@ -1,5 +1,5 @@
 'use strict';
-// Crystal Dominion 3.2 — Sanctuary Duel.
+// Crystal Dominion 3.3 — Sanctuary Duel.
 // game.js owns the simulation, the save data and the HTML interface.
 // The 3D renderer (render3d.js) only reads G; it never changes positions, HP or balance.
 
@@ -30,7 +30,7 @@ const CAPTURE = {
 // One state per bridge drives both the deck (render) and route choice (sim), so nobody walks on air.
 const RIFT = { y: 280, half: 14 }, BRIDGE_W = 56, BRIDGE_X = [90, 270];
 const BRIDGE_T = { first: 15, between: 10, warn: 1, part: 1.2, apart: 4, join: 1.2 };
-const VERSION = '3.2';
+const VERSION = '3.3';
 const FIXED = 1 / 30;            // simulation step, seconds (rendering interpolates between steps)
 const MATCH = 180;               // match length, seconds
 const FINAL = 60;                // last minute: runes recharge twice as fast for both sides
@@ -63,7 +63,9 @@ const CARDS = {
   meteor: { n: 'Метеорит', ic: '☄️', desc: 'Удар по большой области', sp: 1, d: 250, rad: 50 },
   spark: { n: 'Искра', ic: '⚡', desc: 'Молния по небольшой области', sp: 1, d: 170, rad: 28 }
 };
-const CD = { guard: 7, archer: 9, colossus: 14, imp: 7, mage: 11, hounds: 10, swarm: 8, brute: 12, meteor: 15, spark: 12 };
+// 3.3 balance (tests/balance-audit.js, scripted player, ~60 games per card): hounds 10→8 s had the lowest win
+// contribution (−20 % → −14 %); brute 12→13 s won 96 % of duels and had the highest (+17 % → +11 %).
+const CD = { guard: 7, archer: 9, colossus: 14, imp: 7, mage: 11, hounds: 8, swarm: 8, brute: 13, meteor: 15, spark: 12 };
 const START = ['guard', 'archer', 'colossus', 'imp', 'mage', 'hounds', 'swarm', 'meteor'];
 const DEFAULT = ['guard', 'mage', 'colossus', 'meteor'];
 const UNIT_IDS = Object.keys(CARDS).filter(id => !CARDS[id].sp);
@@ -90,6 +92,39 @@ const COUNTER = {
   any: ['guard', 'brute', 'hounds', 'archer', 'mage', 'swarm', 'imp']
 };
 
+/* ------------------------------------------------------------------ progression (3.3) */
+// Trophies were saved since 3.0 but never shown. 3.3 turns them into leagues: +30 for a win, −10 for a loss,
+// never below the floor of the league already reached (no demotion), 0 for a draw.
+const LEAGUES = [{ n: 'Бронза', at: 0 }, { n: 'Серебро', at: 150 }, { n: 'Золото', at: 400 }, { n: 'Кристалл', at: 800 }, { n: 'Легенда', at: 1400 }];
+const TROPHY = { win: 30, loss: 10 };
+const leagueOf = tr => LEAGUES.reduce((a, l) => tr >= l.at ? l : a, LEAGUES[0]);
+const nextLeague = tr => LEAGUES.find(l => l.at > tr) || null;
+const WORLD_IDS = ['royal', 'forest', 'frost', 'ember', 'sky'];
+// One-time achievements; the shard reward is paid once. m = the match just finished (absent outside battles).
+const ACHIEVEMENTS = [
+  { id: 'first', n: 'Первая победа', d: 'Выиграй первый бой', r: 30, ok: s => s.wins >= 1 },
+  { id: 'guardian', n: 'Пробуждение', d: 'Призови хранителя святилища', r: 30, ok: (s, m) => !!m && m.guardians >= 1 },
+  { id: 'breaker', n: 'Разрушитель', d: 'Разрушь оба обелиска врага в одном бою', r: 50, ok: (s, m) => !!m && m.obelisks >= 2 },
+  { id: 'flawless', n: 'Нерушимая стена', d: 'Победи, не потеряв ни одного обелиска', r: 60, ok: (s, m) => !!m && m.win && m.lostObelisks === 0 },
+  { id: 'triple', n: 'Владыка святилища', d: 'Три хранителя за один бой', r: 80, ok: (s, m) => !!m && m.guardians >= 3 },
+  { id: 'streak3', n: 'Серия', d: 'Три победы подряд', r: 50, ok: s => s.streak >= 3 },
+  { id: 'hard', n: 'Испытание', d: 'Победи на высокой сложности', r: 80, ok: (s, m) => !!m && m.win && m.difficulty === 'hard' },
+  { id: 'wins10', n: 'Ветеран', d: '10 побед', r: 60, ok: s => s.wins >= 10 },
+  { id: 'worlds', n: 'Странник миров', d: 'Победи на всех пяти аренах', r: 120, ok: s => WORLD_IDS.every(w => s.arenas.includes(w)) },
+  { id: 'collector', n: 'Коллекционер', d: 'Открой все руны', r: 60, ok: s => Object.keys(CARDS).every(id => s.own.includes(id)) },
+  { id: 'master', n: 'Мастер руны', d: 'Улучши любую руну до 5 уровня', r: 100, ok: s => Object.values(s.lv).some(v => v >= MAX_LEVEL) },
+  { id: 'silver', n: 'Серебряная лига', d: 'Набери 150 кубков', r: 50, ok: s => s.tr >= 150 },
+  { id: 'gold', n: 'Золотая лига', d: 'Набери 400 кубков', r: 100, ok: s => s.tr >= 400 },
+  { id: 'wins50', n: 'Полководец', d: '50 побед', r: 150, ok: s => s.wins >= 50 }
+];
+const ACH_IDS = ACHIEVEMENTS.map(a => a.id);
+// Grants every newly met achievement, pays its shards once, returns the list granted now.
+function grantAchievements(m) {
+  const got = [];
+  for (const a of ACHIEVEMENTS) if (!S.ach[a.id] && a.ok(S, m)) { S.ach[a.id] = 1; S.coin += a.r; got.push(a); }
+  return got;
+}
+
 /* ------------------------------------------------------------------ save data */
 const SAVE = 'crystal-dominion-v1';   // key unchanged so 3.0 progress carries over; the format is versioned inside
 function readSave(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }
@@ -106,10 +141,15 @@ function sanitize(raw) {
     const v = raw.lv && raw.lv[id];
     lv[id] = Number.isFinite(v) ? clamp(Math.floor(v), 1, MAX_LEVEL) : 1;
   }
+  const ach = {};
+  if (raw.ach && typeof raw.ach === 'object') for (const id of ACH_IDS) if (raw.ach[id]) ach[id] = 1;
+  const arenas = Array.isArray(raw.arenas) ? [...new Set(raw.arenas.filter(w => WORLD_IDS.includes(w)))] : [];
   return {
-    version: 2, tr: safe(raw.tr), coin: Number.isFinite(raw.coin) ? safe(raw.coin) : 150,
+    version: 3, tr: safe(raw.tr), coin: Number.isFinite(raw.coin) ? safe(raw.coin) : 150,
     own, deck: deck.slice(0, 4), lv, wins: safe(raw.wins), battles: safe(raw.battles),
-    difficulty: hasOwn(DIFF, raw.difficulty) ? raw.difficulty : 'normal'
+    difficulty: hasOwn(DIFF, raw.difficulty) ? raw.difficulty : 'normal',
+    // 3.3: achievements, win streak, arenas won on, lifetime guardians (all optional, old saves start empty)
+    ach, streak: safe(raw.streak), best: safe(raw.best), arenas, guardians: safe(raw.guardians)
   };
 }
 let S = sanitize(readSave(SAVE) || readSave('ba1'));
@@ -163,7 +203,9 @@ function forgeItem(id) {
   return `<div class="unlock-item">${cardEl(id)}<div class="forge-info"><b>${c.n}</b><small>${c.desc}</small><small class="forge-level">${info}</small></div>${action}</div>`;
 }
 function ui() {
-  $('#tr').textContent = `Побед: ${S.wins}`;
+  const lg = leagueOf(S.tr), nx = nextLeague(S.tr);
+  $('#tr').textContent = `🏆 ${S.tr} · ${lg.n}`;
+  $('#tr').title = nx ? `До лиги «${nx.n}»: ${nx.at - S.tr}` : 'Высшая лига';
   $('#co').textContent = `Осколки: ${S.coin}`;
   $('#deck').innerHTML = S.deck.map(id => menuCard(id)).join('');
   $('#coll').innerHTML = Object.keys(CARDS).filter(id => !S.deck.includes(id)).map(id => menuCard(id, (!S.own.includes(id) ? 'lock ' : '') + (selected === id ? 'sel' : ''))).join('');
@@ -172,7 +214,13 @@ function ui() {
   const locked = order.filter(id => !S.own.includes(id)), owned = order.filter(id => S.own.includes(id));
   $('#unlock-list').innerHTML = [...locked, ...owned].map(forgeItem).join('');
   $('#difficulty').value = S.difficulty;
-  $('#record').textContent = `Сражений: ${S.battles} · Побед: ${S.wins}`;
+  $('#record').textContent = `Сражений: ${S.battles} · Побед: ${S.wins} · Лучшая серия: ${S.best} · Лига: ${lg.n}${nx ? ` (до «${nx.n}» ${nx.at - S.tr} 🏆)` : ''}`;
+  const achList = $('#ach-list');
+  if (achList) {
+    const done = ACHIEVEMENTS.filter(a => S.ach[a.id]).length;
+    $('#ach-count').textContent = `${done} из ${ACHIEVEMENTS.length}`;
+    achList.innerHTML = ACHIEVEMENTS.map(a => `<li class="${S.ach[a.id] ? 'done' : ''}"><b>${a.n}</b><span>${a.d}</span><em>${S.ach[a.id] ? '✓' : `+${a.r}`}</em></li>`).join('');
+  }
 }
 $('#deck').onclick = e => {
   const el = e.target.closest('.card');
@@ -193,13 +241,13 @@ $('#unlock-list').onclick = e => {
   const unlock = e.target.closest('[data-unlock]')?.dataset.unlock;
   const upgrade = e.target.closest('[data-upgrade]')?.dataset.upgrade;
   if (unlock && hasOwn(CARDS, unlock) && !S.own.includes(unlock) && S.coin >= UNLOCK_COST) {
-    S.coin -= UNLOCK_COST; S.own.push(unlock); S.lv[unlock] = 1; save(); ui(); sound('unlock');
-    $('#shopmsg').textContent = `Открыта руна: ${CARDS[unlock].n}`;
+    S.coin -= UNLOCK_COST; S.own.push(unlock); S.lv[unlock] = 1; const got = grantAchievements(); save(); ui(); sound('unlock');
+    $('#shopmsg').textContent = `Открыта руна: ${CARDS[unlock].n}` + got.map(a => ` · Достижение «${a.n}» +${a.r}`).join('');
   } else if (upgrade && S.own.includes(upgrade)) {
     const lv = levelOf(upgrade), cost = UPGRADE_COST[lv + 1];
     if (lv >= MAX_LEVEL || S.coin < cost) return;
-    S.coin -= cost; S.lv[upgrade] = lv + 1; save(); ui(); sound('upgrade');
-    $('#shopmsg').textContent = `${CARDS[upgrade].n}: уровень ${lv + 1}!`;
+    S.coin -= cost; S.lv[upgrade] = lv + 1; const got = grantAchievements(); save(); ui(); sound('upgrade');
+    $('#shopmsg').textContent = `${CARDS[upgrade].n}: уровень ${lv + 1}!` + got.map(a => ` · Достижение «${a.n}» +${a.r}`).join('');
   }
 };
 $('#difficulty').onchange = e => { if (hasOwn(DIFF, e.target.value)) { S.difficulty = e.target.value; save(); } };
@@ -344,6 +392,7 @@ function playRune(team, id, p) {
   if (c.sp) blast(p.x, p.y, c.rad, Math.round(c.d * ((G.mult[team] && G.mult[team][id]) || 1)), team, .4, id);
   else spawn(id, team, p.x, p.y);
   G.ev.push({ type: 'cast', team, id, x: p.x, y: p.y, sp: !!c.sp });
+  if (G.stats) G.stats.runes[team]++;
   return true;
 }
 function pickAiDeck() { return [...pick(AI_DECKS)]; }
@@ -365,6 +414,8 @@ function start() {
     cool: [Object.fromEntries(S.deck.map(id => [id, 0])), Object.fromEntries(ai.map(id => [id, 0]))],
     mult: [Object.fromEntries(S.deck.map(id => [id, levelMult(levelOf(id))])), Object.fromEntries(ai.map(id => [id, botLevel]))],
     rage: [0, 0], finalOn: false, aiPush: null,
+    stats: { runes: [0, 0], obelisks: [0, 0], crystal: [0, 0] },   // 3.3 match summary (obelisks = destroyed by that side)
+    coach: S.battles < 3 ? { done: {}, wait: MATCH } : null,
     shrine: { next: SHRINE.period, owner: -1, contested: false, charge: 0, candidate: -1, pulse: 0, lastAward: -1, awards: [0, 0], ctrl: 0, held: [0, 0], w: [0, 0], shock: 0, state: 'neutral', lost: -1 },
     br: BRIDGE_X.map(x => ({ x, state: 'open', t: 0, gap: 0 })), brNext: 0, brWait: BRIDGE_T.first
   };
@@ -376,11 +427,27 @@ function hand() { $('#hand').innerHTML = G.hand.map((id, i) => cardEl(id, G.sel 
 function markSelection() { [...$('#hand').children].forEach((el, i) => el.classList.toggle('sel', !!G && G.sel === i)); }
 
 /* ------------------------------------------------------------------ input */
-function hint(text) {
+function hint(text, ms = 1700) {
   const t = $('#toast');
   if (!t || !text) return;
   t.textContent = text; t.classList.add('on');
-  clearTimeout(hintTimer); hintTimer = setTimeout(() => t.classList.remove('on'), 1700);
+  clearTimeout(hintTimer); hintTimer = setTimeout(() => t.classList.remove('on'), ms);
+}
+// 3.3 coach: the first three battles explain each system once, at the moment it first matters.
+const COACH = [
+  { id: 'deploy', when: g => MATCH - g.t > 3 && g.stats.runes[0] === 0, text: 'Перетащи руну из руки на свою половину поля' },
+  { id: 'march', when: g => g.stats.runes[0] >= 1 && MATCH - g.t > 6, text: 'Бойцы сами идут к башням. Через лаву — только по мостам' },
+  { id: 'crystal', when: g => MATCH - g.t > 14, text: 'Святилище в центре: заполни шкалу и удержи — пробудится хранитель' },
+  { id: 'spell', when: g => MATCH - g.t > 25 && g.hand.some(id => CARDS[id].sp && g.cool[0][id] <= 0) && g.u.some(u => u.team === 1 && u.y > 200), text: 'Заклинание бьёт в любую точку — и по кристаллу врага' },
+  { id: 'final', when: g => g.t <= FINAL, text: 'Последняя минута: руны заряжаются вдвое быстрее' }
+];
+function coachStep() {
+  const c = G.coach;
+  if (!c || G.t > c.wait) return;
+  const next = COACH.find(x => !c.done[x.id] && x.when(G));
+  if (!next) return;
+  c.done[next.id] = 1; c.wait = G.t - 6;          // at most one coach line every 6 s
+  hint(next.text, 3600);
 }
 function pulseHand() { const h = $('#hand'); h.classList.remove('pulse'); void h.offsetWidth; h.classList.add('pulse'); }
 function selectSlot(i) {
@@ -584,6 +651,7 @@ function shrineStep(dt) {
   else if (s.owner === 0 && s.ctrl <= 0) s.owner = -1;
   else if (s.owner === 1 && s.ctrl >= 0) s.owner = -1;
   if (prev >= 0 && s.owner !== prev) { s.lost = prev; if (G.ev) G.ev.push({ type: 'shrinelost', team: prev }); }
+  if (s.owner >= 0 && G.stats) G.stats.crystal[s.owner] += dt;
   if (s.owner >= 0 && !s.contested) s.held[s.owner] += dt;     // contested time never counts toward the guardian
   // Legacy fields read by the renderers and the bot: candidate = side whose control is rising or held.
   const moving = s.ctrl - before;
@@ -594,7 +662,11 @@ function shrineStep(dt) {
   if (s.next <= 1e-7) {
     const winner = s.owner >= 0 && s.held[s.owner] >= C.minHold - 1e-9 ? s.owner : -1;
     s.lastAward = -1; s.pulse = .7;
-    if (winner >= 0 && alive(winner) < UNIT_LIMIT) {
+    // 3.3 anti-snowball: one living guardian per side. While yours stands the crystal cannot wake another,
+    // so the opponent's counterplay is to bring the guardian down.
+    const guarded = winner >= 0 && G.u.some(u => u.bonus && u.team === winner && u.hp > 0);
+    if (guarded && G.ev) G.ev.push({ type: 'guardianblocked', team: winner });
+    if (winner >= 0 && !guarded && alive(winner) < UNIT_LIMIT) {
       spawn('colossus', winner, 180, 280 + (winner ? 1 : -1) * (RIFT.half + 22), { bonus: true });
       s.awards[winner]++; s.lastAward = winner; s.pulse = 2;
       G.fx.push({ k: 'c', x: 180, y: 280, r: SHRINE.rad, l: .32, card: 'shrine', team: winner });
@@ -715,6 +787,7 @@ function step(dt) {
   for (const t of G.tw) if (t.hp <= 0 && !t.down) {
     t.down = true;
     G.ev.push({ type: 'tower', team: t.team, king: t.king });
+    if (!t.king && G.stats) G.stats.obelisks[1 - t.team]++;
     if (!t.king) {
       G.rage[t.team] = RAGE;
       const k = core(t.team);
@@ -725,6 +798,7 @@ function step(dt) {
   if (core(0).hp <= 0 || core(1).hp <= 0 || G.t <= 1e-7) { end(); return; }
   bridgeStep(dt);
   shrineStep(dt);
+  if (G.coach) coachStep();
 }
 // Detour around intact structures rather than pushing directly into them.
 function move(u, x, y, dt) {
@@ -827,18 +901,45 @@ function upgradeTip() {
   const id = [...S.deck].sort((a, b) => levelOf(a) - levelOf(b)).find(k => levelOf(k) < MAX_LEVEL && S.coin >= UPGRADE_COST[levelOf(k) + 1]);
   return id ? `Хватает осколков, чтобы улучшить руну «${CARDS[id].n}» в Кузнице.` : '';
 }
+// 3.3: one concrete "what to do next" line, chosen from what actually happened in the match.
+function nextStepTip(r, st) {
+  const crystalGap = st.crystal[1] - st.crystal[0];
+  if (r < 0 && crystalGap > 20) return 'Враг дольше держал святилище. Веди в центр тяжёлых бойцов: решает вес отряда, а не число.';
+  if (r < 0 && st.obelisks[0] === 0) return 'Ты не разрушил ни одного обелиска. Колосс и Громила лучше всего ломают башни.';
+  if (r < 0 && st.obelisks[1] >= 1) return 'Враг прорвал оборону. Держи Стража или Лучников у своих обелисков.';
+  if (r > 0 && S.difficulty !== 'hard' && S.streak >= 3) return `${S.streak} победы подряд — попробуй сложность выше в Профиле.`;
+  return upgradeTip() || (r > 0 ? 'Чтобы ускорить победу, разрушь обелиск: ядро врага станет уязвимее.' : 'Метеорит и Искра по кристаллу замораживают захват врага.');
+}
 function end() {
   if (G.done) return;
   const a = ratio(0), b = ratio(1), r = Math.abs(a - b) < 1e-9 ? 0 : a > b ? 1 : -1;
   G.done = 1; G.result = r;
   cancelGesture(); cancelDrag();
+  const st = G.stats || { runes: [0, 0], obelisks: [0, 0], crystal: [0, 0] };
+  const reason = core(1).hp <= 0 ? 'Ядро врага разрушено' : core(0).hp <= 0 ? 'Твоё ядро разрушено' : r === 0 ? 'Время вышло · ядра равны' : `Время вышло · ${r > 0 ? 'твоё ядро крепче' : 'ядро врага крепче'}`;
   S.battles++;
-  if (r > 0) { S.wins++; S.tr += 30; }
+  const lgBefore = leagueOf(S.tr);
+  let trophyDelta = 0;
+  if (r > 0) { S.wins++; S.streak++; S.best = Math.max(S.best, S.streak); trophyDelta = TROPHY.win; }
+  else { S.streak = 0; if (r < 0) trophyDelta = -Math.min(TROPHY.loss, S.tr - lgBefore.at); }
+  S.tr += trophyDelta;
+  S.guardians += G.shrine.awards[0];
+  const world = (typeof CDRoyal !== 'undefined' && CDRoyal && CDRoyal.selected && CDRoyal.selected()) || '';
+  if (r > 0 && WORLD_IDS.includes(world) && !S.arenas.includes(world)) S.arenas.push(world);
   const reward = r > 0 ? 60 : 20;
-  S.coin += reward; save(); ui();
+  S.coin += reward;
+  const got = grantAchievements({ win: r > 0, guardians: G.shrine.awards[0], obelisks: st.obelisks[0], lostObelisks: st.obelisks[1], difficulty: G.difficulty });
+  const bonus = got.reduce((n, x) => n + x.r, 0), lgAfter = leagueOf(S.tr);
+  save(); ui();
   $('#rt').textContent = r > 0 ? 'ПОБЕДА!' : r < 0 ? 'ПОРАЖЕНИЕ' : 'НИЧЬЯ';
-  $('#rp').textContent = `Ядра: ${Math.round(a * 100)}% : ${Math.round(b * 100)}% · +${reward} осколков`;
-  $('#rhint').textContent = upgradeTip();
+  $('#rp').textContent = `Ядра: ${Math.round(a * 100)}% : ${Math.round(b * 100)}% · +${reward + bonus} осколков`;
+  const sec = n => `${Math.round(n)}с`;
+  const summary = $('#rsum');
+  if (summary) summary.innerHTML = `<p class="res-reason">${reason}</p>
+    <dl class="res-stats"><div><dt>Обелиски</dt><dd>${st.obelisks[0]} : ${st.obelisks[1]}</dd></div><div><dt>Хранители</dt><dd>${G.shrine.awards[0]} : ${G.shrine.awards[1]}</dd></div><div><dt>Кристалл</dt><dd>${sec(st.crystal[0])} : ${sec(st.crystal[1])}</dd></div><div><dt>Руны</dt><dd>${st.runes[0]} : ${st.runes[1]}</dd></div></dl>
+    <p class="res-rank">${trophyDelta > 0 ? '+' : ''}${trophyDelta} 🏆 · ${S.tr} · ${lgAfter.n}${lgAfter !== lgBefore ? ' — новая лига!' : ''}${S.streak >= 2 ? ` · серия ${S.streak}` : ''}</p>
+    ${got.length ? `<p class="res-ach">${got.length > 1 ? 'Достижения' : 'Достижение'}: ${got.map(x => `«${x.n}»`).join(', ')} <b>+${bonus}</b></p>` : ''}`;
+  $('#rhint').textContent = nextStepTip(r, st);
   $('#pausemenu').hidden = true;
   const game = G;
   setTimeout(() => { if (G === game && G.done) $('#res').hidden = false; }, RESULT_DELAY);
@@ -875,6 +976,7 @@ function banner(text, tone) {
 }
 function showEvent(e) {
   if (e.type === 'final') banner('Буря кристаллов! Руны заряжаются вдвое быстрее', 'gold');
+  else if (e.type === 'guardianblocked') banner(e.team === 0 ? 'Твой хранитель ещё на поле — второй не пробудится' : 'Хранитель врага ещё жив — сокруши его', e.team === 0 ? 'own' : 'enemy');
   else if (e.type === 'shrinelost') banner(e.team === 0 ? 'Ты потерял контроль над святилищем' : 'Святилище отбито у врага', e.team === 0 ? 'enemy' : 'own');
   else if (e.type === 'rage') banner(e.team === 0 ? 'Обелиск пал! Ядро усилено, руны ×2 на 15 секунд' : 'Обелиск врага пал! Его ядро усилено', e.team === 0 ? 'own' : 'enemy');
 }

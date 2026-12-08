@@ -1,0 +1,88 @@
+{
+ "state": {
+  "t": 171.1000000000005,
+  "shrine": {
+   "next": 21.099999999999557,
+   "owner": -1,
+   "contested": true,
+   "charge": 0.47429411887940676,
+   "candidate": 1,
+   "pulse": 0,
+   "lastAward": -1,
+   "awards": [
+    0,
+    0
+   ],
+   "ctrl": -0.31619607925293786,
+   "held": [
+    0,
+    0
+   ],
+   "w": [
+    1,
+    1.5
+   ],
+   "shock": 0,
+   "state": "push",
+   "lost": -1
+  },
+  "bar": "Враг теснит · 32% · 22с",
+  "el": "32%",
+  "audio": {
+   "loaded": true,
+   "bank": true,
+   "tracks": [
+    "theme",
+    "drums",
+    "ambient"
+   ],
+   "loadFail": false,
+   "loadErrors": {},
+   "enabled": true,
+   "mode": "web",
+   "settings": {
+    "music": 30,
+    "sfx": 80,
+    "ambient": 25,
+    "voice": 55,
+    "ui": 70,
+    "master": 100,
+    "vibration": true
+   },
+   "resuming": false,
+   "everRan": true,
+   "activeVoices": 0,
+   "loops": 4,
+   "starts": 4,
+   "intensity": 0.125,
+   "counts": {
+    "start": 1,
+    "summon": 2,
+    "voiceguard": 1,
+    "chargeb": 1,
+    "firecast": 4,
+    "firehit": 3
+   },
+   "ctx": "running",
+   "nativeStarts": 0,
+   "nativeError": "",
+   "statusWrites": 6,
+   "denied": 1,
+   "profile": "auto",
+   "ducked": false,
+   "soundAttempts": 14,
+   "pendingNative": 0,
+   "poolSize": 0,
+   "normalLastSecond": 0,
+   "criticalLastSecond": 0,
+   "nativeMusic": false
+  },
+  "sw": true
+ },
+ "errors": [
+  "warning [.WebGL-0x3ebc00aaca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x3ebc00aaca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x3ebc00aaca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x3ebc00aaca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ]
+}
