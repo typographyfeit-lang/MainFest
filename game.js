@@ -115,13 +115,21 @@ const ACHIEVEMENTS = [
   { id: 'master', n: 'Мастер руны', d: 'Улучши любую руну до 5 уровня', r: 100, ok: s => Object.values(s.lv).some(v => v >= MAX_LEVEL) },
   { id: 'silver', n: 'Серебряная лига', d: 'Набери 150 кубков', r: 50, ok: s => s.tr >= 150 },
   { id: 'gold', n: 'Золотая лига', d: 'Набери 400 кубков', r: 100, ok: s => s.tr >= 400 },
-  { id: 'wins50', n: 'Полководец', d: '50 побед', r: 150, ok: s => s.wins >= 50 }
+  { id: 'wins50', n: 'Полководец', d: '50 побед', r: 150, ok: s => s.wins >= 50 },
+  // 4.0
+  { id: 'streak5', n: 'Неудержимый', d: 'Пять побед подряд', r: 80, ok: s => s.streak >= 5 },
+  { id: 'core', n: 'Сокрушитель ядра', d: 'Разрушь вражеское ядро', r: 60, ok: (s, m) => !!m && m.coreKill },
+  { id: 'defender', n: 'Защитник кристалла', d: 'Победи, удерживая кристалл дольше врага', r: 50, ok: (s, m) => !!m && m.win && m.crystalOwn > m.crystalEnemy },
+  { id: 'tactician', n: 'Стратег', d: 'Победи тремя разными отрядами', r: 70, ok: s => !!s.meta && s.meta.stats.squads.length >= 3 },
+  { id: 'mastery3', n: 'Мастер своего дела', d: 'Мастерство 3-го уровня у любого бойца', r: 80, ok: s => !!s.meta && typeof CDMeta !== 'undefined' && Object.values(s.meta.mastery).some(x => CDMeta.masteryLevel(x.summons) >= 3) },
+  { id: 'level10', n: 'Опытный хранитель', d: 'Достигни 10-го уровня', r: 100, ok: s => !!s.meta && s.meta.lvl >= 10 },
+  { id: 'daily7', n: 'Верность святилищу', d: 'Забери 7 ежедневных наград', r: 60, ok: s => !!s.meta && s.meta.daily.claims >= 7 }
 ];
 const ACH_IDS = ACHIEVEMENTS.map(a => a.id);
 // Grants every newly met achievement, pays its shards once, returns the list granted now.
 function grantAchievements(m) {
   const got = [];
-  for (const a of ACHIEVEMENTS) if (!S.ach[a.id] && a.ok(S, m)) { S.ach[a.id] = 1; S.coin += a.r; got.push(a); }
+  for (const a of ACHIEVEMENTS) if (!S.ach[a.id] && a.ok(S, m)) { S.ach[a.id] = 1; if ((typeof CDMeta !== 'undefined')) CDMeta.wallet.credit(S, a.r, 'achievement', 'ach:' + a.id, a.n); else S.coin += a.r; got.push(a); }
   return got;
 }
 
@@ -149,7 +157,9 @@ function sanitize(raw) {
     own, deck: deck.slice(0, 4), lv, wins: safe(raw.wins), battles: safe(raw.battles),
     difficulty: hasOwn(DIFF, raw.difficulty) ? raw.difficulty : 'normal',
     // 3.3: achievements, win streak, arenas won on, lifetime guardians (all optional, old saves start empty)
-    ach, streak: safe(raw.streak), best: safe(raw.best), arenas, guardians: safe(raw.guardians)
+    ach, streak: safe(raw.streak), best: safe(raw.best), arenas, guardians: safe(raw.guardians),
+    // 4.0: economy ledger, player level, daily rewards, quests, mastery, cosmetics (meta-62.js)
+    meta: (typeof CDMeta !== 'undefined') ? CDMeta.sanitize(raw.meta, raw) : raw.meta
   };
 }
 let S = sanitize(readSave(SAVE) || readSave('ba1'));
@@ -158,11 +168,14 @@ save();
 
 // Progress code: a manual backup the player can copy and restore on any device.
 function checksum(text) { let h = 7; for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) % 1000003; return h.toString(36); }
-function exportCode() { const json = JSON.stringify(S); return `CD1.${btoa(json)}.${checksum(json)}`; }
+// 4.0: the save now holds Cyrillic text (ledger notes, player name), so the code is UTF-8 → base64; old ASCII codes decode the same way.
+const b64enc = t => btoa(unescape(encodeURIComponent(t)));
+const b64dec = t => { const raw = atob(t); try { return decodeURIComponent(escape(raw)); } catch (_) { return raw; } };
+function exportCode() { const json = JSON.stringify(S); return `CD1.${b64enc(json)}.${checksum(json)}`; }
 function importCode(code) {
   const m = /^CD1\.([A-Za-z0-9+/=]+)\.([a-z0-9]+)$/.exec(String(code || '').replace(/\s+/g, ''));
   if (!m) return null;
-  try { const json = atob(m[1]); if (checksum(json) !== m[2]) return null; return sanitize(JSON.parse(json)); } catch (_) { return null; }
+  try { const json = b64dec(m[1]); if (checksum(json) !== m[2]) return null; return sanitize(JSON.parse(json)); } catch (_) { return null; }
 }
 const levelOf = id => (S.lv && S.lv[id]) || 1;
 const levelMult = lv => 1 + LEVEL_STEP * (clamp(lv, 1, MAX_LEVEL) - 1);
@@ -172,6 +185,9 @@ const sound = kind => { if (typeof ArenaAudio !== 'undefined' && ArenaAudio.ui) 
 let selected = null;
 function cardEl(id, cls = '', battle = false) {
   const c = CARDS[id], lv = levelOf(id);
+  if (battle) return `<button type="button" class="card rune mc bc ${cls}" data-id="${id}" aria-label="${c.n}, уровень ${lv}, перезарядка ${CD[id]} сек. ${c.desc}">` +
+    `<span class="mc-art" aria-hidden="true"><span class="mc-lv">ур.${lv}</span><span class="bc-cost">${CD[id]}с</span><span class="bc-shade"></span><span class="bc-time"></span></span>` +
+    `<span class="rune-name${c.n.length > 8 ? ' long' : ''}">${c.n}</span><span class="bc-status"><span class="ready-label">Готов</span><i class="cooldown-track"><i></i></i></span></button>`;
   return `<button type="button" class="card rune ${cls}" data-id="${id}" aria-label="${c.n}, уровень ${lv}, перезарядка ${CD[id]} сек. ${c.desc}"><b>${CD[id]}с</b>${lv > 1 ? `<small class="lv">ур.${lv}</small>` : ''}<em>${c.ic}</em><span class="rune-name">${c.n}</span>${battle ? '<span class="ready-label">Готов</span><i class="cooldown-track"><i></i></i>' : ''}</button>`;
 }
 // «Карты» screen only: portrait card with fixed stat slots (battle hand and forge keep cardEl).
@@ -221,6 +237,7 @@ function ui() {
     $('#ach-count').textContent = `${done} из ${ACHIEVEMENTS.length}`;
     achList.innerHTML = ACHIEVEMENTS.map(a => `<li class="${S.ach[a.id] ? 'done' : ''}"><b>${a.n}</b><span>${a.d}</span><em>${S.ach[a.id] ? '✓' : `+${a.r}`}</em></li>`).join('');
   }
+  if (typeof CDMetaUI !== 'undefined') CDMetaUI.refresh();
 }
 $('#deck').onclick = e => {
   const el = e.target.closest('.card');
@@ -241,12 +258,14 @@ $('#unlock-list').onclick = e => {
   const unlock = e.target.closest('[data-unlock]')?.dataset.unlock;
   const upgrade = e.target.closest('[data-upgrade]')?.dataset.upgrade;
   if (unlock && hasOwn(CARDS, unlock) && !S.own.includes(unlock) && S.coin >= UNLOCK_COST) {
-    S.coin -= UNLOCK_COST; S.own.push(unlock); S.lv[unlock] = 1; const got = grantAchievements(); save(); ui(); sound('unlock');
+    if ((typeof CDMeta !== 'undefined') ? !CDMeta.wallet.spend(S, UNLOCK_COST, 'forge', 'unlock:' + unlock, 'Открыта руна «' + CARDS[unlock].n + '»') : (S.coin -= UNLOCK_COST, false)) return;
+    S.own.push(unlock); S.lv[unlock] = 1; const got = grantAchievements(); save(); ui(); sound('unlock');
     $('#shopmsg').textContent = `Открыта руна: ${CARDS[unlock].n}` + got.map(a => ` · Достижение «${a.n}» +${a.r}`).join('');
   } else if (upgrade && S.own.includes(upgrade)) {
     const lv = levelOf(upgrade), cost = UPGRADE_COST[lv + 1];
     if (lv >= MAX_LEVEL || S.coin < cost) return;
-    S.coin -= cost; S.lv[upgrade] = lv + 1; const got = grantAchievements(); save(); ui(); sound('upgrade');
+    if ((typeof CDMeta !== 'undefined') ? !CDMeta.wallet.spend(S, cost, 'forge', 'upgrade:' + upgrade + ':' + (lv + 1), '«' + CARDS[upgrade].n + '» → уровень ' + (lv + 1)) : (S.coin -= cost, false)) return;
+    S.lv[upgrade] = lv + 1; const got = grantAchievements(); save(); ui(); sound('upgrade');
     $('#shopmsg').textContent = `${CARDS[upgrade].n}: уровень ${lv + 1}!` + got.map(a => ` · Достижение «${a.n}» +${a.r}`).join('');
   }
 };
@@ -393,6 +412,7 @@ function playRune(team, id, p) {
   else spawn(id, team, p.x, p.y);
   G.ev.push({ type: 'cast', team, id, x: p.x, y: p.y, sp: !!c.sp });
   if (G.stats) G.stats.runes[team]++;
+  if (team === 0) { const t = G.tally || (G.tally = { cast: {}, units: 0, spells: 0 }); if (c.sp) t.spells++; else { t.cast[id] = (t.cast[id] || 0) + 1; t.units += c.k || 1; } }
   return true;
 }
 function pickAiDeck() { return [...pick(AI_DECKS)]; }
@@ -409,6 +429,7 @@ function start() {
   raf = 0; gesture = null; cancelDrag();
   const ai = pickAiDeck(), botLevel = levelMult(botLevelFor(S.difficulty));
   G = {
+    mid: Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36),
     t: MATCH, u: [], fx: [], ev: [], hand: [...S.deck], ai, sel: -1, at: 2.5, done: 0, paused: false,
     last: performance.now(), acc: 0, alpha: 1, steps: 0, finishAge: 0, hud: { evi: 0 }, difficulty: S.difficulty, tw: structures(),
     cool: [Object.fromEntries(S.deck.map(id => [id, 0])), Object.fromEntries(ai.map(id => [id, 0]))],
@@ -452,7 +473,8 @@ function coachStep() {
 function pulseHand() { const h = $('#hand'); h.classList.remove('pulse'); void h.offsetWidth; h.classList.add('pulse'); }
 function selectSlot(i) {
   if (!G || G.done || G.paused || i < 0 || i >= G.hand.length) return;
-  if (G.cool[0][G.hand[i]] > 0) { hint('Руна ещё заряжается'); return; }
+  if (G.cool[0][G.hand[i]] > 0) { hint(`Руна заряжается: ещё ${Math.ceil(G.cool[0][G.hand[i]])} с`); return; }
+  if (!CARDS[G.hand[i]].sp && alive(0) >= UNIT_LIMIT) { hint('На поле максимум бойцов — подожди или примени заклинание'); return; }
   cancelGesture(); G.sel = G.sel === i ? -1 : i; markSelection(); upd();
 }
 $('#hand').onclick = e => {
@@ -926,9 +948,13 @@ function end() {
   S.guardians += G.shrine.awards[0];
   const world = (typeof CDRoyal !== 'undefined' && CDRoyal && CDRoyal.selected && CDRoyal.selected()) || '';
   if (r > 0 && WORLD_IDS.includes(world) && !S.arenas.includes(world)) S.arenas.push(world);
-  const reward = r > 0 ? 60 : 20;
-  S.coin += reward;
-  const got = grantAchievements({ win: r > 0, guardians: G.shrine.awards[0], obelisks: st.obelisks[0], lostObelisks: st.obelisks[1], difficulty: G.difficulty });
+  const tally = G.tally || { cast: {}, units: 0, spells: 0 };
+  const match = { id: G.mid, result: r, win: r > 0, guardians: G.shrine.awards[0], obelisks: st.obelisks[0], lostObelisks: st.obelisks[1], difficulty: G.difficulty,
+    deck: [...G.hand], summonsBy: tally.cast, units: tally.units, spells: tally.spells, coreKill: core(1).hp <= 0, crystalOwn: st.crystal[0], crystalEnemy: st.crystal[1], seconds: MATCH - Math.max(0, G.t) };
+  let reward = 0, meta = null;
+  if (typeof CDMeta !== 'undefined' && S.meta) { meta = CDMeta.onMatchEnd(S, match); reward = meta.shards; }
+  else { reward = r > 0 ? 60 : 20; S.coin += reward; }
+  const got = grantAchievements(match);
   const bonus = got.reduce((n, x) => n + x.r, 0), lgAfter = leagueOf(S.tr);
   save(); ui();
   $('#rt').textContent = r > 0 ? 'ПОБЕДА!' : r < 0 ? 'ПОРАЖЕНИЕ' : 'НИЧЬЯ';
@@ -938,7 +964,8 @@ function end() {
   if (summary) summary.innerHTML = `<p class="res-reason">${reason}</p>
     <dl class="res-stats"><div><dt>Обелиски</dt><dd>${st.obelisks[0]} : ${st.obelisks[1]}</dd></div><div><dt>Хранители</dt><dd>${G.shrine.awards[0]} : ${G.shrine.awards[1]}</dd></div><div><dt>Кристалл</dt><dd>${sec(st.crystal[0])} : ${sec(st.crystal[1])}</dd></div><div><dt>Руны</dt><dd>${st.runes[0]} : ${st.runes[1]}</dd></div></dl>
     <p class="res-rank">${trophyDelta > 0 ? '+' : ''}${trophyDelta} 🏆 · ${S.tr} · ${lgAfter.n}${lgAfter !== lgBefore ? ' — новая лига!' : ''}${S.streak >= 2 ? ` · серия ${S.streak}` : ''}</p>
-    ${got.length ? `<p class="res-ach">${got.length > 1 ? 'Достижения' : 'Достижение'}: ${got.map(x => `«${x.n}»`).join(', ')} <b>+${bonus}</b></p>` : ''}`;
+    ${got.length ? `<p class="res-ach">${got.length > 1 ? 'Достижения' : 'Достижение'}: ${got.map(x => `«${x.n}»`).join(', ')} <b>+${bonus}</b></p>` : ''}
+    ${meta && typeof CDMetaUI !== 'undefined' ? CDMetaUI.resultBlock(meta, got) : ''}`;
   $('#rhint').textContent = nextStepTip(r, st);
   $('#pausemenu').hidden = true;
   const game = G;
@@ -946,6 +973,7 @@ function end() {
 }
 $('#rb').onclick = () => leaveBattle();
 $('#again').onclick = () => { leaveBattle(); playButton.click(); };
+if ($('#rsquad')) $('#rsquad').onclick = () => { leaveBattle(); const b = document.querySelector('nav [data-t="cards"]'); if (b) b.click(); };
 
 /* ------------------------------------------------------------------ assets and HUD */
 let assetsReady = false, assetsLoading = null;
@@ -1015,16 +1043,22 @@ function upd() {
     h.shrine = key;
   }
   const boost = G.rage[0] > 0 || fin;
-  const key2 = G.hand.map(id => Math.ceil(G.cool[0][id] * 10)).join(',') + '|' + G.sel + '|' + boost;
+  const full = alive(0) >= UNIT_LIMIT;
+  const key2 = G.hand.map(id => Math.ceil(G.cool[0][id] * 10)).join(',') + '|' + G.sel + '|' + boost + '|' + full;
   if (h.runes !== key2) {
     $('#hand').classList.toggle('boost', boost);
     [...$('#hand').children].forEach((el, i) => {
       const id = G.hand[i], v = G.cool[0][id], wait = Math.ceil(v), was = el.classList.contains('lock');
+      const na = wait <= 0 && full && !CARDS[id].sp;                 // unavailable: unit limit reached (spells still work)
       el.classList.toggle('lock', wait > 0);
+      el.classList.toggle('na', na);
       el.classList.toggle('sel', G.sel === i);
       if (was && wait <= 0) { el.classList.remove('ready-pop'); void el.offsetWidth; el.classList.add('ready-pop'); }
+      if (!was && wait > 0 && v > CD[id] - .6) { el.classList.remove('cast'); void el.offsetWidth; el.classList.add('cast'); }   // just played
       const label = el.querySelector('.ready-label');
-      if (label) label.textContent = wait > 0 ? `${wait}с` : 'Готов';
+      if (label) label.textContent = wait > 0 ? 'Заряжается' : na ? 'Лимит бойцов' : 'Готов';
+      const tm = el.querySelector('.bc-time');
+      if (tm) tm.textContent = wait > 0 ? String(wait) : '';
       const track = el.querySelector('.cooldown-track i');
       if (track) track.style.width = `${100 * (1 - v / CD[id])}%`;
       if (el.style.setProperty) el.style.setProperty('--cd', clamp(v / CD[id], 0, 1).toFixed(3));
