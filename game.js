@@ -38,10 +38,12 @@ const RAGE = 15;                 // after losing an obelisk that side recharges 
 // ...and its core fortifies (faster, stronger, longer reach), so a lead is harder to finish off.
 const FORTIFY = { rate: .75, damage: 1.2, range: 10 };
 const UNIT_LIMIT = 36;           // living units per side
-const MAX_LEVEL = 5;
-const LEVEL_STEP = .07;          // +7 % health and damage per rune level
-const UPGRADE_COST = [0, 0, 80, 160, 240, 320];   // shards to reach level N
-const UNLOCK_COST = 100;
+const MAX_LEVEL = 10;
+const LEVEL_STEP = .07;          // levels 2–5: +7 % health and damage each
+const LEVEL_STEP_HI = .04;       // levels 6–10: +4 % each (long, gentle tail; max ×1.48)
+const UPGRADE_COST = [0, 0, 100, 200, 350, 550, 800, 1100, 1500, 2000, 2600];   // cubes to reach level N
+const UNLOCK_COST = 400;         // cubes
+const levelReq = lv => (typeof CDMeta !== 'undefined' ? CDMeta.levelReq(lv) : 0);   // player level needed for rune level lv
 const RESULT_DELAY = 2500;       // ms: camera pushes in on the ruins (1.7 s), holds, then the result card
 
 const $ = s => document.querySelector(s);
@@ -102,34 +104,43 @@ const nextLeague = tr => LEAGUES.find(l => l.at > tr) || null;
 const WORLD_IDS = ['royal', 'forest', 'frost', 'ember', 'sky'];
 // One-time achievements; the shard reward is paid once. m = the match just finished (absent outside battles).
 const ACHIEVEMENTS = [
-  { id: 'first', n: 'Первая победа', d: 'Выиграй первый бой', r: 30, ok: s => s.wins >= 1 },
-  { id: 'guardian', n: 'Пробуждение', d: 'Призови хранителя святилища', r: 30, ok: (s, m) => !!m && m.guardians >= 1 },
-  { id: 'breaker', n: 'Разрушитель', d: 'Разрушь оба обелиска врага в одном бою', r: 50, ok: (s, m) => !!m && m.obelisks >= 2 },
-  { id: 'flawless', n: 'Нерушимая стена', d: 'Победи, не потеряв ни одного обелиска', r: 60, ok: (s, m) => !!m && m.win && m.lostObelisks === 0 },
-  { id: 'triple', n: 'Владыка святилища', d: 'Три хранителя за один бой', r: 80, ok: (s, m) => !!m && m.guardians >= 3 },
-  { id: 'streak3', n: 'Серия', d: 'Три победы подряд', r: 50, ok: s => s.streak >= 3 },
-  { id: 'hard', n: 'Испытание', d: 'Победи на высокой сложности', r: 80, ok: (s, m) => !!m && m.win && m.difficulty === 'hard' },
-  { id: 'wins10', n: 'Ветеран', d: '10 побед', r: 60, ok: s => s.wins >= 10 },
-  { id: 'worlds', n: 'Странник миров', d: 'Победи на всех пяти аренах', r: 120, ok: s => WORLD_IDS.every(w => s.arenas.includes(w)) },
-  { id: 'collector', n: 'Коллекционер', d: 'Открой все руны', r: 60, ok: s => Object.keys(CARDS).every(id => s.own.includes(id)) },
-  { id: 'master', n: 'Мастер руны', d: 'Улучши любую руну до 5 уровня', r: 100, ok: s => Object.values(s.lv).some(v => v >= MAX_LEVEL) },
-  { id: 'silver', n: 'Серебряная лига', d: 'Набери 150 кубков', r: 50, ok: s => s.tr >= 150 },
-  { id: 'gold', n: 'Золотая лига', d: 'Набери 400 кубков', r: 100, ok: s => s.tr >= 400 },
-  { id: 'wins50', n: 'Полководец', d: '50 побед', r: 150, ok: s => s.wins >= 50 },
+  { id: 'first', n: 'Первая победа', d: 'Выиграй первый бой', r: 90, ok: s => s.wins >= 1 },
+  { id: 'guardian', n: 'Пробуждение', d: 'Призови хранителя святилища', r: 90, ok: (s, m) => !!m && m.guardians >= 1 },
+  { id: 'breaker', n: 'Разрушитель', d: 'Разрушь оба обелиска врага в одном бою', r: 150, ok: (s, m) => !!m && m.obelisks >= 2 },
+  { id: 'flawless', n: 'Нерушимая стена', d: 'Победи, не потеряв ни одного обелиска', r: 180, ok: (s, m) => !!m && m.win && m.lostObelisks === 0 },
+  { id: 'triple', n: 'Владыка святилища', d: 'Три хранителя за один бой', r: 240, s: 5, ok: (s, m) => !!m && m.guardians >= 3 },
+  { id: 'streak3', n: 'Серия', d: 'Три победы подряд', r: 150, ok: s => s.streak >= 3 },
+  { id: 'hard', n: 'Испытание', d: 'Победи на высокой сложности', r: 240, ok: (s, m) => !!m && m.win && m.difficulty === 'hard' },
+  { id: 'wins10', n: 'Ветеран', d: '10 побед', r: 180, ok: s => s.wins >= 10 },
+  { id: 'worlds', n: 'Странник миров', d: 'Победи на всех пяти аренах', r: 360, s: 10, ok: s => WORLD_IDS.every(w => s.arenas.includes(w)) },
+  { id: 'collector', n: 'Коллекционер', d: 'Открой все руны', r: 180, ok: s => Object.keys(CARDS).every(id => s.own.includes(id)) },
+  { id: 'master', n: 'Мастер руны', d: 'Улучши любую руну до 5 уровня', r: 300, s: 5, ok: s => Object.values(s.lv).some(v => v >= 5) },
+  { id: 'silver', n: 'Серебряная лига', d: 'Набери 150 кубков', r: 150, ok: s => s.tr >= 150 },
+  { id: 'gold', n: 'Золотая лига', d: 'Набери 400 кубков', r: 300, s: 15, ok: s => s.tr >= 400 },
+  { id: 'wins50', n: 'Полководец', d: '50 побед', r: 450, s: 15, ok: s => s.wins >= 50 },
   // 4.0
-  { id: 'streak5', n: 'Неудержимый', d: 'Пять побед подряд', r: 80, ok: s => s.streak >= 5 },
-  { id: 'core', n: 'Сокрушитель ядра', d: 'Разрушь вражеское ядро', r: 60, ok: (s, m) => !!m && m.coreKill },
-  { id: 'defender', n: 'Защитник кристалла', d: 'Победи, удерживая кристалл дольше врага', r: 50, ok: (s, m) => !!m && m.win && m.crystalOwn > m.crystalEnemy },
-  { id: 'tactician', n: 'Стратег', d: 'Победи тремя разными отрядами', r: 70, ok: s => !!s.meta && s.meta.stats.squads.length >= 3 },
-  { id: 'mastery3', n: 'Мастер своего дела', d: 'Мастерство 3-го уровня у любого бойца', r: 80, ok: s => !!s.meta && typeof CDMeta !== 'undefined' && Object.values(s.meta.mastery).some(x => CDMeta.masteryLevel(x.summons) >= 3) },
-  { id: 'level10', n: 'Опытный хранитель', d: 'Достигни 10-го уровня', r: 100, ok: s => !!s.meta && s.meta.lvl >= 10 },
-  { id: 'daily7', n: 'Верность святилищу', d: 'Забери 7 ежедневных наград', r: 60, ok: s => !!s.meta && s.meta.daily.claims >= 7 }
+  { id: 'streak5', n: 'Неудержимый', d: 'Пять побед подряд', r: 240, s: 5, ok: s => s.streak >= 5 },
+  { id: 'core', n: 'Сокрушитель ядра', d: 'Разрушь вражеское ядро', r: 180, ok: (s, m) => !!m && m.coreKill },
+  { id: 'defender', n: 'Защитник кристалла', d: 'Победи, удерживая кристалл дольше врага', r: 150, ok: (s, m) => !!m && m.win && m.crystalOwn > m.crystalEnemy },
+  { id: 'tactician', n: 'Стратег', d: 'Победи тремя разными отрядами', r: 210, ok: s => !!s.meta && s.meta.stats.squads.length >= 3 },
+  { id: 'mastery3', n: 'Мастер своего дела', d: 'Мастерство 3-го уровня у любого бойца', r: 240, ok: s => !!s.meta && typeof CDMeta !== 'undefined' && Object.values(s.meta.mastery).some(x => CDMeta.masteryLevel(x.summons) >= 3) },
+  { id: 'level10', n: 'Опытный хранитель', d: 'Достигни 10-го уровня', r: 300, s: 10, ok: s => !!s.meta && s.meta.lvl >= 10 },
+  { id: 'daily7', n: 'Верность святилищу', d: 'Забери 7 ежедневных наград', r: 180, ok: s => !!s.meta && s.meta.daily.claims >= 7 },
+  // 4.1: long-term achievements (rare, small amount of premium shards)
+  { id: 'ascend', n: 'Вознесение', d: 'Улучши любую руну до 10 уровня', r: 600, s: 20, ok: s => Object.values(s.lv).some(v => v >= 10) },
+  { id: 'level20', n: 'Хранитель-ветеран', d: 'Достигни 20-го уровня игрока', r: 500, s: 20, ok: s => !!s.meta && s.meta.lvl >= 20 },
+  { id: 'wins200', n: 'Легион побед', d: '200 побед', r: 800, s: 25, ok: s => s.wins >= 200 }
 ];
 const ACH_IDS = ACHIEVEMENTS.map(a => a.id);
 // Grants every newly met achievement, pays its shards once, returns the list granted now.
 function grantAchievements(m) {
   const got = [];
-  for (const a of ACHIEVEMENTS) if (!S.ach[a.id] && a.ok(S, m)) { S.ach[a.id] = 1; if ((typeof CDMeta !== 'undefined')) CDMeta.wallet.credit(S, a.r, 'achievement', 'ach:' + a.id, a.n); else S.coin += a.r; got.push(a); }
+  for (const a of ACHIEVEMENTS) if (!S.ach[a.id] && a.ok(S, m)) {
+    S.ach[a.id] = 1;
+    if (typeof CDMeta !== 'undefined') { CDMeta.wallet.credit(S, 'cube', a.r, 'achievement', 'ach:' + a.id, a.n); if (a.s) CDMeta.wallet.credit(S, 'shard', a.s, 'achievement', 'ach-s:' + a.id, a.n, { free: true }); }
+    else S.cubes += a.r;
+    got.push(a);
+  }
   return got;
 }
 
@@ -139,6 +150,9 @@ function readSave(k) { try { return JSON.parse(localStorage.getItem(k)); } catch
 function unique(a) { return Array.isArray(a) ? [...new Set(a.filter(id => hasOwn(CARDS, id)))] : []; }
 function sanitize(raw) {
   raw = raw && typeof raw === 'object' ? raw : {};
+  // 4.1: two currencies. cubes = progression (Forge), coin = premium shards. Older saves: their single currency becomes cubes.
+  const cur = typeof CDMeta !== 'undefined' ? CDMeta.currencies(raw) : { cubes: Number.isFinite(raw.cubes) ? Math.max(0, Math.floor(raw.cubes)) : 150, coin: Number.isFinite(raw.coin) && raw.meta && raw.meta.v >= 2 ? Math.max(0, Math.floor(raw.coin)) : 0 };
+  delete cur.migrated;
   const own = unique([...START, ...unique(raw.own)]);
   const deck = unique(raw.deck).filter(id => own.includes(id));
   if (!deck.some(id => !CARDS[id].sp)) deck.unshift('guard');
@@ -153,7 +167,7 @@ function sanitize(raw) {
   if (raw.ach && typeof raw.ach === 'object') for (const id of ACH_IDS) if (raw.ach[id]) ach[id] = 1;
   const arenas = Array.isArray(raw.arenas) ? [...new Set(raw.arenas.filter(w => WORLD_IDS.includes(w)))] : [];
   return {
-    version: 3, tr: safe(raw.tr), coin: Number.isFinite(raw.coin) ? safe(raw.coin) : 150,
+    version: 3, tr: safe(raw.tr), ...cur,
     own, deck: deck.slice(0, 4), lv, wins: safe(raw.wins), battles: safe(raw.battles),
     difficulty: hasOwn(DIFF, raw.difficulty) ? raw.difficulty : 'normal',
     // 3.3: achievements, win streak, arenas won on, lifetime guardians (all optional, old saves start empty)
@@ -178,15 +192,18 @@ function importCode(code) {
   try { const json = b64dec(m[1]); if (checksum(json) !== m[2]) return null; return sanitize(JSON.parse(json)); } catch (_) { return null; }
 }
 const levelOf = id => (S.lv && S.lv[id]) || 1;
-const levelMult = lv => 1 + LEVEL_STEP * (clamp(lv, 1, MAX_LEVEL) - 1);
+const levelMult = lv => { const l = clamp(lv, 1, MAX_LEVEL); return 1 + LEVEL_STEP * (Math.min(l, 5) - 1) + LEVEL_STEP_HI * Math.max(0, l - 5); };
+const levelBonus = lv => Math.round((levelMult(lv) - 1) * 100);
+const stars = lv => lv >= 10 ? 4 : lv >= 8 ? 3 : lv >= 5 ? 2 : lv >= 3 ? 1 : 0;   // visual rank of a rune
+const skinAttr = id => { try { const k = S.meta && S.meta.cosm && S.meta.cosm.skins[id]; return k ? ` data-skin="${k}"` : ''; } catch (_) { return ''; } };
 const sound = kind => { if (typeof ArenaAudio !== 'undefined' && ArenaAudio.ui) ArenaAudio.ui(kind); };
 
 /* ------------------------------------------------------------------ menus */
 let selected = null;
 function cardEl(id, cls = '', battle = false) {
   const c = CARDS[id], lv = levelOf(id);
-  if (battle) return `<button type="button" class="card rune mc bc ${cls}" data-id="${id}" aria-label="${c.n}, уровень ${lv}, перезарядка ${CD[id]} сек. ${c.desc}">` +
-    `<span class="mc-art" aria-hidden="true"><span class="mc-lv">ур.${lv}</span><span class="bc-cost">${CD[id]}с</span><span class="bc-shade"></span><span class="bc-time"></span></span>` +
+  if (battle) return `<button type="button" class="card rune mc bc ${cls}${lv >= 10 ? ' asc' : ''}" data-id="${id}"${skinAttr(id)} aria-label="${c.n}, уровень ${lv}, перезарядка ${CD[id]} сек. ${c.desc}">` +
+    `<span class="mc-art" aria-hidden="true"><span class="mc-lv">ур.${lv}</span>${stars(lv) ? `<span class="mc-stars s${stars(lv)}"></span>` : ''}<span class="bc-cost">${CD[id]}с</span><span class="bc-shade"></span><span class="bc-time"></span></span>` +
     `<span class="rune-name${c.n.length > 8 ? ' long' : ''}">${c.n}</span><span class="bc-status"><span class="ready-label">Готов</span><i class="cooldown-track"><i></i></i></span></button>`;
   return `<button type="button" class="card rune ${cls}" data-id="${id}" aria-label="${c.n}, уровень ${lv}, перезарядка ${CD[id]} сек. ${c.desc}"><b>${CD[id]}с</b>${lv > 1 ? `<small class="lv">ур.${lv}</small>` : ''}<em>${c.ic}</em><span class="rune-name">${c.n}</span>${battle ? '<span class="ready-label">Готов</span><i class="cooldown-track"><i></i></i>' : ''}</button>`;
 }
@@ -197,32 +214,34 @@ function menuCard(id, cls = '') {
     ? [['area', c.rad, 'Радиус удара'], ['dmg', Math.round(c.d * m), 'Урон'], ['cd', cd, 'Перезарядка']]
     : [['hp', Math.round(c.hp * m) + (c.k > 1 ? '<small>×' + c.k + '</small>' : ''), c.k > 1 ? `Здоровье каждого из ${c.k}` : 'Здоровье'], ['dmg', Math.round(c.d * m), 'Урон'], ['cd', cd, 'Перезарядка']];
   const label = `${c.n}, уровень ${lv}. ${stats.map(([, v, t]) => `${t} ${String(v).replace(/<[^>]+>/g, '')}`).join(', ')}. ${c.desc}${owned ? '' : '. Открывается в Кузнице'}`;
-  return `<button type="button" class="card rune mc ${cls}" data-id="${id}" aria-pressed="${cls.includes('sel')}" aria-label="${label}">` +
-    `<span class="mc-art" aria-hidden="true"><span class="mc-lv">ур.${lv}</span><span class="mc-check"></span>${owned ? '' : '<span class="mc-lock">Кузница</span>'}</span>` +
+  return `<button type="button" class="card rune mc ${cls}${owned && lv >= 10 ? ' asc' : ''}" data-id="${id}"${owned ? skinAttr(id) : ''} aria-pressed="${cls.includes('sel')}" aria-label="${label}">` +
+    `<span class="mc-art" aria-hidden="true"><span class="mc-lv">ур.${lv}</span>${owned && stars(lv) ? `<span class="mc-stars s${stars(lv)}"></span>` : ''}<span class="mc-check"></span>${owned ? '' : '<span class="mc-lock">Кузница</span>'}</span>` +
     `<span class="rune-name${c.n.length > 11 ? ' long' : ''}">${c.n}</span>` +
     `<span class="mc-stats" aria-hidden="true">${stats.map(([k, v, t]) => `<span class="mc-stat ${k}" title="${t}"><i></i>${v}</span>`).join('')}</span></button>`;
 }
 function forgeItem(id) {
-  const c = CARDS[id], lv = levelOf(id), owned = S.own.includes(id);
+  const c = CARDS[id], lv = levelOf(id), owned = S.own.includes(id), cube = '<i class="cube-ic" aria-hidden="true"></i>';
+  const pips = `<span class="lv-pips" aria-hidden="true">${Array.from({ length: MAX_LEVEL }, (_, i) => `<i class="${i < lv ? 'on' : ''}${i === 4 || i === 7 || i === 9 ? ' mile' : ''}"></i>`).join('')}</span>`;
   let action, info;
   if (!owned) {
-    action = `<button type="button" data-unlock="${id}" ${S.coin < UNLOCK_COST ? 'disabled' : ''}>Открыть · ${UNLOCK_COST}</button>`;
-    info = 'Новая руна';
+    action = `<button type="button" class="forge-btn" data-unlock="${id}" ${S.cubes < UNLOCK_COST ? 'disabled' : ''}>Открыть<b>${cube}${UNLOCK_COST}</b></button>`;
+    info = 'Новая руна для отряда';
   } else if (lv >= MAX_LEVEL) {
-    action = '<button type="button" disabled>Максимум</button>';
-    info = `Уровень ${lv} · +${Math.round(LEVEL_STEP * (lv - 1) * 100)}%`;
+    action = '<button type="button" class="forge-btn max" disabled>Максимум<b>ур. 10</b></button>';
+    info = `Вознесена · +${levelBonus(lv)}% ${c.sp ? 'урона' : 'здоровья и урона'}`;
   } else {
-    const cost = UPGRADE_COST[lv + 1];
-    action = `<button type="button" data-upgrade="${id}" ${S.coin < cost ? 'disabled' : ''}>Улучшить · ${cost}</button>`;
-    info = `Уровень ${lv} → ${lv + 1}: +${Math.round(LEVEL_STEP * 100)}% ${c.sp ? 'урона' : 'здоровья и урона'}`;
+    const cost = UPGRADE_COST[lv + 1], req = levelReq(lv + 1), meta = S.meta && S.meta.lvl || 1, gated = req && meta < req;
+    action = gated ? `<button type="button" class="forge-btn gated" disabled>Ур. игрока<b>${req}</b></button>`
+      : `<button type="button" class="forge-btn" data-upgrade="${id}" ${S.cubes < cost ? 'disabled' : ''}>Улучшить<b>${cube}${cost}</b></button>`;
+    info = `Ур. ${lv} → ${lv + 1}: +${levelBonus(lv + 1) - levelBonus(lv)}% ${c.sp ? 'урона' : 'здоровья и урона'} (всего +${levelBonus(lv + 1)}%)` + (gated ? ` · откроется на ${req}-м уровне игрока` : '');
   }
-  return `<div class="unlock-item">${cardEl(id)}<div class="forge-info"><b>${c.n}</b><small>${c.desc}</small><small class="forge-level">${info}</small></div>${action}</div>`;
+  return `<div class="unlock-item" data-forge="${id}">${cardEl(id)}<div class="forge-info"><b>${c.n}</b>${owned ? pips : ''}<small class="forge-level">${info}</small></div>${action}</div>`;
 }
 function ui() {
   const lg = leagueOf(S.tr), nx = nextLeague(S.tr);
   $('#tr').textContent = `🏆 ${S.tr} · ${lg.n}`;
   $('#tr').title = nx ? `До лиги «${nx.n}»: ${nx.at - S.tr}` : 'Высшая лига';
-  $('#co').textContent = `Осколки: ${S.coin}`;
+  $('#co').textContent = S.coin;
   $('#deck').innerHTML = S.deck.map(id => menuCard(id)).join('');
   $('#coll').innerHTML = Object.keys(CARDS).filter(id => !S.deck.includes(id)).map(id => menuCard(id, (!S.own.includes(id) ? 'lock ' : '') + (selected === id ? 'sel' : ''))).join('');
   $('#cards').classList.toggle('picking', !!selected);
@@ -257,16 +276,18 @@ $('#coll').onclick = e => {
 $('#unlock-list').onclick = e => {
   const unlock = e.target.closest('[data-unlock]')?.dataset.unlock;
   const upgrade = e.target.closest('[data-upgrade]')?.dataset.upgrade;
-  if (unlock && hasOwn(CARDS, unlock) && !S.own.includes(unlock) && S.coin >= UNLOCK_COST) {
-    if ((typeof CDMeta !== 'undefined') ? !CDMeta.wallet.spend(S, UNLOCK_COST, 'forge', 'unlock:' + unlock, 'Открыта руна «' + CARDS[unlock].n + '»') : (S.coin -= UNLOCK_COST, false)) return;
-    S.own.push(unlock); S.lv[unlock] = 1; const got = grantAchievements(); save(); ui(); sound('unlock');
+  const spendCubes = (amt, ref, note) => typeof CDMeta !== 'undefined' ? CDMeta.wallet.spend(S, 'cube', amt, 'forge', ref, note) : (S.cubes >= amt ? (S.cubes -= amt, true) : false);
+  const flash = (id, text) => { const el = document.querySelector(`#unlock-list [data-forge="${id}"]`); if (!el) return; el.classList.remove('leveled'); void el.offsetWidth; el.classList.add('leveled'); el.dataset.gain = text; };
+  if (unlock && hasOwn(CARDS, unlock) && !S.own.includes(unlock) && S.cubes >= UNLOCK_COST) {
+    if (!spendCubes(UNLOCK_COST, 'unlock:' + unlock, 'Открыта руна «' + CARDS[unlock].n + '»')) return;
+    S.own.push(unlock); S.lv[unlock] = 1; const got = grantAchievements(); save(); ui(); sound('unlock'); flash(unlock, 'Открыта!');
     $('#shopmsg').textContent = `Открыта руна: ${CARDS[unlock].n}` + got.map(a => ` · Достижение «${a.n}» +${a.r}`).join('');
   } else if (upgrade && S.own.includes(upgrade)) {
-    const lv = levelOf(upgrade), cost = UPGRADE_COST[lv + 1];
-    if (lv >= MAX_LEVEL || S.coin < cost) return;
-    if ((typeof CDMeta !== 'undefined') ? !CDMeta.wallet.spend(S, cost, 'forge', 'upgrade:' + upgrade + ':' + (lv + 1), '«' + CARDS[upgrade].n + '» → уровень ' + (lv + 1)) : (S.coin -= cost, false)) return;
-    S.lv[upgrade] = lv + 1; const got = grantAchievements(); save(); ui(); sound('upgrade');
-    $('#shopmsg').textContent = `${CARDS[upgrade].n}: уровень ${lv + 1}!` + got.map(a => ` · Достижение «${a.n}» +${a.r}`).join('');
+    const lv = levelOf(upgrade), cost = UPGRADE_COST[lv + 1], req = levelReq(lv + 1);
+    if (lv >= MAX_LEVEL || S.cubes < cost || (req && (S.meta && S.meta.lvl || 1) < req)) return;
+    if (!spendCubes(cost, 'upgrade:' + upgrade + ':' + (lv + 1), '«' + CARDS[upgrade].n + '» → уровень ' + (lv + 1))) return;
+    S.lv[upgrade] = lv + 1; const got = grantAchievements(); save(); ui(); sound('upgrade'); flash(upgrade, `ур. ${lv + 1} · +${levelBonus(lv + 1) - levelBonus(lv)}%`);
+    $('#shopmsg').textContent = `${CARDS[upgrade].n}: уровень ${lv + 1}!${stars(lv + 1) > stars(lv) ? ' Новая звезда руны!' : ''}` + got.map(a => ` · Достижение «${a.n}» +${a.r}`).join('');
   }
 };
 $('#difficulty').onchange = e => { if (hasOwn(DIFF, e.target.value)) { S.difficulty = e.target.value; save(); } };
@@ -284,7 +305,7 @@ $('#import').onclick = () => {
   if (!code) return;
   const data = importCode(code);
   if (!data) { msg.textContent = 'Код не подошёл. Проверь, что он скопирован целиком.'; return; }
-  if (!confirm(`Заменить прогресс? В коде: побед ${data.wins}, осколков ${data.coin}.`)) return;
+  if (!confirm(`Заменить прогресс? В коде: побед ${data.wins}, кубов ${data.cubes}, осколков ${data.coin}.`)) return;
   S = data; selected = null; save(); ui(); msg.textContent = 'Прогресс восстановлен.';
 };
 
@@ -407,7 +428,7 @@ function playRune(team, id, p) {
   if (!c.sp && (team === 0 ? p.y < DEPLOY : p.y > H - DEPLOY)) return false;
   if (!c.sp && G.tw.some(t => t.hp > 0 && dist(p, t) < t.rad + (c.big ? 19 : 12))) return false;
   if (!c.sp && alive(team) >= UNIT_LIMIT) return false;
-  G.cool[team][id] = CD[id] * (team ? DIFF[G.difficulty].factor : 1);
+  G.cool[team][id] = CD[id] * (team ? DIFF[G.difficulty].factor : 1) * (c.sp && G.mode === 'starfall' ? .5 : 1);
   if (c.sp) blast(p.x, p.y, c.rad, Math.round(c.d * ((G.mult[team] && G.mult[team][id]) || 1)), team, .4, id);
   else spawn(id, team, p.x, p.y);
   G.ev.push({ type: 'cast', team, id, x: p.x, y: p.y, sp: !!c.sp });
@@ -430,6 +451,7 @@ function start() {
   const ai = pickAiDeck(), botLevel = levelMult(botLevelFor(S.difficulty));
   G = {
     mid: Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36),
+    mode: typeof CDMeta !== 'undefined' && S.meta ? CDMeta.takeMode(S) : '',
     t: MATCH, u: [], fx: [], ev: [], hand: [...S.deck], ai, sel: -1, at: 2.5, done: 0, paused: false,
     last: performance.now(), acc: 0, alpha: 1, steps: 0, finishAge: 0, hud: { evi: 0 }, difficulty: S.difficulty, tw: structures(),
     cool: [Object.fromEntries(S.deck.map(id => [id, 0])), Object.fromEntries(ai.map(id => [id, 0]))],
@@ -920,8 +942,9 @@ function sep() {
   }
 }
 function upgradeTip() {
-  const id = [...S.deck].sort((a, b) => levelOf(a) - levelOf(b)).find(k => levelOf(k) < MAX_LEVEL && S.coin >= UPGRADE_COST[levelOf(k) + 1]);
-  return id ? `Хватает осколков, чтобы улучшить руну «${CARDS[id].n}» в Кузнице.` : '';
+  const meta = S.meta && S.meta.lvl || 1;
+  const id = [...S.deck].sort((a, b) => levelOf(a) - levelOf(b)).find(k => levelOf(k) < MAX_LEVEL && S.cubes >= UPGRADE_COST[levelOf(k) + 1] && meta >= levelReq(levelOf(k) + 1));
+  return id ? `Хватает кубов, чтобы улучшить руну «${CARDS[id].n}» в Кузнице.` : '';
 }
 // 3.3: one concrete "what to do next" line, chosen from what actually happened in the match.
 function nextStepTip(r, st) {
@@ -950,21 +973,21 @@ function end() {
   if (r > 0 && WORLD_IDS.includes(world) && !S.arenas.includes(world)) S.arenas.push(world);
   const tally = G.tally || { cast: {}, units: 0, spells: 0 };
   const match = { id: G.mid, result: r, win: r > 0, guardians: G.shrine.awards[0], obelisks: st.obelisks[0], lostObelisks: st.obelisks[1], difficulty: G.difficulty,
-    deck: [...G.hand], summonsBy: tally.cast, units: tally.units, spells: tally.spells, coreKill: core(1).hp <= 0, crystalOwn: st.crystal[0], crystalEnemy: st.crystal[1], seconds: MATCH - Math.max(0, G.t) };
+    deck: [...G.hand], summonsBy: tally.cast, units: tally.units, spells: tally.spells, coreKill: core(1).hp <= 0, crystalOwn: st.crystal[0], crystalEnemy: st.crystal[1], seconds: MATCH - Math.max(0, G.t), mode: G.mode || '' };
   let reward = 0, meta = null;
-  if (typeof CDMeta !== 'undefined' && S.meta) { meta = CDMeta.onMatchEnd(S, match); reward = meta.shards; }
-  else { reward = r > 0 ? 60 : 20; S.coin += reward; }
+  if (typeof CDMeta !== 'undefined' && S.meta) { meta = CDMeta.onMatchEnd(S, match); reward = meta.cubes; }
+  else { reward = r > 0 ? 30 : 12; S.cubes += reward; }
   const got = grantAchievements(match);
-  const bonus = got.reduce((n, x) => n + x.r, 0), lgAfter = leagueOf(S.tr);
+  const bonus = got.reduce((n, x) => n + x.r, 0), bonusShards = got.reduce((n, x) => n + (x.s || 0), 0), lgAfter = leagueOf(S.tr);
   save(); ui();
   $('#rt').textContent = r > 0 ? 'ПОБЕДА!' : r < 0 ? 'ПОРАЖЕНИЕ' : 'НИЧЬЯ';
-  $('#rp').textContent = `Ядра: ${Math.round(a * 100)}% : ${Math.round(b * 100)}% · +${reward + bonus} осколков`;
+  $('#rp').textContent = `Ядра: ${Math.round(a * 100)}% : ${Math.round(b * 100)}% · +${reward + bonus} кубов${bonusShards ? ` · +${bonusShards} осколков` : ''}`;
   const sec = n => `${Math.round(n)}с`;
   const summary = $('#rsum');
   if (summary) summary.innerHTML = `<p class="res-reason">${reason}</p>
     <dl class="res-stats"><div><dt>Обелиски</dt><dd>${st.obelisks[0]} : ${st.obelisks[1]}</dd></div><div><dt>Хранители</dt><dd>${G.shrine.awards[0]} : ${G.shrine.awards[1]}</dd></div><div><dt>Кристалл</dt><dd>${sec(st.crystal[0])} : ${sec(st.crystal[1])}</dd></div><div><dt>Руны</dt><dd>${st.runes[0]} : ${st.runes[1]}</dd></div></dl>
     <p class="res-rank">${trophyDelta > 0 ? '+' : ''}${trophyDelta} 🏆 · ${S.tr} · ${lgAfter.n}${lgAfter !== lgBefore ? ' — новая лига!' : ''}${S.streak >= 2 ? ` · серия ${S.streak}` : ''}</p>
-    ${got.length ? `<p class="res-ach">${got.length > 1 ? 'Достижения' : 'Достижение'}: ${got.map(x => `«${x.n}»`).join(', ')} <b>+${bonus}</b></p>` : ''}
+    ${got.length ? `<p class="res-ach">${got.length > 1 ? 'Достижения' : 'Достижение'}: ${got.map(x => `«${x.n}»`).join(', ')} <b>+${bonus} кубов${bonusShards ? ` · +${bonusShards} осколков` : ''}</b></p>` : ''}
     ${meta && typeof CDMetaUI !== 'undefined' ? CDMetaUI.resultBlock(meta, got) : ''}`;
   $('#rhint').textContent = nextStepTip(r, st);
   $('#pausemenu').hidden = true;

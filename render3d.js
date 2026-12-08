@@ -203,7 +203,7 @@ const V = (() => {
     const tmp = new T.Object3D(), tmpColor = new T.Color(), up = new T.Vector3(0, 1, 0), dir = new T.Vector3();
     const camQ = new T.Quaternion(), pr = A.rng(458);
     const colours = new Map(), colour = hex => { if (!colours.has(hex)) colours.set(hex, A.lin(hex)); return colours.get(hex); };
-    const TEAM = [colour(C.team[0]), colour(C.team[1])], TEAM_LIGHT = [colour('#9ff4ff'), colour('#e2a6ff')];
+    const TEAM = [colour(C.team[0]), colour(C.team[1])], TEAM_LIGHT = [colour('#9ff4ff'), colour('#e2a6ff')], summonColours = {};
     const GOLD = colour('#ffcf6e'), WHITE = colour('#ffffff'), FIRE = colour('#ff8a3d'), FIRE_CORE = colour('#ffd98a');
     const SPARK = colour('#8fe9ff'), MOTE = colour('#d9c4ff');
     const scaled = (c, k) => tmpColor.copy(c).multiplyScalar(Math.max(0, k));
@@ -471,8 +471,10 @@ const V = (() => {
     function onEvent(e) {
       if (e.type === 'cast' && !e.sp) {
         const big = e.id === 'colossus' || e.id === 'brute';
-        effect('summon', { x: e.x, z: e.y, team: e.team, r: big ? 34 : 26 }, .75);
-        burst(e.x, e.y, 3, TEAM_LIGHT[e.team], big ? 12 : 8);
+        // 4.1 cosmetic summon effect: only recolours the player's own summon circle and pillar
+        const hex = e.team === 0 && typeof CDSkins !== 'undefined' ? CDSkins.summonColor() : null, sc = hex ? (summonColours[hex] || (summonColours[hex] = colour(hex))) : null;
+        effect('summon', { x: e.x, z: e.y, team: e.team, r: big ? 34 : 26, c: sc }, .75);
+        burst(e.x, e.y, 3, sc || TEAM_LIGHT[e.team], big ? 12 : 8);
       } else if (e.type === 'final') finalMode = true;
       else if (e.type === 'rage') {
         for (const o of towers) if (o.t.team === e.team && o.t.hp > 0) effect('aura', { x: o.t.x, z: o.t.y, r: o.t.king ? 70 : 38, c: TEAM_LIGHT[e.team] }, 1.1);
@@ -486,8 +488,8 @@ const V = (() => {
         const k = clamp01(e.t / e.dur);
         switch (e.kind) {
           case 'summon': {
-            const c = TEAM_LIGHT[e.team], fade = Math.pow(1 - k, 1.3);
-            ground(runes, e.x, e.z, e.r * 2 * (.45 + .75 * easeOut(k)), e.r * 2 * (.45 + .75 * easeOut(k)), scaled(TEAM[e.team], 1.25 * fade), k * 2.4 + e.x);
+            const c = e.c || TEAM_LIGHT[e.team], fade = Math.pow(1 - k, 1.3);
+            ground(runes, e.x, e.z, e.r * 2 * (.45 + .75 * easeOut(k)), e.r * 2 * (.45 + .75 * easeOut(k)), scaled(e.c || TEAM[e.team], 1.25 * fade), k * 2.4 + e.x);
             if (k < .4) ground(flats, e.x, e.z, e.r * 2.6, e.r * 2.6, scaled(c, (1 - k / .4) * .45));
             const pillar = Math.sin(Math.min(1, k * 1.6) * Math.PI);
             billboard(glows, e.x, 26, e.z, e.r * .5 * (1 - k * .5), 70 * (.6 + .4 * pillar), scaled(c, .5 * pillar));
@@ -633,7 +635,7 @@ const V = (() => {
       inspection=null;introAt=0;window.CDCamera38?.enter(state);refreshTowerBounds();cinematicShot=false;fit();
       R.shadowMap.needsUpdate = true;
     }
-    const unitOpts = () => ({ shadows: q.unitShadows && !shadowReduced });
+    const unitOpts = u => ({ shadows: q.unitShadows && !shadowReduced, tint: u && u.team === 0 && typeof CDSkins !== 'undefined' ? CDSkins.tintFor(u.id) : null });
 
     function frame(state) {
       const start = performance.now(), raw = Math.max(.001, (start - last) / 1000), dt = Math.min(.05, raw), time = start / 1000;
@@ -664,7 +666,7 @@ const V = (() => {
       }
       for (const u of state.u) {
         let o = units.get(u);
-        if (!o) { o = ArenaCharacters3D.build(u, unitOpts()); units.set(u, o); sc.add(o.root); }
+        if (!o) { o = ArenaCharacters3D.build(u, unitOpts(u)); units.set(u, o); sc.add(o.root); }
         const x = u.px === undefined ? u.x : u.px + (u.x - u.px) * alpha, z = u.py === undefined ? u.y : u.py + (u.y - u.py) * alpha;
         o.vx = x; o.vz = z;
         o.update(time, gameDt, x, z);

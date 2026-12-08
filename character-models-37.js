@@ -134,6 +134,17 @@ const ArenaCharacterModels = typeof THREE !== 'undefined' && typeof ArenaArt3D !
       }
       material = levelMaterials.get(rankKey);
     }
+    // 4.1 cosmetic skins (player side only): one shared tinted material per skin, no per-unit allocation.
+    // Keys start with the same prefix as the rank materials, so the atlas texture reaches them when it loads.
+    if (opts.tint && opts.tint.key && /^#[0-9a-f]{6}$/i.test(opts.tint.color)) {
+      const tintKey = (a.royal ? 'royal:' : 'legacy:') + 'skin:' + opts.tint.key;
+      if (!levelMaterials.has(tintKey)) {
+        const m = lit(a.royal).clone(); m.color.copy(A.lin(opts.tint.color));
+        if (m.emissive && /^#[0-9a-f]{6}$/i.test(opts.tint.glow || '')) { m.emissive.copy(A.lin(opts.tint.glow)); m.emissiveIntensity = .55; }
+        levelMaterials.set(tintKey, m);
+      }
+      material = levelMaterials.get(tintKey);
+    }
     const meshes = [new T.SkinnedMesh(litGeometry(a, team), material)];
     if (a.magic) meshes.push(new T.SkinnedMesh(a.magic, magic(team)));
     meshes[0].castShadow = !!opts.shadows;
