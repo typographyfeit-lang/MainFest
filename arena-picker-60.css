@@ -1,0 +1,32 @@
+/* Crystal Dominion 3.2 — arena picker cards (lobby). Obsidian glass cards with a gold hairline, the real
+   arena render as the art, a diamond check on the chosen arena. Horizontal snap row on phones. */
+.arena-picker{display:grid;gap:5px;min-width:0;margin:2px 0 0}
+.arena-picker-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.arena-picker-head h2{margin:0;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#f3d79c}
+.arena-picker-note{font:600 10px/1.2 system-ui,sans-serif;color:#cdb9a0;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.arena-picker-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none;clip-path:inset(50%)}
+.arena-cards{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(112px,31vw,136px);gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 8px;padding:4px 8px 6px;margin:0 -8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 14px),transparent)}
+.arena-cards::-webkit-scrollbar{display:none}
+.arena-card{position:relative;display:grid;grid-template-rows:auto auto 1fr;align-content:start;gap:3px;min-width:0;min-height:44px;padding:0 0 7px;scroll-snap-align:center;
+  background:rgba(14,11,24,.86);border:1px solid #a58b5e8c;border-radius:10px;color:#f8ead0;text-align:left;font:inherit;cursor:pointer;overflow:hidden;
+  box-shadow:0 3px 10px #0007;transition:transform .16s ease,border-color .16s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.arena-card-art{display:block;aspect-ratio:180/133;overflow:hidden;background:#1c1628;border-bottom:1px solid #a58b5e55}
+.arena-card-art img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.02);transition:transform .35s ease,filter .2s;filter:saturate(.82) brightness(.9)}
+.arena-card-name{padding:0 7px;font:750 11.5px/1.2 system-ui,sans-serif;color:#fff1d6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
+.arena-card-tags{display:flex;flex-wrap:wrap;gap:3px;padding:0 7px;min-width:0}
+.arena-card-tags i{font:650 9px/1 system-ui,sans-serif;font-style:normal;color:#d9c5a3;background:#2a2138;border:1px solid #6d5a7a;border-radius:3px;padding:3px 4px;white-space:nowrap}
+.arena-card-check{position:absolute;top:6px;right:6px;width:18px;height:18px;transform:rotate(45deg) scale(.4);opacity:0;background:linear-gradient(135deg,#fff3c6,#e3ab4c);border:1px solid #fff8dc;box-shadow:0 0 10px #ffcf6b;transition:opacity .18s,transform .24s cubic-bezier(.3,1.6,.5,1)}
+.arena-card-check::after{content:"";position:absolute;left:5px;top:2px;width:4px;height:8px;border:solid #4a2d12;border-width:0 2px 2px 0}
+@media(hover:hover){.arena-card:hover{border-color:#e7c27f;transform:translateY(-2px)}.arena-card:hover .arena-card-art img{transform:scale(1.07);filter:none}}
+.arena-card:active{transform:translateY(0) scale(.97)}
+.arena-card:focus-visible{outline:2px solid #72e4ef;outline-offset:2px}
+.arena-card.is-selected{border-color:#ffd47a;box-shadow:0 0 0 1px #ffd47a,0 0 18px #f7b84b55,0 4px 12px #0008}
+.arena-card.is-selected .arena-card-art img{filter:none;transform:scale(1.05)}
+.arena-card.is-selected .arena-card-check{opacity:1;transform:rotate(45deg) scale(1)}
+.arena-card.is-selected .arena-card-tags i{border-color:#b38a4e;color:#ffe7b5}
+.arena-card.just-picked{animation:arena-pick .42s ease-out}
+@keyframes arena-pick{0%{transform:scale(.95)}55%{transform:scale(1.04)}100%{transform:scale(1)}}
+.arena-picker-desc{margin:0;min-height:1.3em;font:600 11.5px/1.3 system-ui,sans-serif;color:#e8d6bb;text-align:center;overflow-wrap:anywhere}
+@media(max-height:650px){.arena-card-tags{display:none}.arena-cards{grid-auto-columns:clamp(100px,28vw,120px)}.arena-picker-desc{font-size:10.5px}}
+@media(prefers-reduced-motion:reduce){.arena-card,.arena-card-art img,.arena-card-check{transition:none}.arena-card.just-picked{animation:none}}

@@ -1,0 +1,21 @@
+/* Crystal Dominion 3.2 — capture meter. The bar fill is control (side colour), the gold line under it is
+   time left in the guardian period, the white line on top is ownership time banked toward the guardian. */
+#bar{--period:0;--held:0;isolation:isolate}
+#bar #el{width:0;transition:width .12s linear,background-color .2s;background:#6b5a3d}
+#bar[data-side="0"] #el{background:linear-gradient(180deg,#7fe6ff,#2aa6d6 55%,#1d6f9c)}
+#bar[data-side="1"] #el{background:linear-gradient(180deg,#e0a4ff,#a04ae0 55%,#6a2b9e)}
+#bar[data-owner="0"] #el{box-shadow:inset 0 1px #d8f8ff,0 0 10px #35d2ff}
+#bar[data-owner="1"] #el{box-shadow:inset 0 1px #f3d9ff,0 0 10px #bb5cff}
+#bar::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:calc(var(--period) * 100%);background:#f1c86b;z-index:1;transition:width .25s linear}
+#bar::before{content:"";position:absolute;left:0;top:0;height:2px;width:calc(var(--held) * 100%);background:#fff7df;box-shadow:0 0 5px #fff3c9;z-index:2;transition:width .25s linear}
+#bar b{z-index:3}
+#bar[data-state="contested"] #el,#bar[data-state="push"] #el{background-image:repeating-linear-gradient(115deg,#ffffff2e 0 6px,#0000 6px 12px),linear-gradient(180deg,var(--c1,#ffe2a6),var(--c2,#a2783a));background-size:24px 100%,100% 100%;animation:crystal-contest .7s linear infinite}
+#bar[data-state="contested"][data-side="0"] #el,#bar[data-state="push"][data-side="0"] #el{--c1:#7fe6ff;--c2:#1d6f9c}
+#bar[data-state="contested"][data-side="1"] #el,#bar[data-state="push"][data-side="1"] #el{--c1:#e0a4ff;--c2:#6a2b9e}
+#bar[data-state="contested"]{border-color:#ffd47a}
+#bar[data-state="losing"]{border-color:#ff8f6b;animation:crystal-alert .8s ease-in-out infinite}
+#bar[data-state="shock"] #el{filter:grayscale(.85) brightness(1.4)}
+#bar[data-state="shock"]{border-color:#cfe9ff}
+@keyframes crystal-contest{to{background-position:24px 0,0 0}}
+@keyframes crystal-alert{50%{box-shadow:0 0 0 2px #ff8f6b66}}
+@media(prefers-reduced-motion:reduce){#bar #el,#bar::after,#bar::before{transition:none}#bar[data-state] #el,#bar[data-state]{animation:none}}

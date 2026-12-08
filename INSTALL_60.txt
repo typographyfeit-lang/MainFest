@@ -1,0 +1,11 @@
+CRYSTAL DOMINION 3.2 (сборка 60) — захват кристалла, арены, звук
+Патч поверх текущего MainFest (main). Сохранения, отряд, осколки и уровни рун переносятся без изменений.
+
+1. Распакуйте ZIP и загрузите все файлы и папки в корень MainFest на GitHub (Add file → Upload files), заменив одноимённые. Старые файлы не удаляйте.
+2. Нажмите Commit changes и дождитесь, пока GitHub Pages опубликует сайт (1–3 минуты).
+3. Откройте https://typographyfeit-lang.github.io/MainFest/?v=60
+4. Если видна старая версия, закройте игру полностью и откройте снова: офлайн-кэш (sw.js) обновится сам. Данные сайта не удаляйте — в них прогресс.
+
+Новые файлы: worlds-60.js, arena-picker-60.js, arena-picker-60.css, crystal-60.css, arena-card-*-60.webp (5 шт.), tests/, artifacts/ (отчёты тестов; на работу игры не влияют, загружать необязательно).
+Изменённые: game.js, audio-37.js, lobby-32.js, index.html, sw.js, check-logic.py.
+Подробности и границы проверки — TEST_REPORT_60.md.

@@ -1,0 +1,206 @@
+{
+ "320": {
+  "pageOverflow": false,
+  "clipped": [],
+  "sizes": [
+   [
+    100,
+    115
+   ],
+   [
+    100,
+    115
+   ],
+   [
+    100,
+    115
+   ],
+   [
+    100,
+    115
+   ],
+   [
+    100,
+    115
+   ]
+  ],
+  "imgs": [
+   360,
+   360,
+   360,
+   0,
+   0
+  ],
+  "selected": "royal",
+  "royal": "royal",
+  "small": "Дуэль · 3 минуты · Святилище",
+  "after": {
+   "picker": "ember",
+   "royal": "ember",
+   "saved": "ember",
+   "profile": "ember",
+   "checked": "ember",
+   "small": "Дуэль · 3 минуты · Цитадель",
+   "desc": "Пепельная равнина и раскалённый медный базальт."
+  },
+  "profileSync": "forest",
+  "keyboard": [
+   "frost",
+   "frost"
+  ],
+  "errors": []
+ },
+ "390": {
+  "pageOverflow": false,
+  "clipped": [],
+  "sizes": [
+   [
+    121,
+    147
+   ],
+   [
+    121,
+    147
+   ],
+   [
+    121,
+    147
+   ],
+   [
+    121,
+    147
+   ],
+   [
+    121,
+    147
+   ]
+  ],
+  "imgs": [
+   360,
+   360,
+   360,
+   0,
+   0
+  ],
+  "selected": "royal",
+  "royal": "royal",
+  "small": "Дуэль · 3 минуты · Святилище",
+  "after": {
+   "picker": "ember",
+   "royal": "ember",
+   "saved": "ember",
+   "profile": "ember",
+   "checked": "ember",
+   "small": "Дуэль · 3 минуты · Цитадель",
+   "desc": "Пепельная равнина и раскалённый медный базальт."
+  },
+  "profileSync": "forest",
+  "keyboard": [
+   "frost",
+   "frost"
+  ],
+  "errors": []
+ },
+ "430": {
+  "pageOverflow": false,
+  "clipped": [],
+  "sizes": [
+   [
+    133,
+    157
+   ],
+   [
+    133,
+    157
+   ],
+   [
+    133,
+    157
+   ],
+   [
+    133,
+    157
+   ],
+   [
+    133,
+    157
+   ]
+  ],
+  "imgs": [
+   360,
+   360,
+   360,
+   0,
+   0
+  ],
+  "selected": "royal",
+  "royal": "royal",
+  "small": "Дуэль · 3 минуты · Святилище",
+  "after": {
+   "picker": "ember",
+   "royal": "ember",
+   "saved": "ember",
+   "profile": "ember",
+   "checked": "ember",
+   "small": "Дуэль · 3 минуты · Цитадель",
+   "desc": "Пепельная равнина и раскалённый медный базальт."
+  },
+  "profileSync": "forest",
+  "keyboard": [
+   "frost",
+   "frost"
+  ],
+  "errors": []
+ },
+ "820": {
+  "pageOverflow": false,
+  "clipped": [],
+  "sizes": [
+   [
+    136,
+    159
+   ],
+   [
+    136,
+    159
+   ],
+   [
+    136,
+    159
+   ],
+   [
+    136,
+    159
+   ],
+   [
+    136,
+    159
+   ]
+  ],
+  "imgs": [
+   360,
+   360,
+   360,
+   360,
+   0
+  ],
+  "selected": "royal",
+  "royal": "royal",
+  "small": "Дуэль · 3 минуты · Святилище",
+  "after": {
+   "picker": "ember",
+   "royal": "ember",
+   "saved": "ember",
+   "profile": "ember",
+   "checked": "ember",
+   "small": "Дуэль · 3 минуты · Цитадель",
+   "desc": "Пепельная равнина и раскалённый медный базальт."
+  },
+  "profileSync": "forest",
+  "keyboard": [
+   "frost",
+   "frost"
+  ],
+  "errors": []
+ }
+}

@@ -15,12 +15,17 @@
   const live=$('#lobby-live3d'), motes=$('#lobby-motes'), squad=$('#lobby-squad');
   const soundButton=app.querySelector('header [data-sound]');
   const music=new Audio('sanctuary-ambient.mp3');music.loop=true;music.preload='none';music.volume=.27;
+  // 3.2: menu music follows the shared mixer (Master × Music); at the default 30 % music it keeps the old .27 level.
+  let mix={music:30,master:100};try{const v=JSON.parse(stored('cd-battle-audio-v33','{}'));if(Number.isFinite(v.music))mix.music=v.music;if(Number.isFinite(v.master))mix.master=v.master}catch(_){}
+  const menuVolume=()=>Math.max(0,Math.min(1,.9*mix.music/100*mix.master/100));
+  document.addEventListener('cd-audio-mix',e=>{if(e.detail){mix={music:e.detail.music,master:e.detail.master};try{music.volume=menuVolume()}catch(_){}syncMusic()}});
   function masterOn(){return soundButton?.getAttribute('aria-pressed')!=='false' && stored('ba_audio_v27','on')!=='off'}
   function syncMusic(){
     musicButton.textContent=musicEnabled?'Включена':'Выключена';musicButton.setAttribute('aria-pressed',String(musicEnabled));
-    if(interacted && menuVisible && musicEnabled && masterOn()) {if(music.paused)music.play().catch(()=>{});} else if(!music.paused)music.pause();
+    if(interacted && menuVisible && musicEnabled && masterOn() && menuVolume()>0) {try{music.volume=menuVolume()}catch(_){}if(music.paused)music.play().catch(()=>{});} else if(!music.paused)music.pause();
   }
-  document.addEventListener('pointerdown',e=>{if(!e.isTrusted)return;interacted=true;syncMusic()},{passive:true});
+  // iOS grants media playback on touchend/click, not on a touch pointerdown: listen to all of them.
+  for(const type of ['pointerdown','pointerup','touchend','click'])document.addEventListener(type,e=>{if(!e.isTrusted)return;if(type==='pointerdown'&&e.pointerType&&e.pointerType!=='mouse')return;interacted=true;syncMusic()},{passive:true});
   document.addEventListener('keydown',e=>{if(!e.isTrusted)return;interacted=true;syncMusic()});
   musicButton.addEventListener('click',()=>{musicEnabled=!musicEnabled;write(musicKey,musicEnabled?'on':'off');interacted=true;syncMusic()});
   if(soundButton)new MutationObserver(syncMusic).observe(soundButton,{attributes:true,attributeFilter:['aria-pressed']});

@@ -1,0 +1,872 @@
+{
+  "test": "51 complete deterministic simulated matches; not playtesting",
+  "results": [
+    {
+      "difficulty": "easy",
+      "seedIndex": 0,
+      "done": true,
+      "result": 1,
+      "seconds": 102,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        3,
+        0
+      ],
+      "maxUnits": 14,
+      "casts": 35
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 1,
+      "done": true,
+      "result": 1,
+      "seconds": 67,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        2,
+        0
+      ],
+      "maxUnits": 12,
+      "casts": 24
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 2,
+      "done": true,
+      "result": 1,
+      "seconds": 84,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 17,
+      "casts": 30
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 3,
+      "done": true,
+      "result": 1,
+      "seconds": 108,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        2,
+        0
+      ],
+      "maxUnits": 12,
+      "casts": 36
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 4,
+      "done": true,
+      "result": 1,
+      "seconds": 100,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        2,
+        0
+      ],
+      "maxUnits": 14,
+      "casts": 34
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 5,
+      "done": true,
+      "result": 1,
+      "seconds": 163,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        3,
+        0
+      ],
+      "maxUnits": 12,
+      "casts": 60
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 6,
+      "done": true,
+      "result": 1,
+      "seconds": 84,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 11,
+      "casts": 30
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 7,
+      "done": true,
+      "result": 1,
+      "seconds": 84,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        2,
+        0
+      ],
+      "maxUnits": 11,
+      "casts": 30
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 8,
+      "done": true,
+      "result": 1,
+      "seconds": 97,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        2,
+        0
+      ],
+      "maxUnits": 11,
+      "casts": 35
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 9,
+      "done": true,
+      "result": 1,
+      "seconds": 66,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        2,
+        0
+      ],
+      "maxUnits": 13,
+      "casts": 23
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 10,
+      "done": true,
+      "result": 1,
+      "seconds": 104,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        3,
+        0
+      ],
+      "maxUnits": 13,
+      "casts": 38
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 11,
+      "done": true,
+      "result": 1,
+      "seconds": 115,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 14,
+      "casts": 41
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 12,
+      "done": true,
+      "result": 1,
+      "seconds": 105,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 13,
+      "casts": 37
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 13,
+      "done": true,
+      "result": 1,
+      "seconds": 76,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        2,
+        0
+      ],
+      "maxUnits": 14,
+      "casts": 27
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 14,
+      "done": true,
+      "result": 1,
+      "seconds": 134,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 11,
+      "casts": 48
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 15,
+      "done": true,
+      "result": 1,
+      "seconds": 98,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        2,
+        0
+      ],
+      "maxUnits": 12,
+      "casts": 35
+    },
+    {
+      "difficulty": "easy",
+      "seedIndex": 16,
+      "done": true,
+      "result": 1,
+      "seconds": 70,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        2,
+        0
+      ],
+      "maxUnits": 12,
+      "casts": 25
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 0,
+      "done": true,
+      "result": 1,
+      "seconds": 102,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 11,
+      "casts": 35
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 1,
+      "done": true,
+      "result": 1,
+      "seconds": 152,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        2,
+        0
+      ],
+      "maxUnits": 16,
+      "casts": 54
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 2,
+      "done": true,
+      "result": 1,
+      "seconds": 128,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 13,
+      "casts": 42
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 3,
+      "done": true,
+      "result": -1,
+      "seconds": 180,
+      "core": [
+        87,
+        91
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 14,
+      "casts": 66
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 4,
+      "done": true,
+      "result": 1,
+      "seconds": 152,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 17,
+      "casts": 57
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 5,
+      "done": true,
+      "result": -1,
+      "seconds": 180,
+      "core": [
+        23,
+        98
+      ],
+      "awards": [
+        0,
+        1
+      ],
+      "maxUnits": 20,
+      "casts": 68
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 6,
+      "done": true,
+      "result": -1,
+      "seconds": 133,
+      "core": [
+        0,
+        98
+      ],
+      "awards": [
+        0,
+        2
+      ],
+      "maxUnits": 15,
+      "casts": 50
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 7,
+      "done": true,
+      "result": 1,
+      "seconds": 180,
+      "core": [
+        100,
+        12
+      ],
+      "awards": [
+        3,
+        0
+      ],
+      "maxUnits": 12,
+      "casts": 65
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 8,
+      "done": true,
+      "result": 1,
+      "seconds": 180,
+      "core": [
+        100,
+        13
+      ],
+      "awards": [
+        2,
+        0
+      ],
+      "maxUnits": 13,
+      "casts": 65
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 9,
+      "done": true,
+      "result": 1,
+      "seconds": 99,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 13,
+      "casts": 34
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 10,
+      "done": true,
+      "result": -1,
+      "seconds": 180,
+      "core": [
+        44,
+        91
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 16,
+      "casts": 68
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 11,
+      "done": true,
+      "result": 1,
+      "seconds": 180,
+      "core": [
+        94,
+        55
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 12,
+      "casts": 69
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 12,
+      "done": true,
+      "result": 1,
+      "seconds": 180,
+      "core": [
+        100,
+        98
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 14,
+      "casts": 67
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 13,
+      "done": true,
+      "result": 1,
+      "seconds": 180,
+      "core": [
+        100,
+        93
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 15,
+      "casts": 67
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 14,
+      "done": true,
+      "result": 1,
+      "seconds": 180,
+      "core": [
+        100,
+        88
+      ],
+      "awards": [
+        0,
+        1
+      ],
+      "maxUnits": 17,
+      "casts": 66
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 15,
+      "done": true,
+      "result": 1,
+      "seconds": 84,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 12,
+      "casts": 30
+    },
+    {
+      "difficulty": "normal",
+      "seedIndex": 16,
+      "done": true,
+      "result": 1,
+      "seconds": 79,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 13,
+      "casts": 28
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 0,
+      "done": true,
+      "result": 1,
+      "seconds": 180,
+      "core": [
+        100,
+        13
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 17,
+      "casts": 67
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 1,
+      "done": true,
+      "result": 1,
+      "seconds": 180,
+      "core": [
+        100,
+        54
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 19,
+      "casts": 66
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 2,
+      "done": true,
+      "result": 1,
+      "seconds": 180,
+      "core": [
+        100,
+        14
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 15,
+      "casts": 67
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 3,
+      "done": true,
+      "result": -1,
+      "seconds": 103,
+      "core": [
+        0,
+        98
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 19,
+      "casts": 37
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 4,
+      "done": true,
+      "result": -1,
+      "seconds": 180,
+      "core": [
+        49,
+        95
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 22,
+      "casts": 68
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 5,
+      "done": true,
+      "result": -1,
+      "seconds": 149,
+      "core": [
+        0,
+        98
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 19,
+      "casts": 58
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 6,
+      "done": true,
+      "result": -1,
+      "seconds": 156,
+      "core": [
+        0,
+        98
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 26,
+      "casts": 60
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 7,
+      "done": true,
+      "result": 1,
+      "seconds": 180,
+      "core": [
+        100,
+        98
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 18,
+      "casts": 63
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 8,
+      "done": true,
+      "result": -1,
+      "seconds": 180,
+      "core": [
+        90,
+        98
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 22,
+      "casts": 69
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 9,
+      "done": true,
+      "result": 1,
+      "seconds": 180,
+      "core": [
+        99,
+        74
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 19,
+      "casts": 64
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 10,
+      "done": true,
+      "result": -1,
+      "seconds": 88,
+      "core": [
+        0,
+        98
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 13,
+      "casts": 33
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 11,
+      "done": true,
+      "result": -1,
+      "seconds": 80,
+      "core": [
+        0,
+        98
+      ],
+      "awards": [
+        0,
+        0
+      ],
+      "maxUnits": 13,
+      "casts": 30
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 12,
+      "done": true,
+      "result": -1,
+      "seconds": 158,
+      "core": [
+        0,
+        100
+      ],
+      "awards": [
+        0,
+        1
+      ],
+      "maxUnits": 26,
+      "casts": 57
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 13,
+      "done": true,
+      "result": -1,
+      "seconds": 128,
+      "core": [
+        0,
+        98
+      ],
+      "awards": [
+        0,
+        1
+      ],
+      "maxUnits": 19,
+      "casts": 47
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 14,
+      "done": true,
+      "result": -1,
+      "seconds": 149,
+      "core": [
+        0,
+        98
+      ],
+      "awards": [
+        0,
+        1
+      ],
+      "maxUnits": 25,
+      "casts": 57
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 15,
+      "done": true,
+      "result": 1,
+      "seconds": 168,
+      "core": [
+        100,
+        0
+      ],
+      "awards": [
+        2,
+        0
+      ],
+      "maxUnits": 18,
+      "casts": 59
+    },
+    {
+      "difficulty": "hard",
+      "seedIndex": 16,
+      "done": true,
+      "result": 1,
+      "seconds": 180,
+      "core": [
+        100,
+        23
+      ],
+      "awards": [
+        1,
+        0
+      ],
+      "maxUnits": 13,
+      "casts": 65
+    }
+  ]
+}

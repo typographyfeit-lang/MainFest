@@ -1,0 +1,17 @@
+s1_solo_guard              {"ownAfter":1.5}
+s2_equal_contest           {"owner":-1,"contested":true}
+s3_advantage_3v1           {"ownAfter":null}
+s4_single_hound            {"ownAfter":1.5}
+s5_swarm_x4                {"ownAfter":1.5}
+s5b_swarm_x8               {"ownAfter":1.5}
+s6_capturer_dies           {"afterDeath":{"owner":-1,"charge":0},"ownAfterReturn":1.5}
+s7_retake_from_enemy       {"ownAfter":1.5}
+s8_alternating             {"ownerChanges":20,"awards":[0,2],"guardians":1}
+e1_tag_reset               {"chargeBefore":1.4,"chargeAfterOneTick":0,"ownAfter":1.5}
+e2_last_second_snipe       {"awards":[1,0]}
+e3_edge_flicker            {"ownAfter":null}
+e4_bonus_cannot_capture    {"owner":-1}
+e5_double_award            {"awards":[1,0],"next":29.47}
+e6_meteor_interrupt        {"chargeBefore":1,"chargeAfter09s":1.5}
+e7_capture_under_fire      {"ownAfter":1.5}
+e8_defended_award          {"awards":[0,1]}

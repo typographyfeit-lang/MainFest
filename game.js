@@ -1,16 +1,36 @@
 'use strict';
-// Crystal Dominion 3.1 — Sanctuary Duel.
+// Crystal Dominion 3.2 — Sanctuary Duel.
 // game.js owns the simulation, the save data and the HTML interface.
 // The 3D renderer (render3d.js) only reads G; it never changes positions, HP or balance.
 
 /* ------------------------------------------------------------------ constants */
 const W = 360, H = 560, RY = 280, DEPLOY = 322;
 const SHRINE = { x: 180, y: 280, rad: 54, period: 30 };
+// 3.2 crystal capture — every tunable of the capture rule lives here (unit stats are untouched).
+// Control is one meter from -1 (enemy) to +1 (player). A side "owns" the crystal once its meter is full
+// and keeps it until the meter is pushed back through neutral.
+const CAPTURE = {
+  fullTime: 4,          // s: one standard squad (weight 1) takes the meter from neutral to full
+  drain: 1.5,           // pushing the opponent's control back toward neutral is 1.5x faster than building your own
+  weightCap: 3,         // presence beyond this weight adds nothing (mass-spam guard)
+  curve: .5,            // speed = weight^curve: 4x the weight is only 2x the speed (diminishing returns)
+  contest: .5,          // both sides present: only the weight advantage counts, at half speed
+  deadband: .3,         // weight advantage below this is a stalemate: the meter freezes, nothing is lost
+  decay: 1 / 12,        // per s: an empty crystal drifts back toward neutral (full -> neutral in 12 s)
+  minHold: 6,           // s of uncontested full ownership inside the current 30 s period needed to earn the guardian
+  hurt: .75,            // s: a unit damaged this recently counts at half weight (fighting, not channelling)
+  hurtWeight: .5,
+  shock: 1,             // s: a meteor or spark landing on the crystal freezes all progress
+  exitPad: 4,           // hysteresis: a unit inside stays counted until it is this far beyond the rim
+  // Capture weight per unit. A whole card is worth about one standard unit, so splitting into many
+  // bodies (hounds, swarm, archers) never multiplies capture power; heavy bodies are worth a little more.
+  weight: { guard: 1, archer: .5, colossus: 1.5, imp: .5, mage: 1, hounds: 1 / 3, swarm: .25, brute: 1.25 }
+};
 // 4.6 lava rift across the middle: ground units cross only on the two crystal drawbridges.
 // One state per bridge drives both the deck (render) and route choice (sim), so nobody walks on air.
 const RIFT = { y: 280, half: 14 }, BRIDGE_W = 56, BRIDGE_X = [90, 270];
 const BRIDGE_T = { first: 15, between: 10, warn: 1, part: 1.2, apart: 4, join: 1.2 };
-const VERSION = '3.1';
+const VERSION = '3.2';
 const FIXED = 1 / 30;            // simulation step, seconds (rendering interpolates between steps)
 const MATCH = 180;               // match length, seconds
 const FINAL = 60;                // last minute: runes recharge twice as fast for both sides
@@ -345,7 +365,7 @@ function start() {
     cool: [Object.fromEntries(S.deck.map(id => [id, 0])), Object.fromEntries(ai.map(id => [id, 0]))],
     mult: [Object.fromEntries(S.deck.map(id => [id, levelMult(levelOf(id))])), Object.fromEntries(ai.map(id => [id, botLevel]))],
     rage: [0, 0], finalOn: false, aiPush: null,
-    shrine: { next: 30, owner: -1, contested: false, charge: 0, candidate: -1, pulse: 0, lastAward: -1, awards: [0, 0] },
+    shrine: { next: SHRINE.period, owner: -1, contested: false, charge: 0, candidate: -1, pulse: 0, lastAward: -1, awards: [0, 0], ctrl: 0, held: [0, 0], w: [0, 0], shock: 0, state: 'neutral', lost: -1 },
     br: BRIDGE_X.map(x => ({ x, state: 'open', t: 0, gap: 0 })), brNext: 0, brWait: BRIDGE_T.first
   };
   $('#game').hidden = false; $('#res').hidden = true; $('#pausemenu').hidden = true;
@@ -512,21 +532,67 @@ function loop(now) {
   if (G.done) { G.finishAge += dt; if (G.finishAge >= 3.4) return; }
   raf = requestAnimationFrame(loop);
 }
-// No accumulated permanent advantage: exclusive presence for 1.5 seconds, contested = neutral.
-// Every 30 seconds the shrine awards at most one guardian, then resets. Bonus units cannot capture.
+// 3.2 capture: a control meter (-1 enemy .. +1 player) driven by weighted presence (see CAPTURE).
+// Progress accumulates gradually and is never wiped by a single touch; contesting slows or freezes it;
+// pushing the other side back is faster than building; the guardian needs real ownership time.
+// Every 30 seconds the crystal awards at most one guardian, then resets. Bonus units cannot capture.
+function captureWeight(u) {
+  let w = hasOwn(CAPTURE.weight, u.id) ? CAPTURE.weight[u.id] : 1;
+  if (u.hurtT > 0) w *= CAPTURE.hurtWeight;
+  return w;
+}
 function shrineStep(dt) {
-  const s = G.shrine;
+  const s = G.shrine, C = CAPTURE;
+  if (!Number.isFinite(s.ctrl)) { s.ctrl = 0; s.held = [0, 0]; s.w = [0, 0]; s.shock = 0; s.lost = -1; }
   s.pulse = Math.max(0, s.pulse - dt);
-  const present = [false, false];
-  for (const u of G.u) if (u.hp > 0 && !u.bonus && dist(u, SHRINE) <= SHRINE.rad) present[u.team] = true;
-  s.contested = present[0] && present[1];
-  const side = present[0] === present[1] ? -1 : present[0] ? 0 : 1;
-  if (side !== s.candidate) { s.charge = 0; s.candidate = side; s.owner = -1; }
-  if (side < 0) { s.owner = -1; s.charge = 0; }
-  else { s.charge = Math.min(1.5, s.charge + dt); s.owner = s.charge >= 1.5 ? side : -1; }
+  s.shock = Math.max(0, s.shock - dt);
+  // A meteor or spark that lands on the crystal interrupts channelling for everyone.
+  for (const f of G.fx) if (f.k === 'c' && !f.shrineSeen && (f.card === 'meteor' || f.card === 'spark')) {
+    f.shrineSeen = true;
+    if (Math.hypot(f.x - SHRINE.x, f.y - SHRINE.y) <= SHRINE.rad + (f.r || 0) * .5) s.shock = C.shock;
+  }
+  const w = [0, 0];
+  for (const u of G.u) {
+    if (u.hp <= 0 || u.bonus) { u.inZone = false; continue; }
+    // Damage taken since the last step marks the unit as fighting (recorded here, so every damage path counts).
+    if (u.lastHp !== undefined && u.hp < u.lastHp) u.hurtT = C.hurt;
+    else if (u.hurtT > 0) u.hurtT = Math.max(0, u.hurtT - dt);
+    u.lastHp = u.hp;
+    const d = dist(u, SHRINE);
+    u.inZone = d <= SHRINE.rad || (u.inZone && d <= SHRINE.rad + C.exitPad);
+    if (u.inZone) w[u.team] += captureWeight(u);
+  }
+  s.w = [Math.min(w[0], C.weightCap), Math.min(w[1], C.weightCap)];
+  s.contested = s.w[0] > 0 && s.w[1] > 0;
+  const net = s.w[0] - s.w[1], lead = net > 0 ? 0 : net < 0 ? 1 : -1, dir = lead === 0 ? 1 : -1;
+  const before = s.ctrl;
+  let rate = 0;
+  if (s.shock > 0) rate = 0;
+  else if (lead >= 0 && (!s.contested || Math.abs(net) >= C.deadband)) {
+    rate = Math.pow(Math.abs(net), C.curve) / C.fullTime * (s.contested ? C.contest : 1);
+    if (s.ctrl * dir < 0) rate *= C.drain;                        // eroding the other side's hold
+  }
+  if (rate > 0) s.ctrl = clamp(s.ctrl + dir * rate * dt, -1, 1);
+  else if (!s.contested && lead < 0 && s.shock <= 0) {             // nobody there: drift toward neutral
+    const k = C.decay * dt;
+    s.ctrl = Math.abs(s.ctrl) <= k ? 0 : s.ctrl - Math.sign(s.ctrl) * k;
+  }
+  // Ownership with hysteresis: gained at full control, lost only when the meter returns to neutral.
+  const prev = s.owner;
+  if (s.ctrl >= 1 - 1e-9) s.owner = 0;
+  else if (s.ctrl <= -1 + 1e-9) s.owner = 1;
+  else if (s.owner === 0 && s.ctrl <= 0) s.owner = -1;
+  else if (s.owner === 1 && s.ctrl >= 0) s.owner = -1;
+  if (prev >= 0 && s.owner !== prev) { s.lost = prev; if (G.ev) G.ev.push({ type: 'shrinelost', team: prev }); }
+  if (s.owner >= 0 && !s.contested) s.held[s.owner] += dt;     // contested time never counts toward the guardian
+  // Legacy fields read by the renderers and the bot: candidate = side whose control is rising or held.
+  const moving = s.ctrl - before;
+  s.candidate = moving > 1e-9 ? 0 : moving < -1e-9 ? 1 : s.owner >= 0 ? s.owner : s.ctrl > 0 ? 0 : s.ctrl < 0 ? 1 : -1;
+  s.charge = Math.abs(s.ctrl) * 1.5;
+  s.state = s.shock > 0 ? 'shock' : s.contested ? (rate > 0 ? 'push' : 'contested') : s.owner >= 0 ? (moving !== 0 && Math.sign(moving) !== (s.owner ? -1 : 1) ? 'losing' : 'owned') : rate > 0 ? 'capture' : s.ctrl !== 0 ? 'fading' : 'neutral';
   s.next -= dt;
   if (s.next <= 1e-7) {
-    const winner = s.owner;
+    const winner = s.owner >= 0 && s.held[s.owner] >= C.minHold - 1e-9 ? s.owner : -1;
     s.lastAward = -1; s.pulse = .7;
     if (winner >= 0 && alive(winner) < UNIT_LIMIT) {
       spawn('colossus', winner, 180, 280 + (winner ? 1 : -1) * (RIFT.half + 22), { bonus: true });
@@ -535,7 +601,9 @@ function shrineStep(dt) {
       if (G.ev) G.ev.push({ type: 'guardian', team: winner });
     }
     for (const u of G.u) if (u.path === 'center') u.path = 'attack';
-    s.owner = -1; s.candidate = -1; s.charge = 0; s.contested = false; s.next += SHRINE.period;
+    // A new period starts from neutral for both sides: the guardian is the reward, never a permanent lock.
+    s.owner = -1; s.candidate = -1; s.charge = 0; s.ctrl = 0; s.held = [0, 0]; s.contested = false; s.state = 'neutral';
+    s.next = Math.max(s.next + SHRINE.period, dt);
   }
 }
 
@@ -557,7 +625,12 @@ function counterPick(units, threat) {
 }
 function chooseLane() {
   const d = G.difficulty;
-  if (d !== 'easy' && G.shrine.next < 12) return 'center';
+  const sh = G.shrine;
+  if (d !== 'easy' && sh.next < 12) return 'center';
+  // Outweighed on the crystal: reinforce it instead of opening a new lane.
+  if (d !== 'easy' && sh.w[0] > sh.w[1] + CAPTURE.deadband && (sh.ctrl > 0 || sh.owner === 0)) return 'center';
+  // 3.2: ownership needs CAPTURE.minHold seconds, so a smart bot claims the crystal early in the period.
+  if (d !== 'easy' && sh.ctrl <= 0 && sh.next >= CAPTURE.minHold + 4 && sh.next <= 24 && Math.random() < (d === 'hard' ? .6 : .4)) return 'center';
   if (G.aiPush && G.t > G.aiPush.until) return G.aiPush.lane;
   if (d === 'hard' && Math.random() < .75) {
     const ob = x => G.tw.find(t => t.team === 0 && !t.king && t.x === x);
@@ -584,6 +657,13 @@ function aiStep(dt) {
   const foes = G.u.filter(u => u.team === 0 && u.hp > 0);
   const threat = foes.filter(u => u.y < 205);
   // 1. Spells: clusters, heavy intruders, or a nearly destroyed obelisk on hard.
+  //    3.2: a spell on the crystal while the player is about to own it freezes the capture (CAPTURE.shock).
+  const crystal = G.shrine;
+  if (G.difficulty !== 'easy' && crystal.owner !== 0 && crystal.ctrl > .55 && crystal.w[0] > crystal.w[1]) {
+    const id = ready.find(k => CARDS[k].sp);
+    const zone = foes.filter(u => u.inZone);
+    if (id && zone.length) { const c = zone.reduce((a, b) => ({ x: a.x + b.x / zone.length, y: a.y + b.y / zone.length }), { x: 0, y: 0 }); if (playRune(1, id, c)) return; }
+  }
   for (const id of ready.filter(k => CARDS[k].sp)) {
     const c = CARDS[id], target = bestBlast(foes, c.rad);
     const need = id === 'meteor' ? 3 : 2;
@@ -595,16 +675,18 @@ function aiStep(dt) {
   }
   const units = ready.filter(id => !CARDS[id].sp);
   if (!units.length) return;
-  // 2. Defence: answer units that crossed into the bot half.
+  // 2. Contest the crystal (before routine defence unless an obelisk is directly threatened) when the player is gaining or holding it. 3.2 capture is weighted, so one token
+  //    unit no longer blocks a squad: match the player's weight with the heaviest capture weight available.
+  const sh = G.shrine, towerDanger = threat.some(u => u.y < 150);
+  if (G.difficulty !== 'easy' && !towerDanger && sh.next > 1 && (sh.ctrl > .15 || (sh.w[0] > 0 && sh.w[0] >= sh.w[1])) && sh.w[1] < sh.w[0] + 1) {
+    const id = units.reduce((a, b) => (CAPTURE.weight[b] || 1) > (CAPTURE.weight[a] || 1) ? b : a);
+    if (playRune(1, id, { x: 180, y: 225 })) return;
+  }
+  // 3. Defence: answer units that crossed into the bot half.
   if (threat.length) {
     const lead = threat.reduce((a, b) => a.y < b.y ? a : b);
     const id = G.difficulty === 'easy' || (G.difficulty === 'normal' && Math.random() < .35) ? (units.includes('guard') ? 'guard' : pick(units)) : counterPick(units, threat);
     if (playRune(1, id, { x: clamp(lead.x, 25, 335), y: 205 }) || playRune(1, id, { x: 180, y: 225 })) return;
-  }
-  // 3. Contest the shrine when the player is about to take it.
-  if (G.difficulty !== 'easy' && G.shrine.candidate === 0 && G.shrine.next < 20) {
-    const id = units.includes('guard') ? 'guard' : pick(units);
-    if (playRune(1, id, { x: 180, y: 225 })) return;
   }
   // 4. Attack: tanks lead a lane, support follows on normal and hard.
   const id = pickAttack(units), lane = chooseLane(), x = lane === 'left' ? 96 : lane === 'right' ? 264 : 180;
@@ -793,6 +875,7 @@ function banner(text, tone) {
 }
 function showEvent(e) {
   if (e.type === 'final') banner('Буря кристаллов! Руны заряжаются вдвое быстрее', 'gold');
+  else if (e.type === 'shrinelost') banner(e.team === 0 ? 'Ты потерял контроль над святилищем' : 'Святилище отбито у врага', e.team === 0 ? 'enemy' : 'own');
   else if (e.type === 'rage') banner(e.team === 0 ? 'Обелиск пал! Ядро усилено, руны ×2 на 15 секунд' : 'Обелиск врага пал! Его ядро усилено', e.team === 0 ? 'own' : 'enemy');
 }
 function upd() {
@@ -804,12 +887,29 @@ function upd() {
   if (h.fin !== fin) { $('#time').classList.toggle('final', fin); h.fin = fin; }
   const hpKey = `${a}:${b}`;
   if (h.hp !== hpKey) { $('#hp0').textContent = a + '%'; $('#hp1').textContent = b + '%'; $('#fill0').style.width = a + '%'; $('#fill1').style.width = b + '%'; h.hp = hpKey; }
-  const title = s.pulse > 0 && s.lastAward >= 0 ? (s.lastAward === 0 ? 'Твой хранитель пробудился!' : 'Враг призвал хранителя!') : s.contested ? 'Святилище: спор' : s.owner === 0 ? 'Святилище: твоё' : s.owner === 1 ? 'Святилище: врага' : s.candidate >= 0 ? 'Святилище: захват' : 'Святилище: нейтрально';
-  const key = title + Math.ceil(s.next);
+  // 3.2: the bar is the capture meter (who controls the crystal and how much), the text names the state,
+  // the thin line under it is the time left in the guardian period, the pips the ownership time banked.
+  const ctrl = Number.isFinite(s.ctrl) ? s.ctrl : 0, side = ctrl > 0 ? 0 : ctrl < 0 ? 1 : -1, pct = Math.round(Math.abs(ctrl) * 100);
+  const who = t => t === 0 ? 'твоё' : 'врага';
+  const title = s.pulse > 0 && s.lastAward >= 0 ? (s.lastAward === 0 ? 'Твой хранитель пробудился!' : 'Враг призвал хранителя!')
+    : s.state === 'shock' ? 'Кристалл оглушён'
+    : s.state === 'contested' ? 'Спор · силы равны'
+    : s.state === 'push' ? (s.candidate === 0 ? `Теснишь врага · ${pct}%` : `Враг теснит · ${pct}%`)
+    : s.state === 'losing' ? (s.owner === 0 ? 'Святилище уходит!' : 'Отбиваешь святилище')
+    : s.owner >= 0 ? `Святилище ${who(s.owner)}`
+    : s.state === 'capture' ? (side === 0 ? `Захват · ${pct}%` : `Враг захватывает · ${pct}%`)
+    : s.state === 'fading' ? `Контроль слабеет · ${pct}%` : 'Святилище нейтрально';
+  const held = s.owner >= 0 && s.held ? Math.min(1, s.held[s.owner] / CAPTURE.minHold) : 0;
+  const key = title + Math.ceil(s.next) + '|' + pct + '|' + s.state + '|' + Math.floor(held * 6);
   if (h.shrine !== key) {
     $('#ev').textContent = `${title} · ${Math.ceil(s.next)}с`;
-    $('#el').style.width = `${100 * (1 - s.next / 30)}%`;
-    $('#bar').dataset.owner = String(s.owner);
+    $('#el').style.width = `${pct}%`;
+    const bar = $('#bar');
+    bar.dataset.owner = String(s.owner);
+    bar.dataset.side = String(side);
+    bar.dataset.state = s.state || '';
+    if (bar.style.setProperty) { bar.style.setProperty('--period', (1 - s.next / SHRINE.period).toFixed(3)); bar.style.setProperty('--held', held.toFixed(3)); }
+    bar.setAttribute('aria-label', `${title}. До хранителя ${Math.ceil(s.next)} секунд`);
     h.shrine = key;
   }
   const boost = G.rage[0] > 0 || fin;
