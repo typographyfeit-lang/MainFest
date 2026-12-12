@@ -155,7 +155,7 @@ window.ArenaAudio = (() => {
   }
   const gain=(node,value,fade=.045)=>{if(!ctx||!node)return;const t=ctx.currentTime;try{node.gain.cancelScheduledValues(t);node.gain.setTargetAtTime(value,t,fade)}catch(_){node.gain.value=value}};
   function sync(){
-    for(const b of masterButtons){b.textContent=b.dataset.sound==='icon'?(enabled?'🔊':'🔇'):(enabled?'Звук: вкл':'Звук: выкл');b.setAttribute('aria-pressed',String(enabled));b.setAttribute('aria-label',enabled?'Звук включён':'Звук выключен')}
+    for(const b of masterButtons){if(b.dataset.sound==='icon'&&window.CDIcons)b.innerHTML=CDIcons.svg(enabled?'soundOn':'soundOff');else b.textContent=enabled?'Звук: вкл':'Звук: выкл';b.setAttribute('aria-pressed',String(enabled));b.setAttribute('aria-label',enabled?'Звук включён':'Звук выключен')}
     for(const e of document.querySelectorAll('[data-audio-mix]')){const k=e.dataset.audioMix;if(levels.includes(k)){e.value=String(cfg[k]);const out=e.parentElement.querySelector('output');if(out)out.textContent=cfg[k]+'%'}else if(k==='vibration')e.checked=cfg.vibration}
     if(main)gain(main,enabled?.84*cfg.master/100:0);
     if(ctx){gain(buses.music,cfg.music/100*2.8*(ducked?.48:1));gain(buses.sfx,cfg.sfx/100*1.65);gain(buses.ambient,cfg.ambient/100*1.25);gain(buses.voice,cfg.voice/100);gain(buses.ui,cfg.ui/100*1.65)}

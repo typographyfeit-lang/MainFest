@@ -4,8 +4,11 @@
 // Crystal Dominion 3.3 (build 61): leagues, achievements, match summary, first-battle coach, balance pass.
 // Crystal Dominion 4.0 (build 62): shard economy, daily rewards, quests, trials, mastery, store (demo mode), profile, unified battle cards.
 // Crystal Dominion 4.1 (build 63): cubes + premium shards, 10 rune levels, Path of 50 days, events, ads bridge, chest, offers, reference menu.
-const VERSION='crystal-dominion-63-cd41';
+// Crystal Dominion 4.2 (build 64): premium UI overhaul, design system ui-64.css, SVG icon set icons-64.js, 6-tab navigation, settings screen.
+const VERSION='crystal-dominion-64-cd42';
 const CORE=[
+ 'icons-64.js?v=64',
+ 'ui-64.css?v=64',
  'battle-safe-silent-61.js?v=61',
  'citadel-38.js?v=42','camera-38.js?v=39','citadel-ui-38.js?v=39','citadel-38.css?v=46','imperial-scene-37.js?v=37',
  'battle-safe-sfx-37.js?v=37','battle-sfx-37.json','battle-sfx-37.wav','battle-ambience-37.mp3','royal-scene-37.js?v=37',
@@ -18,9 +21,9 @@ const CORE=[
  'guardian-dragon-35.glb?v=31','guardian-phoenix-35.glb?v=31','guardian-frost-35.glb?v=31','visual-34.js?v=34','arena-floor-34.webp',
  'stone-reforged-34.webp','gold-reforged-34.webp','guard-reforged-34.glb?v=31','colossus-reforged-34.glb?v=31',
  'citadel-reforged-34.glb?v=31','style.css?v=31','three.min.js?v=31','three-fallback.js?v=31','art.js?v=31','environment.js?v=44',
- 'binary-models.js?v=31','hd-models.js?v=31','towers.js?v=31','character-models-37.js?v=63','characters.js?v=58',
- 'audio-37.js?v=60','battle-safe-theme-331.mp3','battlefield-332.js?v=44','performance-332.js?v=332',
- 'performance-332.css?v=332','battlefield-33.css?v=33','render3d.js?v=63','game.js?v=63','pwa.js?v=31','citadel-hd.glb?v=31',
+ 'binary-models.js?v=31','hd-models.js?v=31','towers.js?v=31','character-models-37.js?v=64','characters.js?v=58',
+ 'audio-37.js?v=64','battle-safe-theme-331.mp3','battlefield-332.js?v=44','performance-332.js?v=332',
+ 'performance-332.css?v=332','battlefield-33.css?v=33','render3d.js?v=64','game.js?v=64','pwa.js?v=31','citadel-hd.glb?v=31',
  'guardian-hd.glb?v=31','guard-unit.glb?v=31','archer-unit.glb?v=31','colossus-unit.glb?v=31','imp-unit.glb?v=31','mage-unit.glb?v=31',
  'hounds-unit.glb?v=31','swarm-unit.glb?v=31','brute-unit.glb?v=31','lobby-32.css?v=32','lobby-32.js?v=60','sanctuary-bg.webp',
  'sanctuary-forge.webp','sanctuary-hall.webp','sanctuary-profile.webp','sanctuary-guardian.webp','sanctuary-crystal.svg',
@@ -29,7 +32,7 @@ const CORE=[
  'heroes-54.js?v=54','lumen-55.js?v=56','cards.webp?v=45','block-arena-lava-v2.glb?v=49','crystal-60.css?v=60','arena-picker-60.css?v=60',
  'worlds-60.js?v=60','arena-picker-60.js?v=60','arena-card-royal-60.webp','arena-card-forest-60.webp','arena-card-frost-60.webp',
  'arena-card-ember-60.webp','arena-card-sky-60.webp','progress-61.css?v=61',
- 'meta-62.js?v=63','meta-ui-62.js?v=63','meta-62.css?v=63'];
+ 'meta-62.js?v=64','meta-ui-62.js?v=64','meta-62.css?v=64'];
 const scope=self.registration.scope;
 const urls=new Set(CORE.map(path=>new URL(path,scope).href));
 // Install atomically: do not remove a usable old cache until the complete new release is available.

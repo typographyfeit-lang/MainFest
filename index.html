@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Crystal Dominion 4.1</title>
+<title>Crystal Dominion 4.2</title>
 <!-- Ultimate Vision 3.9: locked battle camera and separate paused inspection; simulation unchanged. -->
 <link rel="stylesheet" href="style.css?v=31">
 <link rel="stylesheet" href="lobby-32.css?v=32">
@@ -25,11 +25,13 @@
 <link rel="stylesheet" href="crystal-60.css?v=60">
 <link rel="stylesheet" href="arena-picker-60.css?v=60">
 <link rel="stylesheet" href="progress-61.css?v=61">
-<link rel="stylesheet" href="meta-62.css?v=63">
+<link rel="stylesheet" href="meta-62.css?v=64">
+<link rel="stylesheet" href="ui-64.css?v=64">
+<script src="icons-64.js?v=64"></script>
 </head>
 <body>
 <div id="app" class="living-lobby kingdom-35 royal-36" data-lobby-mode="static">
-  <header><button type="button" id="pchip" class="pchip" data-t="profile" aria-label="Профиль игрока"></button><b id="tr"></b><button type="button" class="snd" data-sound="icon" aria-label="Звук">🔊</button><button type="button" id="cu" class="cubes" data-t="shop" aria-label="Кубы: открыть Кузницу"></button><button type="button" id="co" class="shards" data-t="store" aria-label="Осколки: открыть магазин"></button></header>
+  <header><button type="button" id="pchip" class="pchip" data-t="profile" aria-label="Профиль игрока"></button><b id="tr"></b><button type="button" id="cu" class="cubes" data-t="shop" aria-label="Кубы: открыть Кузницу"></button><button type="button" id="co" class="shards" data-t="store" aria-label="Осколки: открыть магазин"></button><button type="button" id="gear" class="hbtn" data-t="settings" aria-label="Настройки"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></button></header>
   <div id="meta-toast" role="status" aria-live="polite"></div>
   <main>
     <section id="battle" class="tab on">
@@ -45,7 +47,7 @@
           <div id="lobby-live3d" class="lobby-live3d"></div>
           <div class="lobby-motes" id="lobby-motes"></div><div class="lobby-vignette"></div>
         </div>
-        <div class="lobby-brand"><div class="lobby-eyebrow">◆ &nbsp; SANCTUARY DUEL &nbsp; ◆</div><h1>CRYSTAL<br>DOMINION</h1><div class="lobby-edition">КОРОЛЕВСТВО ОСКОЛКОВ · 4.1</div></div>
+        <div class="lobby-brand"><div class="lobby-eyebrow"><i></i>SANCTUARY DUEL<i></i></div><h1>CRYSTAL<br>DOMINION</h1><div class="lobby-edition">КОРОЛЕВСТВО ОСКОЛКОВ · 4.2</div></div>
         <button type="button" id="lobby-bless" class="lobby-bless" aria-label="Поприветствовать хранителя" title="Поприветствовать хранителя"></button>
         <p class="lobby-whisper" id="lobby-whisper" aria-live="polite">Святилище ждёт тебя</p>
       </div>
@@ -59,55 +61,59 @@
       </div>
     </section>
     <section id="cards" class="tab">
-      <div class="lobby-chapter chapter-hall"><div class="chapter-emblem">◇</div><small>ЗАЛ ХРАНИТЕЛЕЙ</small><h2>Твой отряд</h2></div>
-      <button id="open-kingdom-hall" type="button" class="kingdom-hall-entry"><span class="k-icon">✧</span><span><b>Зал коллекции</b><small>3D-модели · облики хранителя</small></span><span aria-hidden="true">›</span></button>
+      <div class="lobby-chapter chapter-hall"><div class="chapter-emblem"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-squad"/></svg></div><small>ЗАЛ ХРАНИТЕЛЕЙ</small><h2>Твой отряд</h2></div>
+      <button id="open-kingdom-hall" type="button" class="kingdom-hall-entry"><span class="k-icon"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-hall"/></svg></span><span><b>Зал коллекции</b><small>3D-модели · облики хранителя</small></span><svg class="cdi chev" aria-hidden="true" focusable="false"><use href="#i-next"/></svg></button>
       <h2>Отряд (4 руны)</h2><div id="deck" class="grid"></div>
       <h2>Коллекция</h2><div id="coll" class="grid"></div>
       <p class="hint" id="deckhint">Выбери руну в коллекции, затем замени одну из четырёх.</p>
       <p id="lobby-rune-info" class="lobby-info" aria-live="polite">Коснись руны, чтобы узнать её роль.</p>
     </section>
     <section id="shop" class="tab">
-      <div class="lobby-chapter chapter-forge"><div class="chapter-emblem">✧</div><small>МАСТЕРСКАЯ МАГИИ</small><h2>Кузница рун</h2></div>
+      <div class="lobby-chapter chapter-forge"><div class="chapter-emblem"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-forge"/></svg></div><small>МАСТЕРСКАЯ МАГИИ</small><h2>Кузница рун</h2></div>
       <p class="hint forge-hint">Кубы дают за бои, задания и события. Уровни 2–5 добавляют по 7% здоровья и урона, уровни 6–10 — по 4% и открываются с уровнем игрока. Звёзды руны: 3, 5, 8 и 10 уровень.</p><p id="shopmsg" class="hint" role="status"></p><div id="unlock-list"></div>
     </section>
     <section id="profile" class="tab">
-      <div class="lobby-chapter chapter-profile"><div class="chapter-emblem">◈</div><small>ЛЕТОПИСЬ КОРОЛЕВСТВА</small><h2>Профиль</h2></div>
+      <div class="lobby-chapter chapter-profile"><div class="chapter-emblem"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-profile"/></svg></div><small>ЛЕТОПИСЬ КОРОЛЕВСТВА</small><h2>Профиль</h2></div>
       <div id="profile-card"></div>
       <p id="record"></p>
-      <h2 class="settings-h">Настройки</h2>
+      </section>
+    <section id="settings" class="tab">
+      <div class="lobby-chapter chapter-settings"><div class="chapter-emblem"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></div><small>ПОКОИ ХРАНИТЕЛЯ</small><h2>Настройки</h2></div>
+      <div class="set-group"><h2>Звук</h2><button type="button" id="set-sound" class="set-toggle" data-sound="text" aria-pressed="true">Звук: вкл</button><p class="hint">Громкость музыки, эффектов и вибрацию можно настроить в паузе во время боя.</p></div>
       <div class="lobby-preferences"><h2>Атмосфера меню</h2><label for="lobby-quality">Анимация</label><select id="lobby-quality"><option value="auto">Авто · 2.5D</option><option value="full">Полная · 3D</option><option value="light">Лёгкая</option><option value="static">Статичная</option></select><p class="hint" id="lobby-quality-note" aria-live="polite"></p><label for="lobby-music">Музыка меню</label><button type="button" id="lobby-music" aria-pressed="true">Включена</button></div>
       <div class="lobby-preferences perf-options"><h2>Производительность</h2><label for="perf-mode">Нагрузка арены</label><select id="perf-mode"><option value="auto">Авто (рекомендуется)</option><option value="eco">Экономичная</option><option value="balanced">Сбалансированная</option><option value="full">Максимальная</option></select><p class="hint" id="perf-mode-note">В авто-режиме декорации упрощаются при просадках FPS.</p><label class="perf-toggle"><input type="checkbox" id="perf-toggle"> Показать диагностику FPS в бою</label><p class="hint">Параметр меняет нагрузку новых эффектов, а не правила боя. Разрешение и тени регулирует существующий адаптивный рендерер.</p></div><div class="lobby-preferences arena-options"><h2>Оформление арены</h2><label for="arena-effects">Движение окружения</label><select id="arena-effects"><option value="auto">Авто · живое окружение</option><option value="light">Лёгкое</option><option value="static">Статичное</option></select><p class="hint">Настройка влияет только на новое оформление. Системное уменьшение движения имеет приоритет.</p></div><div class="lobby-preferences imperial-audio"><h2>Качество звука</h2><label for="imperial-audio-profile">Нагрузка аудио</label><select id="imperial-audio-profile"><option value="auto">Авто</option><option value="low">Экономичный</option><option value="balanced">Сбалансированный</option><option value="full">Полный (в пределах графического бюджета)</option></select><p class="hint">Совместимый режим iPhone выбирается в настройках звука ниже.</p></div><details class="battle-mixer"><summary>Звуковое оформление боя</summary><div class="mix-content"><label class="mix-row"><span>Общая громкость</span><output>100%</output><input type="range" min="0" max="100" step="5" value="100" data-audio-mix="master" aria-label="Общая громкость"></label><label class="mix-row"><span>Музыка</span><output>30%</output><input type="range" min="0" max="100" step="5" value="30" data-audio-mix="music" aria-label="Музыка боя"></label><label class="mix-row"><span>Звуки сражения</span><output>80%</output><input type="range" min="0" max="100" step="5" value="80" data-audio-mix="sfx" aria-label="Звуки сражения"></label><label class="mix-row"><span>Окружение</span><output>25%</output><input type="range" min="0" max="100" step="5" value="25" data-audio-mix="ambient" aria-label="Окружение"></label><label class="mix-row"><span>Возгласы бойцов</span><output>55%</output><input type="range" min="0" max="100" step="5" value="55" data-audio-mix="voice" aria-label="Возгласы бойцов"></label><label class="mix-row"><span>Интерфейс</span><output>70%</output><input type="range" min="0" max="100" step="5" value="70" data-audio-mix="ui" aria-label="Звуки интерфейса"></label><label class="mix-vibration"><input type="checkbox" data-audio-mix="vibration" checked> Тактильная отдача (если поддерживается)</label><button type="button" class="mix-reset" data-audio-reset>Восстановить настройки</button><div class="audio-recovery" style="display:grid;gap:6px;margin:8px 0;min-width:0"><label style="display:grid;gap:5px">Режим звука<select data-audio-mode style="width:100%;min-height:42px;color:#fff;background:#33253d;border:1px solid #a88b64;border-radius:8px;padding:6px"><option value="auto">Авто (Web Audio)</option><option value="media">Совместимый (iPhone)</option></select></label><button type="button" data-audio-test class="mix-reset">Проверить звук / восстановить</button><small data-audio-status role="status" style="color:#ffe0a5;font-size:12px;overflow-wrap:anywhere">Коснись кнопки для проверки.</small></div></div></details>
-      <div class="lobby-preferences royal-options"><h2>Имперская графика</h2><label for="royal-world-profile">Мир арены</label><select id="royal-world-profile"><option value="royal">Королевское святилище</option><option value="forest">Зачарованный лес</option><option value="frost">Ледяное королевство</option><option value="ember">Огненная цитадель</option><option value="sky">Небесный храм</option></select><label class="kingdom-check"><input id="royal-vfx" type="checkbox" checked> Улучшенные магические эффекты</label><label class="kingdom-check"><input id="royal-intro-effects" type="checkbox" checked> Торжественные эффекты победы</label><p class="hint">Все пять миров имеют одинаковые правила и открыты сразу. В экономичном режиме оформление упрощается.</p></div><div class="lobby-preferences kingdom-prefs"><h2>Зачарованное королевство</h2><button type="button" id="open-kingdom-profile" class="kingdom-hall-entry"><span class="k-icon">◇</span><span><b>Облик хранителя</b><small id="guardian-equipped">Титан</small></span><span aria-hidden="true">›</span></button><label class="kingdom-check"><input id="kingdom-intro-pref" type="checkbox" checked> Вступительная панорама</label><label class="kingdom-check"><input id="kingdom-day-pref" type="checkbox" checked> Смена времени суток в бою</label></div>
+      <div class="lobby-preferences royal-options"><h2>Имперская графика</h2><label for="royal-world-profile">Мир арены</label><select id="royal-world-profile"><option value="royal">Королевское святилище</option><option value="forest">Зачарованный лес</option><option value="frost">Ледяное королевство</option><option value="ember">Огненная цитадель</option><option value="sky">Небесный храм</option></select><label class="kingdom-check"><input id="royal-vfx" type="checkbox" checked> Улучшенные магические эффекты</label><label class="kingdom-check"><input id="royal-intro-effects" type="checkbox" checked> Торжественные эффекты победы</label><p class="hint">Все пять миров имеют одинаковые правила и открыты сразу. В экономичном режиме оформление упрощается.</p></div><div class="lobby-preferences kingdom-prefs"><h2>Зачарованное королевство</h2><button type="button" id="open-kingdom-profile" class="kingdom-hall-entry"><span class="k-icon"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-crystal"/></svg></span><span><b>Облик хранителя</b><small id="guardian-equipped">Титан</small></span><span aria-hidden="true">›</span></button><label class="kingdom-check"><input id="kingdom-intro-pref" type="checkbox" checked> Вступительная панорама</label><label class="kingdom-check"><input id="kingdom-day-pref" type="checkbox" checked> Смена времени суток в бою</label></div>
       <details class="camera-38" data-camera-controls><summary>Ultimate Vision · 3.9</summary><div class="camera-controls"><label>Боевой обзор<select data-camera-mode aria-label="Боевой обзор"><option value="royal">Smart Battle · объёмный</option><option value="tactical">Tactical · без перспективы</option></select></label><label class="camera-check"><input data-camera-auto type="checkbox" checked> Автоматический выбор ракурса</label><label><span class="camera-range">Ручной наклон <output data-camera-angle>72°</output></span><input data-camera-pitch type="range" min="58" max="85" step="1" value="72" aria-label="Наклон камеры"></label><label><span class="camera-range">Безопасный масштаб <output data-camera-zoom-value>100%</output></span><input data-camera-zoom type="range" min="85" max="100" step="1" value="100" aria-label="Безопасный масштаб"></label><label class="camera-check"><input data-camera-markers type="checkbox" checked> Отметки перекрытых бойцов</label><label class="camera-check"><input data-camera-compact type="checkbox" checked> Компактный боевой интерфейс</label><label class="camera-check"><input data-camera-intro type="checkbox" checked> Вступление 3D</label><label class="camera-check"><input data-camera-cinema type="checkbox" checked> Кинематографичный финал</label><button class="camera-reset" type="button" data-camera-reset>Сбросить камеру</button><small data-camera-desc aria-live="polite">Умное кадрирование</small><small>В бою камера неподвижна. Свободное вращение и увеличение доступны только при осмотре на паузе.</small></div></details>
       <details class="kingdom-roadmap"><summary>Летопись развития</summary><div><p><b>3.5 · Enchanted Kingdom</b><small>Смена атмосферы, зал коллекции, облики, портреты и награды.</small></p><p><b>3.7 · Imperial Sanctuary</b><small>Выпущено: восемь улучшенных моделей, пять тем, водные каналы и новый звук.</small></p><p><b>3.8 · Royal Citadels</b><small>Шесть новых башен, анимированные маги, три режима камеры и разрушение.</small></p><p><b>3.8.1 · Crystal Vision</b><small>Четыре режима камеры, безопасный масштаб, отметки бойцов.</small></p><p><b>4.0 · Crystal Adventure</b><small>План: карта приключений, сюжет и боссы.</small></p><small>Дальнейшие версии — направления разработки, не выпущенные режимы.</small></div></details>
-      <div class="profile-actions"><button id="export" type="button">Скопировать код прогресса</button><button id="import" type="button">Восстановить из кода</button></div>
+      <div class="set-group set-save"><h2>Сохранение</h2><div class="profile-actions"><button id="export" type="button"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg><span>Скопировать код прогресса</span></button><button id="import" type="button"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-restore"/></svg><span>Восстановить из кода</span></button></div>
       <p id="savemsg" class="hint" role="status"></p>
       <p id="installhint" class="hint" hidden>Чтобы прогресс не пропал, добавь игру на экран «Домой»: кнопка «Поделиться» → «На экран „Домой“».</p>
-      <p class="hint">Прогресс сохраняется на этом устройстве. Код прогресса — запасная копия, если сменишь телефон или браузер.</p>
+      <p class="hint">Прогресс сохраняется на этом устройстве. Код прогресса — запасная копия, если сменишь телефон или браузер.</p></div>
     </section>
     <section id="store" class="tab">
-      <div class="lobby-chapter chapter-store"><div class="chapter-emblem">◆</div><small>СОКРОВИЩНИЦА</small><h2>Магазин</h2></div>
+      <div class="lobby-chapter chapter-store"><div class="chapter-emblem"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-store"/></svg></div><small>СОКРОВИЩНИЦА</small><h2>Магазин</h2></div>
       <div id="store-body" class="store-body"></div>
     </section>
     <section id="quests" class="tab">
-      <div class="lobby-chapter chapter-quests"><div class="chapter-emblem">✦</div><small>ДОСКА ПОРУЧЕНИЙ</small><h2>Задания и достижения</h2></div>
+      <div class="lobby-chapter chapter-quests"><div class="chapter-emblem"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-quests"/></svg></div><small>ДОСКА ПОРУЧЕНИЙ</small><h2>Задания и достижения</h2></div>
       <div id="quests-body" class="quests-body"></div>
       <details class="achievements qsec" open><summary>Достижения <span id="ach-count"></span></summary><ul id="ach-list" class="ach-list"></ul></details>
     </section>
     <section id="events" class="tab">
-      <div class="lobby-chapter chapter-events"><div class="chapter-emblem">✶</div><small>ХРОНИКИ СВЯТИЛИЩА</small><h2>События</h2></div>
+      <div class="lobby-chapter chapter-events"><div class="chapter-emblem"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-events"/></svg></div><small>ХРОНИКИ СВЯТИЛИЩА</small><h2>События</h2></div>
       <div id="events-body" class="events-body"></div>
     </section>
   </main>
   <nav aria-label="Разделы игры">
-    <button data-t="shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 7.5h13.5c0 2.6 2 4.1 5.5 4.1v1.4h-6.6c-1 1.6-.9 3.4 1.1 5H7c2-1.6 2.1-3.4 1.1-5C4.4 13 2.5 11 2.5 7.5Z"/><path d="M6 20.5h12M9 4.5l2 2M13.5 3.5v2.5"/></svg><small>Кузница</small></button>
-    <button data-t="cards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4.8 0-8 3.6-8 8.3V17l3.2 3.5H10v-7H7.6v-2.4c0-2.2 2-3.9 4.4-3.9s4.4 1.7 4.4 3.9v2.4H14v7h2.8L20 17v-6.2c0-4.7-3.2-8.3-8-8.3Z"/><path d="M12 2.5v4.2"/></svg><small>Отряд</small></button>
-    <button data-t="battle" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 19.5 10 12 22.2 4.5 10Z"/><path d="M4.5 10h15M9 10l3 12.2L15 10M8.3 5.9 9 10M15.7 5.9 15 10"/></svg><small>Главная</small></button>
-    <button data-t="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v9H3Z"/><path d="M3 12.5h18M10 11h4v4.2h-4ZM8 6v6.5M16 6v6.5"/></svg><small>Магазин</small></button>
-    <button data-t="quests"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h11a2 2 0 0 1 2 2V18a2.5 2.5 0 0 1-2.5 2.5H8.5A3.5 3.5 0 0 1 5 17V6.5"/><path d="M5 6.5a1.6 1.6 0 1 1 0-3.2h2M9 8.5h7M9 12h5M13.5 16.5l2 2 3.5-4.5"/></svg><small>Задания</small></button>
+    <button type="button" data-t="battle" class="on" aria-current="page"><span class="nv-ic"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-home"/></svg></span><small>Главная</small></button>
+    <button type="button" data-t="cards"><span class="nv-ic"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-squad"/></svg></span><small>Отряд</small></button>
+    <button type="button" data-t="shop"><span class="nv-ic"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-forge"/></svg></span><small>Кузница</small></button>
+    <button type="button" data-t="quests"><span class="nv-ic"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-quests"/></svg></span><small>Задания</small></button>
+    <button type="button" data-t="store"><span class="nv-ic"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-store"/></svg></span><small>Магазин</small></button>
+    <button type="button" data-t="profile"><span class="nv-ic"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-profile"/></svg></span><small>Профиль</small></button>
   </nav>
   <div id="game" hidden>
-    <div id="hud"><div class="core-stat own"><span>Твоё ядро <b id="hp0">100%</b></span><i><i id="fill0"></i></i></div><strong id="time">3:00</strong><div class="core-stat enemy"><span>Враг <b id="hp1">100%</b></span><i><i id="fill1"></i></i></div><button id="pause" type="button" aria-label="Пауза"><span aria-hidden="true">❚❚</span></button></div>
+    <div id="hud"><div class="core-stat own"><span>Твоё ядро <b id="hp0">100%</b></span><i><i id="fill0"></i></i></div><strong id="time">3:00</strong><div class="core-stat enemy"><span>Враг <b id="hp1">100%</b></span><i><i id="fill1"></i></i></div><button id="pause" type="button" aria-label="Пауза"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg></button></div>
     <output id="perf" aria-label="Статистика производительности" hidden></output>
     <output id="perf332" aria-label="Расширенная диагностика производительности" hidden></output>
     <div id="bar" data-owner="-1"><i id="el"></i><b id="ev">Святилище · 30с</b></div>
@@ -123,14 +129,14 @@
     <div id="ghost" aria-hidden="true" hidden></div>
     <div id="pausemenu" hidden><div><h2>Пауза</h2><button id="resume" type="button" class="big">Продолжить</button><button id="vision-inspect-open" type="button">Осмотреть арену в 3D</button><button id="sound" type="button" data-sound="text" aria-pressed="true">Звук: вкл</button><details class="battle-mixer"><summary>Громкость и вибрация</summary><div class="mix-content"><label class="mix-row"><span>Общая громкость</span><output>100%</output><input type="range" min="0" max="100" step="5" value="100" data-audio-mix="master" aria-label="Общая громкость"></label><label class="mix-row"><span>Музыка</span><output>30%</output><input type="range" min="0" max="100" step="5" value="30" data-audio-mix="music" aria-label="Музыка боя"></label><label class="mix-row"><span>Звуки сражения</span><output>80%</output><input type="range" min="0" max="100" step="5" value="80" data-audio-mix="sfx" aria-label="Звуки сражения"></label><label class="mix-row"><span>Окружение</span><output>25%</output><input type="range" min="0" max="100" step="5" value="25" data-audio-mix="ambient" aria-label="Окружение"></label><label class="mix-row"><span>Возгласы бойцов</span><output>55%</output><input type="range" min="0" max="100" step="5" value="55" data-audio-mix="voice" aria-label="Возгласы бойцов"></label><label class="mix-row"><span>Интерфейс</span><output>70%</output><input type="range" min="0" max="100" step="5" value="70" data-audio-mix="ui" aria-label="Звуки интерфейса"></label><label class="mix-vibration"><input type="checkbox" data-audio-mix="vibration" checked> Тактильная отдача (если поддерживается)</label><button type="button" class="mix-reset" data-audio-reset>Восстановить настройки</button><div class="audio-recovery" style="display:grid;gap:6px;margin:8px 0;min-width:0"><label style="display:grid;gap:5px">Режим звука<select data-audio-mode style="width:100%;min-height:42px;color:#fff;background:#33253d;border:1px solid #a88b64;border-radius:8px;padding:6px"><option value="auto">Авто (Web Audio)</option><option value="media">Совместимый (iPhone)</option></select></label><button type="button" data-audio-test class="mix-reset">Проверить звук / восстановить</button><small data-audio-status role="status" style="color:#ffe0a5;font-size:12px;overflow-wrap:anywhere">Коснись кнопки для проверки.</small></div></div></details><details class="camera-38" data-camera-controls><summary>Ultimate Vision · 3.9</summary><div class="camera-controls"><label>Боевой обзор<select data-camera-mode aria-label="Боевой обзор"><option value="royal">Smart Battle · объёмный</option><option value="tactical">Tactical · без перспективы</option></select></label><label class="camera-check"><input data-camera-auto type="checkbox" checked> Автоматический выбор ракурса</label><label><span class="camera-range">Ручной наклон <output data-camera-angle>72°</output></span><input data-camera-pitch type="range" min="58" max="85" step="1" value="72" aria-label="Наклон камеры"></label><label><span class="camera-range">Безопасный масштаб <output data-camera-zoom-value>100%</output></span><input data-camera-zoom type="range" min="85" max="100" step="1" value="100" aria-label="Безопасный масштаб"></label><label class="camera-check"><input data-camera-markers type="checkbox" checked> Отметки перекрытых бойцов</label><label class="camera-check"><input data-camera-compact type="checkbox" checked> Компактный боевой интерфейс</label><label class="camera-check"><input data-camera-intro type="checkbox" checked> Вступление 3D</label><label class="camera-check"><input data-camera-cinema type="checkbox" checked> Кинематографичный финал</label><button class="camera-reset" type="button" data-camera-reset>Сбросить камеру</button><small data-camera-desc aria-live="polite">Умное кадрирование</small><small>В бою камера неподвижна. Свободное вращение и увеличение доступны только при осмотре на паузе.</small></div></details><button id="quit" type="button">Выйти из боя</button></div></div>
   </div>
-  <div id="res" hidden><div><div class="kingdom-result-emblem" aria-hidden="true"><svg viewBox="0 0 120 100"><path d="M20 69 11 30 38 49 60 15 82 49 109 30 100 69Z" fill="#ad7a35" stroke="#f8dea2" stroke-width="3"/><path d="m20 69 80 0-7 14H27Z" fill="#edc67c" stroke="#ffedbc" stroke-width="2"/><path d="m60 35 13 17-13 17-13-17Z" fill="#64d6f3" stroke="#e1fbff" stroke-width="2"/><path d="m20 74 80 0" stroke="#694c37" stroke-width="2"/></svg><i></i><i></i><i></i><i></i></div><h2 id="rt"></h2><p id="rp"></p><div id="rsum" class="res-summary" aria-live="polite"></div><div id="kingdom-reward" class="kingdom-reward" hidden><span aria-hidden="true">◆</span><b id="kingdom-reward-count" aria-hidden="true">+0</b><small>Осколки получены</small></div><p id="rhint" class="hint"></p><button id="again" type="button" class="big">ЕЩЁ БОЙ</button><div class="res-row"><button id="rsquad" type="button" class="plain">Отряд</button><button id="rb" type="button" class="plain">В меню</button></div></div></div>
+  <div id="res" hidden><div><div class="kingdom-result-emblem" aria-hidden="true"><svg viewBox="0 0 120 100"><path d="M20 69 11 30 38 49 60 15 82 49 109 30 100 69Z" fill="#ad7a35" stroke="#f8dea2" stroke-width="3"/><path d="m20 69 80 0-7 14H27Z" fill="#edc67c" stroke="#ffedbc" stroke-width="2"/><path d="m60 35 13 17-13 17-13-17Z" fill="#64d6f3" stroke="#e1fbff" stroke-width="2"/><path d="m20 74 80 0" stroke="#694c37" stroke-width="2"/></svg><i></i><i></i><i></i><i></i></div><h2 id="rt"></h2><p id="rp"></p><div id="rsum" class="res-summary" aria-live="polite"></div><div id="kingdom-reward" class="kingdom-reward" hidden><i class="shard-ic" aria-hidden="true"></i><b id="kingdom-reward-count" aria-hidden="true">+0</b><small>Осколки получены</small></div><p id="rhint" class="hint"></p><button id="again" type="button" class="big">ЕЩЁ БОЙ</button><div class="res-row"><button id="rsquad" type="button" class="plain">Отряд</button><button id="rb" type="button" class="plain">В меню</button></div></div></div>
   <div id="kingdom-intro" class="kingdom-modal kingdom-intro" hidden role="dialog" aria-modal="true" aria-labelledby="kingdom-intro-title">
     <div class="kingdom-intro-art" aria-hidden="true"></div><div class="kingdom-intro-vignette" aria-hidden="true"></div>
     <div class="kingdom-intro-content"><small>ХРОНИКИ КРИСТАЛЛОВ</small><h2 id="kingdom-intro-title">Битва за святилище</h2><div class="kingdom-versus"><span><i></i>ЛАЗУРЬ</span><b>VS</b><span><i></i>АМЕТИСТ</span></div><p>Защити ядро. Пробуди хранителя.</p><button type="button" id="kingdom-intro-skip" class="big">Начать бой</button><small>Вступление можно отключить в профиле.</small></div>
   </div>
   <div id="kingdom-hall" class="kingdom-modal kingdom-hall" hidden role="dialog" aria-modal="true" aria-labelledby="kingdom-hall-title"><div class="kingdom-hall-panel">
-    <div class="kingdom-hall-top"><div><small>КРИСТАЛЬНАЯ ГАЛЕРЕЯ</small><h2 id="kingdom-hall-title">Зал коллекции</h2></div><button type="button" id="kingdom-hall-close" aria-label="Закрыть зал">×</button></div>
-    <div class="kingdom-hall-picker"><button id="kingdom-prev" type="button" aria-label="Предыдущая модель">‹</button><select id="kingdom-item" aria-label="Выбор персонажа"></select><button id="kingdom-next" type="button" aria-label="Следующая модель">›</button></div>
+    <div class="kingdom-hall-top"><div><small>КРИСТАЛЬНАЯ ГАЛЕРЕЯ</small><h2 id="kingdom-hall-title">Зал коллекции</h2></div><button type="button" id="kingdom-hall-close" aria-label="Закрыть зал"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button></div>
+    <div class="kingdom-hall-picker"><button id="kingdom-prev" type="button" aria-label="Предыдущая модель"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-back"/></svg></button><select id="kingdom-item" aria-label="Выбор персонажа"></select><button id="kingdom-next" type="button" aria-label="Следующая модель"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-next"/></svg></button></div>
     <div id="kingdom-showcase" class="kingdom-showcase"><div class="kingdom-pedestal" aria-hidden="true"></div><div id="kingdom-portrait" class="kingdom-portrait" aria-hidden="true"></div><div id="kingdom-model" class="kingdom-model"></div><span id="kingdom-showcase-note" class="kingdom-showcase-note" role="status">Портрет модели</span></div>
     <div class="kingdom-hall-name"><h3 id="kingdom-item-name"></h3><span id="kingdom-item-level"></span></div><p id="kingdom-item-info"></p>
     <div class="kingdom-actions"><button id="kingdom-rotate" type="button" aria-pressed="true">Вращение</button><button id="kingdom-attack" type="button">Атака</button><button id="kingdom-voice" type="button">Звук</button></div>
@@ -144,12 +150,12 @@
 <script src="binary-models.js?v=31"></script>
 <script src="hd-models.js?v=31"></script>
 <script src="towers.js?v=31"></script>
-<script src="character-models-37.js?v=63"></script>
+<script src="character-models-37.js?v=64"></script>
 <script src="heroes-54.js?v=54"></script>
 <script src="characters.js?v=58"></script>
 <script src="battle-safe-silent-61.js?v=61"></script>
 <script src="battle-safe-sfx-37.js?v=37"></script>
-<script src="audio-37.js?v=60"></script>
+<script src="audio-37.js?v=64"></script>
 <script src="battlefield-332.js?v=44"></script>
 <script src="visual-34.js?v=34"></script>
 <script src="kingdom-scene-35.js?v=35"></script>
@@ -165,11 +171,11 @@
 <script src="lumen-55.js?v=56"></script>
 <script src="worlds-60.js?v=60"></script>
 <script src="camera-38.js?v=39"></script>
-<script src="render3d.js?v=63"></script>
+<script src="render3d.js?v=64"></script>
 <script src="performance-332.js?v=332"></script>
-<script src="meta-62.js?v=63"></script>
-<script src="game.js?v=63"></script>
-<script src="meta-ui-62.js?v=63"></script>
+<script src="meta-62.js?v=64"></script>
+<script src="game.js?v=64"></script>
+<script src="meta-ui-62.js?v=64"></script>
 <script src="pwa.js?v=31"></script>
 <script src="lobby-32.js?v=60"></script>
 <script src="kingdom-ui-35.js?v=39"></script>

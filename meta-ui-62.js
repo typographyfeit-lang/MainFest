@@ -8,6 +8,7 @@ window.CDMetaUI = (() => {
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const AV_POS = { guard: '0% 0%', archer: '25% 0%', colossus: '50% 0%', imp: '75% 0%', mage: '100% 0%', hounds: '0% 100%', swarm: '25% 100%', brute: '50% 100%' };
   const avatar = (id, pf = '') => `<span class="av ${pf}" style="--p:${AV_POS[String(id).replace('av-', '')] || '0% 0%'}" aria-hidden="true"></span>`;
+  const ic = (n, c) => window.CDIcons ? CDIcons.svg(n, c) : '';
   const cubeN = n => `<span class="cu-n"><i class="cube-ic" aria-hidden="true"></i>${typeof n === 'number' ? n.toLocaleString('ru') : n}</span>`;
   const shardN = n => `<span class="sh-n"><i class="shard-ic" aria-hidden="true"></i>${typeof n === 'number' ? n.toLocaleString('ru') : n}</span>`;
   const bar = (p, goal) => `<i class="qbar"><i style="width:${Math.round(Math.min(1, goal ? p / goal : 0) * 100)}%"></i></i>`;
@@ -22,7 +23,8 @@ window.CDMetaUI = (() => {
     const b = document.querySelector(`nav [data-t="${id}"]`); if (b) { b.click(); return; }
     document.querySelectorAll('nav button,.tab').forEach(x => x.classList.remove('on'));
     const t = document.getElementById(id); if (t) t.classList.add('on');
-    if (id === 'events' || id === 'profile') { const q = document.querySelector(`nav [data-t="${id === 'events' ? 'quests' : ''}"]`); if (q) q.classList.add('on'); }
+    if (id === 'events') { const q = document.querySelector('nav [data-t="quests"]'); if (q) q.classList.add('on'); }
+    document.querySelectorAll('nav button').forEach(x => x.toggleAttribute('aria-current', x.classList.contains('on')));
     const main = $('main'); if (main) main.scrollTop = 0;
   }
   let storeTab = 'shards', ledgerCur = 'all', pending = null;
@@ -37,7 +39,7 @@ window.CDMetaUI = (() => {
   function header() {
     const pf = M.profile(S), chip = $('#pchip');
     if (chip) chip.innerHTML = `${avatar(pf.avatar, pf.pframe)}<span class="pc-txt"><b>${esc(pf.name)}</b><small>Ур. ${pf.lvl} · ${esc(pf.title)}</small></span><i class="pc-xp"><i style="width:${Math.round(pf.xp / pf.need * 100)}%"></i></i>`;
-    const co = $('#co'); if (co) { co.innerHTML = `<i class="shard-ic" aria-hidden="true"></i><span>${S.coin.toLocaleString('ru')}</span><b aria-hidden="true">+</b>`; co.setAttribute('aria-label', `Осколки: ${S.coin}. Открыть магазин`); }
+    const co = $('#co'); if (co) { co.innerHTML = `<i class="shard-ic" aria-hidden="true"></i><span>${S.coin.toLocaleString('ru')}</span><b aria-hidden="true">${ic('plus')}</b>`; co.setAttribute('aria-label', `Осколки: ${S.coin}. Открыть магазин`); }
     const cu = $('#cu'); if (cu) { cu.innerHTML = `<i class="cube-ic" aria-hidden="true"></i><span>${S.cubes.toLocaleString('ru')}</span>`; cu.setAttribute('aria-label', `Кубы: ${S.cubes}. Открыть Кузницу`); }
     const tr = $('#tr'); if (tr && typeof leagueOf === 'function') tr.innerHTML = `<span>${S.tr} · ${esc(leagueOf(S.tr).n)}</span>`;
     const app = $('#app'); if (app) app.className = app.className.replace(/\bframe-[a-z]+\b/g, '').trim() + ' ' + S.meta.cosm.frame;
@@ -78,7 +80,7 @@ window.CDMetaUI = (() => {
   }
 
   /* ---------------- quests */
-  const seg = on => `<div class="seg" role="tablist"><button type="button" role="tab" class="${on === 'quests' ? 'on' : ''}" data-go="quests">Задания</button><button type="button" role="tab" class="${on === 'events' ? 'on' : ''}" data-go="events">События${M.events(S).some(e => e.claimable) || M.pathClaimable(S).length ? ' <i class="dot"></i>' : ''}</button></div>`;
+  const seg = on => `<div class="seg icon-seg" role="tablist"><button type="button" role="tab" aria-selected="${on === 'quests'}" class="${on === 'quests' ? 'on' : ''}" data-go="quests">${ic('quests')}<span>Задания</span></button><button type="button" role="tab" aria-selected="${on === 'events'}" class="${on === 'events' ? 'on' : ''}" data-go="events">${ic('events')}<span>События${M.events(S).some(e => e.claimable) || M.pathClaimable(S).length ? ' <i class="dot"></i>' : ''}</span></button></div>`;
   function questRows(list) {
     return list.map(x => `<li class="${x.claimed ? 'claimed' : x.p >= x.goal ? 'done' : ''}"><div><b>${esc(x.n)}</b>${bar(x.p, x.goal)}<small>${x.p} / ${x.goal}</small></div>
       ${x.claimed ? '<em class="ok">✓</em>' : x.p >= x.goal ? `<button type="button" class="claim sm" data-quest="${x.id}">+${x.r}</button>` : `<em>${cubeN(x.r)}</em>`}</li>`).join('');
@@ -144,7 +146,7 @@ window.CDMetaUI = (() => {
   }
 
   /* ---------------- store */
-  function packArt(i, gold) { return `<span class="pack-art${gold ? ' gold' : ''}" aria-hidden="true">${'<i></i>'.repeat(Math.min(6, i + 1))}</span>`; }
+  function packArt(i, gold) { return `<span class="pack-art t${Math.min(5, i)}${gold ? ' gold' : ''}" aria-hidden="true">${'<i></i>'.repeat(Math.min(6, i + 1))}</span>`; }
   const priceLabel = tier => M.STORE.basePrice ? `${(M.STORE.basePrice * tier).toLocaleString('ru')}` : `${tier}× базовой цены`;
   function itemPreview(c) {
     if (c.kind === 'frame') return `<span class="frame-prev ${c.id}"><span class="mc-art"></span></span>`;
@@ -153,19 +155,19 @@ window.CDMetaUI = (() => {
     if (c.kind === 'skin') return `<span class="skin-prev" data-skin="${c.id}" style="--p:${AV_POS[c.unit]}"></span>`;
     if (c.kind === 'summon') return `<span class="fx-prev sum" style="--c:${c.color}"></span>`;
     if (c.kind === 'victory') return `<span class="fx-prev vic ${c.id}"></span>`;
-    return '<span class="title-prev">❖</span>';
+    return `<span class="title-prev">${ic('crown')}</span>`;
   }
   function cosmRow(c) {
     const have = M.owns(S, c.id), on = M.equipped(S, c.id), multi = c.kind === 'skin' || c.kind === 'summon' || c.kind === 'victory';
     const act = on ? (multi ? `<button type="button" class="sm on" data-equip="${c.id}">Снять</button>` : '<em class="ok">Выбрано</em>')
       : have ? `<button type="button" class="sm" data-equip="${c.id}">Выбрать</button>`
-      : Number.isFinite(c.price) && c.price > 0 ? `<button type="button" class="sm buy" data-cosm="${c.id}">${shardN(c.price)}</button>` : '<small class="muted">🔒 награда</small>';
+      : Number.isFinite(c.price) && c.price > 0 ? `<button type="button" class="sm buy" data-cosm="${c.id}">${shardN(c.price)}</button>` : `<small class="muted lock-note">${ic('lock')}награда</small>`;
     return `<li class="${have ? 'have' : ''} ${on ? 'on' : ''}">${itemPreview(c)}<div><b>${esc(c.n)}</b><small>${c.rar ? `<span class="rar ${c.rar}">${M.RARITY[c.rar]}</span> ` : ''}${esc([c.unit ? M.RUNE_NAMES[c.unit] : '', c.d || ''].filter(Boolean).join(' · '))}</small></div>${act}</li>`;
   }
   function storeScreen() {
     const host = $('#store-body'); if (!host) return;
     const live = M.liveStore(), demoTag = live ? '' : '<span class="demo-tag">ДЕМО</span>';
-    const tabs = [['shards', 'Осколки'], ['offers', 'Предложения'], ['premium', 'Облики и эффекты'], ['chest', 'Сундук']];
+    const tabs = [['shards', 'Осколки', 'crystal'], ['offers', 'Наборы', 'gift'], ['premium', 'Облики', 'sparkle'], ['chest', 'Сундук', 'chest']];
     let body = '';
     if (storeTab === 'shards') {
       body = `${live ? '' : `<div class="demo-banner"><b>ДЕМО-РЕЖИМ</b> Оплата пока не подключена. Покупка проходит все шаги, но это тестовая транзакция: осколки не начисляются и деньги не списываются. Настоящие покупки включатся после подключения платёжного сервиса и сервера проверки.</div>`}
@@ -193,7 +195,7 @@ window.CDMetaUI = (() => {
         <p class="muted">Гарантия: эпический или легендарный предмет не позже чем через ${M.CHEST.pity} открытий (сейчас ${ch.pity} из ${M.CHEST.pity}). Открыто сундуков: ${ch.opened}.</p>
         <button type="button" class="buy big-buy" data-chest>Открыть за ${shardN(M.CHEST.price)}</button></article>`;
     }
-    host.innerHTML = `<div class="seg store-seg" role="tablist">${tabs.map(([k, n]) => `<button type="button" role="tab" class="${storeTab === k ? 'on' : ''}" data-store-tab="${k}">${n}</button>`).join('')}</div>${body}`;
+    host.innerHTML = `<div class="seg store-seg" role="tablist">${tabs.map(([k, n, i]) => `<button type="button" role="tab" aria-selected="${storeTab === k}" class="${storeTab === k ? 'on' : ''}" data-store-tab="${k}">${ic(i)}<span>${n}</span></button>`).join('')}</div>${body}`;
   }
 
   /* ---------------- profile */
@@ -238,8 +240,8 @@ window.CDMetaUI = (() => {
   function sheet(html) {
     let el = $('#meta-sheet');
     if (!el) { el = document.createElement('div'); el.id = 'meta-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
-    el.innerHTML = `<div class="sheet-card">${html}</div>`; el.hidden = false;
-    const b = el.querySelector('button'); if (b) b.focus();
+    el.innerHTML = `<div class="sheet-card"><button type="button" class="sheet-x" data-close aria-label="Закрыть">${ic('close')}</button>${html}</div>`; el.hidden = false;
+    const b = el.querySelector('button:not(.sheet-x)') || el.querySelector('button'); if (b) b.focus();
   }
   const closeSheet = () => { const el = $('#meta-sheet'); if (el) el.hidden = true; pending = null; };
   // Every shard spend goes through this confirmation: contents, price, balance before → after. No accidental charges.

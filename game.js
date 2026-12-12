@@ -54,16 +54,16 @@ const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
 const CARDS = {
-  guard: { n: 'Страж', ic: '🛡️', desc: 'Крепкий защитник', hp: 420, d: 55, r: 16, s: 38, as: 1.1, k: 1, col: '#7b8794', hd: '#d2a679' },
-  archer: { n: 'Лучники', ic: '🏹', desc: 'Двое стрелков, бьют издалека', hp: 130, d: 28, r: 100, s: 34, as: 1, k: 2, col: '#4e9a4e', hd: '#d2a679' },
-  colossus: { n: 'Колосс', ic: '🗿', desc: 'Очень прочный, атакует только башни', hp: 1500, d: 90, r: 22, s: 24, as: 1.6, k: 1, bld: 1, big: 1, col: '#8d8d8d', hd: '#a9a9a9' },
-  imp: { n: 'Бес-подрывник', ic: '🧨', desc: 'Быстро бежит и взрывается', hp: 80, d: 250, r: 16, s: 72, as: 1, k: 1, boom: 40, col: '#d9602a', hd: '#f08a4b' },
-  mage: { n: 'Маг огня', ic: '🔥', desc: 'Огненный шар бьёт по площади', hp: 190, d: 65, r: 95, s: 30, as: 1.4, k: 1, spl: 34, col: '#a04ad9', hd: '#d2a679' },
-  hounds: { n: 'Гончие', ic: '🐺', desc: 'Три быстрых зверя', hp: 100, d: 28, r: 15, s: 75, as: .8, k: 3, col: '#b0b0b8', hd: '#c8c8d0' },
-  swarm: { n: 'Рой', ic: '🪨', desc: 'Четыре маленьких голема', hp: 45, d: 18, r: 14, s: 52, as: .9, k: 4, col: '#6b5b4b', hd: '#8a7866' },
-  brute: { n: 'Громила', ic: '🧱', desc: 'Сильный и выносливый боец', hp: 800, d: 95, r: 22, s: 30, as: 1.3, k: 1, big: 1, col: '#a8553a', hd: '#d2a679' },
-  meteor: { n: 'Метеорит', ic: '☄️', desc: 'Удар по большой области', sp: 1, d: 250, rad: 50 },
-  spark: { n: 'Искра', ic: '⚡', desc: 'Молния по небольшой области', sp: 1, d: 170, rad: 28 }
+  guard: { n: 'Страж', ic: 'guard', desc: 'Крепкий защитник', hp: 420, d: 55, r: 16, s: 38, as: 1.1, k: 1, col: '#7b8794', hd: '#d2a679' },
+  archer: { n: 'Лучники', ic: 'archer', desc: 'Двое стрелков, бьют издалека', hp: 130, d: 28, r: 100, s: 34, as: 1, k: 2, col: '#4e9a4e', hd: '#d2a679' },
+  colossus: { n: 'Колосс', ic: 'colossus', desc: 'Очень прочный, атакует только башни', hp: 1500, d: 90, r: 22, s: 24, as: 1.6, k: 1, bld: 1, big: 1, col: '#8d8d8d', hd: '#a9a9a9' },
+  imp: { n: 'Бес-подрывник', ic: 'imp', desc: 'Быстро бежит и взрывается', hp: 80, d: 250, r: 16, s: 72, as: 1, k: 1, boom: 40, col: '#d9602a', hd: '#f08a4b' },
+  mage: { n: 'Маг огня', ic: 'mage', desc: 'Огненный шар бьёт по площади', hp: 190, d: 65, r: 95, s: 30, as: 1.4, k: 1, spl: 34, col: '#a04ad9', hd: '#d2a679' },
+  hounds: { n: 'Гончие', ic: 'hounds', desc: 'Три быстрых зверя', hp: 100, d: 28, r: 15, s: 75, as: .8, k: 3, col: '#b0b0b8', hd: '#c8c8d0' },
+  swarm: { n: 'Рой', ic: 'swarm', desc: 'Четыре маленьких голема', hp: 45, d: 18, r: 14, s: 52, as: .9, k: 4, col: '#6b5b4b', hd: '#8a7866' },
+  brute: { n: 'Громила', ic: 'brute', desc: 'Сильный и выносливый боец', hp: 800, d: 95, r: 22, s: 30, as: 1.3, k: 1, big: 1, col: '#a8553a', hd: '#d2a679' },
+  meteor: { n: 'Метеорит', ic: 'meteor', desc: 'Удар по большой области', sp: 1, d: 250, rad: 50 },
+  spark: { n: 'Искра', ic: 'spark', desc: 'Молния по небольшой области', sp: 1, d: 170, rad: 28 }
 };
 // 3.3 balance (tests/balance-audit.js, scripted player, ~60 games per card): hounds 10→8 s had the lowest win
 // contribution (−20 % → −14 %); brute 12→13 s won 96 % of duels and had the highest (+17 % → +11 %).
@@ -205,7 +205,7 @@ function cardEl(id, cls = '', battle = false) {
   if (battle) return `<button type="button" class="card rune mc bc ${cls}${lv >= 10 ? ' asc' : ''}" data-id="${id}"${skinAttr(id)} aria-label="${c.n}, уровень ${lv}, перезарядка ${CD[id]} сек. ${c.desc}">` +
     `<span class="mc-art" aria-hidden="true"><span class="mc-lv">ур.${lv}</span>${stars(lv) ? `<span class="mc-stars s${stars(lv)}"></span>` : ''}<span class="bc-cost">${CD[id]}с</span><span class="bc-shade"></span><span class="bc-time"></span></span>` +
     `<span class="rune-name${c.n.length > 8 ? ' long' : ''}">${c.n}</span><span class="bc-status"><span class="ready-label">Готов</span><i class="cooldown-track"><i></i></i></span></button>`;
-  return `<button type="button" class="card rune ${cls}" data-id="${id}" aria-label="${c.n}, уровень ${lv}, перезарядка ${CD[id]} сек. ${c.desc}"><b>${CD[id]}с</b>${lv > 1 ? `<small class="lv">ур.${lv}</small>` : ''}<em>${c.ic}</em><span class="rune-name">${c.n}</span>${battle ? '<span class="ready-label">Готов</span><i class="cooldown-track"><i></i></i>' : ''}</button>`;
+  return `<button type="button" class="card rune ${cls}" data-id="${id}" aria-label="${c.n}, уровень ${lv}, перезарядка ${CD[id]} сек. ${c.desc}"><b>${CD[id]}с</b>${lv > 1 ? `<small class="lv">ур.${lv}</small>` : ''}<em>${window.CDIcons ? CDIcons.svg(c.ic) : ''}</em><span class="rune-name">${c.n}</span>${battle ? '<span class="ready-label">Готов</span><i class="cooldown-track"><i></i></i>' : ''}</button>`;
 }
 // «Карты» screen only: portrait card with fixed stat slots (battle hand and forge keep cardEl).
 function menuCard(id, cls = '') {
@@ -239,7 +239,7 @@ function forgeItem(id) {
 }
 function ui() {
   const lg = leagueOf(S.tr), nx = nextLeague(S.tr);
-  $('#tr').textContent = `🏆 ${S.tr} · ${lg.n}`;
+  $('#tr').textContent = `${S.tr} · ${lg.n}`;
   $('#tr').title = nx ? `До лиги «${nx.n}»: ${nx.at - S.tr}` : 'Высшая лига';
   $('#co').textContent = S.coin;
   $('#deck').innerHTML = S.deck.map(id => menuCard(id)).join('');
@@ -249,12 +249,13 @@ function ui() {
   const locked = order.filter(id => !S.own.includes(id)), owned = order.filter(id => S.own.includes(id));
   $('#unlock-list').innerHTML = [...locked, ...owned].map(forgeItem).join('');
   $('#difficulty').value = S.difficulty;
-  $('#record').textContent = `Сражений: ${S.battles} · Побед: ${S.wins} · Лучшая серия: ${S.best} · Лига: ${lg.n}${nx ? ` (до «${nx.n}» ${nx.at - S.tr} 🏆)` : ''}`;
+  $('#record').textContent = `Сражений: ${S.battles} · Побед: ${S.wins} · Лучшая серия: ${S.best} · Лига: ${lg.n}${nx ? ` (до «${nx.n}» ещё ${nx.at - S.tr} куб.)` : ''}`;
   const achList = $('#ach-list');
   if (achList) {
     const done = ACHIEVEMENTS.filter(a => S.ach[a.id]).length;
     $('#ach-count').textContent = `${done} из ${ACHIEVEMENTS.length}`;
-    achList.innerHTML = ACHIEVEMENTS.map(a => `<li class="${S.ach[a.id] ? 'done' : ''}"><b>${a.n}</b><span>${a.d}</span><em>${S.ach[a.id] ? '✓' : `+${a.r}`}</em></li>`).join('');
+    const I = n => window.CDIcons ? CDIcons.svg(n) : '';
+    achList.innerHTML = ACHIEVEMENTS.map(a => `<li class="${S.ach[a.id] ? 'done' : ''}${a.s ? ' rare' : ''}"><i class="ach-ic">${I(S.ach[a.id] ? 'medal' : a.s ? 'crystal' : 'medal')}</i><div><b>${a.n}</b><span>${a.d}</span></div><em>${S.ach[a.id] ? `${I('check')}<small>получено</small>` : `<span class="cu-n"><i class="cube-ic" aria-hidden="true"></i>${a.r}</span>${a.s ? `<span class="sh-n"><i class="shard-ic" aria-hidden="true"></i>${a.s}</span>` : ''}`}</em></li>`).join('');
   }
   if (typeof CDMetaUI !== 'undefined') CDMetaUI.refresh();
 }
@@ -292,8 +293,8 @@ $('#unlock-list').onclick = e => {
 };
 $('#difficulty').onchange = e => { if (hasOwn(DIFF, e.target.value)) { S.difficulty = e.target.value; save(); } };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button,.tab').forEach(x => x.classList.remove('on'));
-  b.classList.add('on'); $('#' + b.dataset.t).classList.add('on');
+  document.querySelectorAll('nav button,.tab').forEach(x => { x.classList.remove('on'); x.removeAttribute('aria-current'); });
+  b.classList.add('on'); b.setAttribute('aria-current', 'page'); $('#' + b.dataset.t).classList.add('on');
 });
 $('#export').onclick = async () => {
   const code = exportCode(), msg = $('#savemsg');
@@ -986,7 +987,7 @@ function end() {
   const summary = $('#rsum');
   if (summary) summary.innerHTML = `<p class="res-reason">${reason}</p>
     <dl class="res-stats"><div><dt>Обелиски</dt><dd>${st.obelisks[0]} : ${st.obelisks[1]}</dd></div><div><dt>Хранители</dt><dd>${G.shrine.awards[0]} : ${G.shrine.awards[1]}</dd></div><div><dt>Кристалл</dt><dd>${sec(st.crystal[0])} : ${sec(st.crystal[1])}</dd></div><div><dt>Руны</dt><dd>${st.runes[0]} : ${st.runes[1]}</dd></div></dl>
-    <p class="res-rank">${trophyDelta > 0 ? '+' : ''}${trophyDelta} 🏆 · ${S.tr} · ${lgAfter.n}${lgAfter !== lgBefore ? ' — новая лига!' : ''}${S.streak >= 2 ? ` · серия ${S.streak}` : ''}</p>
+    <p class="res-rank">${trophyDelta > 0 ? '+' : ''}${trophyDelta} <i class="trophy-ic" aria-hidden="true"></i> · ${S.tr} · ${lgAfter.n}${lgAfter !== lgBefore ? ' — новая лига!' : ''}${S.streak >= 2 ? ` · серия ${S.streak}` : ''}</p>
     ${got.length ? `<p class="res-ach">${got.length > 1 ? 'Достижения' : 'Достижение'}: ${got.map(x => `«${x.n}»`).join(', ')} <b>+${bonus} кубов${bonusShards ? ` · +${bonusShards} осколков` : ''}</b></p>` : ''}
     ${meta && typeof CDMetaUI !== 'undefined' ? CDMetaUI.resultBlock(meta, got) : ''}`;
   $('#rhint').textContent = nextStepTip(r, st);
