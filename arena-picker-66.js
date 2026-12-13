@@ -15,10 +15,20 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const playSmall = $('#play small');
   const img = (id, kind) => `arena-${kind}-${id}-66.webp`;
+  // Image fallback chain: new capture → older card (5 original arenas) → painted placeholder in the realm colour.
+  // Never leaves a broken-image icon, even if a file is missing on the server.
+  const chain = (id, first) => [first, ...(first.includes('preview') ? [img(id, 'card')] : []), ...(id !== 'void' ? [`arena-card-${id}-60.webp`] : [])].join('|');
+  const pic = (id, kind, attrs) => `<img src="${img(id, kind)}" data-fb="${chain(id, img(id, kind))}" data-fbi="0" ${attrs}>`;
+  document.addEventListener('error', e => {
+    const el = e.target; if (!el || el.tagName !== 'IMG' || !el.dataset.fb) return;
+    const list = el.dataset.fb.split('|'), i = Number(el.dataset.fbi) + 1;
+    if (i < list.length) { el.dataset.fbi = String(i); el.src = list[i]; }
+    else { const box = el.parentElement; el.remove(); if (box) box.classList.add('no-img'); }
+  }, true);
   list.classList.add('arena-cards-66');
   list.innerHTML = ARENAS.map((a, i) => `<div class="arena-slot" style="--i:${i};--accent:${a.accent}">
     <button type="button" class="arena-card" role="radio" aria-checked="false" data-arena="${a.id}" aria-label="${esc(a.name)}. ${esc(a.text)}">
-      <span class="arena-card-art"><img src="${img(a.id, 'card')}" alt="" width="180" height="133" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='arena-card-${a.id === 'void' ? 'royal' : a.id}-60.webp'"></span>
+      <span class="arena-card-art" data-realm="${a.id}">${pic(a.id, 'card', 'alt="" width="180" height="133" loading="lazy" decoding="async"')}</span>
       ${a.fresh ? '<span class="realm-new">Новая</span>' : ''}
       <span class="arena-card-check" aria-hidden="true"></span>
       <span class="arena-card-name">${esc(a.name)}</span>
@@ -79,7 +89,7 @@
     const chosen = a.id === current;
     sheet.style.setProperty('--accent', a.accent);
     sheet.innerHTML = `<div class="ap-card ${dir ? 'swap-' + dir : ''}">
-      <div class="ap-art"><img src="${img(a.id, 'preview')}" alt="Вид арены «${esc(a.name)}» в бою" onerror="this.onerror=null;this.src='${img(a.id, 'card')}'">
+      <div class="ap-art" data-realm="${a.id}">${pic(a.id, 'preview', `alt="Вид арены «${esc(a.name)}» в бою"`)}
         <button type="button" class="ap-nav prev" data-ap="prev" aria-label="Предыдущая арена">${ic('back')}</button>
         <button type="button" class="ap-nav next" data-ap="next" aria-label="Следующая арена">${ic('next')}</button>
         <button type="button" class="sheet-x ap-x" data-ap="close" aria-label="Закрыть">${ic('close')}</button>

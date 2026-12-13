@@ -7,7 +7,7 @@
 // Crystal Dominion 4.4 (build 66): realms — six distinct arenas (realms-66.js), arena picker with preview (arena-picker-66.js/css).
 // Crystal Dominion 4.3 (build 65): friend 1v1 mode (pvp-65.js, pvp-65.css). pvp-config-65.js is deliberately not cached so a new server address applies without a new build; server files are not cached.
 // Crystal Dominion 4.2 (build 64): premium UI overhaul, design system ui-64.css, SVG icon set icons-64.js, 6-tab navigation, settings screen.
-const VERSION='crystal-dominion-66-cd44';
+const VERSION='crystal-dominion-66b-cd44';
 const CORE=[
  'arena-preview-void-66.webp',
  'arena-card-void-66.webp',
@@ -21,8 +21,8 @@ const CORE=[
  'arena-card-forest-66.webp',
  'arena-preview-royal-66.webp',
  'arena-card-royal-66.webp',
- 'arena-picker-66.css?v=66',
- 'arena-picker-66.js?v=66',
+ 'arena-picker-66.css?v=67',
+ 'arena-picker-66.js?v=67',
  'realms-66.js?v=66',
  'pvp-65.js?v=66',
  'pvp-65.css?v=65',

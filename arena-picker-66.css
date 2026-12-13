@@ -49,3 +49,12 @@
 .ap-dots i.on{background:var(--c);transform:scale(1.35);box-shadow:0 0 8px var(--c)}
 @media (max-height:700px){.ap-art img{max-height:40vh}.ap-body p{font-size:12px}}
 @media (prefers-reduced-motion:reduce){.realm-new,.ap-card{animation:none!important}}
+/* placeholder when an arena image is missing: the realm's own colours instead of a broken-image icon */
+.arena-card-art.no-img,.ap-art.no-img{background:radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,var(--accent) 55%,#0b1324) 0,#0b1324 70%)}
+.ap-art.no-img{min-height:34vh}
+.arena-card-art.no-img[data-realm="void"],.ap-art.no-img[data-realm="void"]{background:radial-gradient(60% 50% at 30% 30%,#5a2aa8 0,transparent 70%),radial-gradient(50% 40% at 75% 65%,#2a3a9a 0,transparent 70%),#0b0718}
+.arena-card-art.no-img[data-realm="ember"],.ap-art.no-img[data-realm="ember"]{background:radial-gradient(80% 60% at 50% 60%,#8a2a10 0,#2a1210 70%)}
+.arena-card-art.no-img[data-realm="frost"],.ap-art.no-img[data-realm="frost"]{background:radial-gradient(80% 60% at 50% 40%,#e8f4ff 0,#7fa8d0 75%)}
+.arena-card-art.no-img[data-realm="forest"],.ap-art.no-img[data-realm="forest"]{background:radial-gradient(80% 60% at 50% 40%,#5fae4a 0,#1f4a24 75%)}
+.arena-card-art.no-img[data-realm="sky"],.ap-art.no-img[data-realm="sky"]{background:radial-gradient(80% 60% at 50% 40%,#ffffff 0,#8ea4dc 75%)}
+.arena-card-art.no-img[data-realm="royal"],.ap-art.no-img[data-realm="royal"]{background:radial-gradient(80% 60% at 50% 40%,#3fd8c6 0,#1c2550 70%)}
