@@ -3,4 +3,4 @@
    window.CD_PVP = { server: 'wss://crystal-dominion-pvp.onrender.com' };
    Пустая строка — кнопка «Играть с другом» честно сообщает, что сервер не подключён.
    Здесь только публичный адрес: никаких ключей и паролей в этом файле быть не должно. */
-window.CD_PVP = { server: '' };
+window.CD_PVP = { server: 'wss://crystal-dominion-pvp.onrender.com' };
