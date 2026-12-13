@@ -5,7 +5,7 @@
   if(typeof ArenaEnvironment3D==='undefined'||!ArenaEnvironment3D||typeof ArenaArt3D==='undefined'||!ArenaArt3D||new URLSearchParams(location.search).get('visual')==='legacy')return;
   const A=ArenaArt3D,T=A.T,TAU=Math.PI*2,motion=matchMedia('(prefers-reduced-motion: reduce)'),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const tier=new URLSearchParams(location.search).get('quality');const budget=()=>Math.min(tier==='low'?0:2,window.CDPerformance?.level?.()??1);
-  const palette={royal:['#82d9e9','#29445d','#ffe1aa'],forest:['#83dbad','#345b50','#e2ca93'],frost:['#addcf9','#4d6489','#d9e8fa'],ember:['#f6ab63','#82482d','#ffcd83'],sky:['#c1e3ff','#6987b3','#fff0ca']};
+  const palette={royal:['#82d9e9','#29445d','#ffe1aa'],forest:['#83dbad','#345b50','#e2ca93'],frost:['#addcf9','#4d6489','#d9e8fa'],ember:['#f6ab63','#82482d','#ffcd83'],sky:['#c1e3ff','#6987b3','#fff0ca'],void:['#9a6bff','#24164a','#e4ccff']};
   const info={ready:false,world:'royal',decorHz:0,channels:0,bridges:0,activeResidues:0,level:0,beam:false};window.CDImperial={stats:()=>({...info})};
   const original=ArenaEnvironment3D.build;
   const color=c=>A.lin(c);

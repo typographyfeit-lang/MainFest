@@ -127,7 +127,7 @@ function closeRoom(room, reason) {
   for (const p of room.players) { sendTo(p, { t: 'closed', reason }); if (p.sess && p.sess.room === room.id) p.sess.room = null; }
   rooms.delete(room.id); closed.set(room.id, { reason, at: now() });
 }
-const WORLDS = ['royal', 'forest', 'frost', 'ember', 'sky'];
+const WORLDS = ['royal', 'forest', 'frost', 'ember', 'sky', 'void'];
 function validDeck(d) {
   if (!Array.isArray(d) || d.length !== 4) return null;
   const set = [...new Set(d.map(String))];

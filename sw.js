@@ -4,17 +4,33 @@
 // Crystal Dominion 3.3 (build 61): leagues, achievements, match summary, first-battle coach, balance pass.
 // Crystal Dominion 4.0 (build 62): shard economy, daily rewards, quests, trials, mastery, store (demo mode), profile, unified battle cards.
 // Crystal Dominion 4.1 (build 63): cubes + premium shards, 10 rune levels, Path of 50 days, events, ads bridge, chest, offers, reference menu.
+// Crystal Dominion 4.4 (build 66): realms — six distinct arenas (realms-66.js), arena picker with preview (arena-picker-66.js/css).
 // Crystal Dominion 4.3 (build 65): friend 1v1 mode (pvp-65.js, pvp-65.css). pvp-config-65.js is deliberately not cached so a new server address applies without a new build; server files are not cached.
 // Crystal Dominion 4.2 (build 64): premium UI overhaul, design system ui-64.css, SVG icon set icons-64.js, 6-tab navigation, settings screen.
-const VERSION='crystal-dominion-65-cd43';
+const VERSION='crystal-dominion-66-cd44';
 const CORE=[
- 'pvp-65.js?v=65',
+ 'arena-preview-void-66.webp',
+ 'arena-card-void-66.webp',
+ 'arena-preview-sky-66.webp',
+ 'arena-card-sky-66.webp',
+ 'arena-preview-ember-66.webp',
+ 'arena-card-ember-66.webp',
+ 'arena-preview-frost-66.webp',
+ 'arena-card-frost-66.webp',
+ 'arena-preview-forest-66.webp',
+ 'arena-card-forest-66.webp',
+ 'arena-preview-royal-66.webp',
+ 'arena-card-royal-66.webp',
+ 'arena-picker-66.css?v=66',
+ 'arena-picker-66.js?v=66',
+ 'realms-66.js?v=66',
+ 'pvp-65.js?v=66',
  'pvp-65.css?v=65',
  'icons-64.js?v=64',
  'ui-64.css?v=64',
  'battle-safe-silent-61.js?v=61',
  'citadel-38.js?v=42','camera-38.js?v=39','citadel-ui-38.js?v=39','citadel-38.css?v=46','imperial-scene-37.js?v=37',
- 'battle-safe-sfx-37.js?v=37','battle-sfx-37.json','battle-sfx-37.wav','battle-ambience-37.mp3','royal-scene-37.js?v=37',
+ 'battle-safe-sfx-37.js?v=37','battle-sfx-37.json','battle-sfx-37.wav','battle-ambience-37.mp3','royal-scene-37.js?v=66',
  'royal-ui-37.js?v=37','royal-37.css?v=37','runes-37.webp','royal-unit-atlas-37.webp','royal-floor-royal-37.webp',
  'royal-floor-forest-37.webp','royal-floor-frost-37.webp','royal-floor-ember-37.webp','royal-floor-sky-37.webp',
  'guard-imperial-37.glb?v=31','archer-imperial-37.glb?v=31','colossus-imperial-37.glb?v=31','imp-imperial-37.glb?v=31',
@@ -26,14 +42,14 @@ const CORE=[
  'citadel-reforged-34.glb?v=31','style.css?v=31','three.min.js?v=31','three-fallback.js?v=31','art.js?v=31','environment.js?v=44',
  'binary-models.js?v=31','hd-models.js?v=31','towers.js?v=31','character-models-37.js?v=64','characters.js?v=58',
  'audio-37.js?v=64','battle-safe-theme-331.mp3','battlefield-332.js?v=44','performance-332.js?v=332',
- 'performance-332.css?v=332','battlefield-33.css?v=33','render3d.js?v=64','game.js?v=65','pwa.js?v=31','citadel-hd.glb?v=31',
+ 'performance-332.css?v=332','battlefield-33.css?v=33','render3d.js?v=64','game.js?v=66','pwa.js?v=31','citadel-hd.glb?v=31',
  'guardian-hd.glb?v=31','guard-unit.glb?v=31','archer-unit.glb?v=31','colossus-unit.glb?v=31','imp-unit.glb?v=31','mage-unit.glb?v=31',
  'hounds-unit.glb?v=31','swarm-unit.glb?v=31','brute-unit.glb?v=31','lobby-32.css?v=32','lobby-32.js?v=60','sanctuary-bg.webp',
  'sanctuary-forge.webp','sanctuary-hall.webp','sanctuary-profile.webp','sanctuary-guardian.webp','sanctuary-crystal.svg',
  'sanctuary-ambient.mp3','battle-sfx-33.json','battle-sfx-33.wav','battle-theme-33.mp3','battle-tension-33.mp3','battle-ambience-33.mp3',
  'cards-43.css?v=45','winter-45.js?v=46','rift-46.js?v=56','premium-50.js?v=50','sanctum-51.js?v=51','impact-52.js?v=56','arena-53.js?v=53',
  'heroes-54.js?v=54','lumen-55.js?v=56','cards.webp?v=45','block-arena-lava-v2.glb?v=49','crystal-60.css?v=60','arena-picker-60.css?v=60',
- 'worlds-60.js?v=60','arena-picker-60.js?v=60','arena-card-royal-60.webp','arena-card-forest-60.webp','arena-card-frost-60.webp',
+ 'arena-card-royal-60.webp','arena-card-forest-60.webp','arena-card-frost-60.webp',
  'arena-card-ember-60.webp','arena-card-sky-60.webp','progress-61.css?v=61',
  'meta-62.js?v=64','meta-ui-62.js?v=65','meta-62.css?v=64'];
 const scope=self.registration.scope;

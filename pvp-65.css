@@ -91,7 +91,7 @@
 .pvp-link{margin:0 0 14px}
 .pvp-arenas h3,.pvp-mydeck h3{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font:700 var(--cd-fs-md)/1.2 var(--cd-display);color:var(--cd-gold-300)}
 .pvp-arenas h3 small,.pvp-mydeck h3 small{margin-left:auto;font:600 var(--cd-fs-2xs)/1.2 var(--cd-ui);color:var(--cd-text-3);text-align:right}
-.pvp-arena-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 14px}
+.pvp-arena-row{display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:6px;margin:0 0 14px}
 .pvp-arena{position:relative;aspect-ratio:3/4;min-height:0;padding:0;border:1px solid var(--cd-line);border-radius:var(--cd-r-sm);background:#0b1324 center/cover no-repeat;overflow:hidden;cursor:pointer;transition:transform var(--cd-t-fast),box-shadow var(--cd-t)}
 .pvp-arena span{position:absolute;inset:auto 0 0;padding:14px 3px 4px;background:linear-gradient(transparent,rgba(5,8,16,.92));font:700 9px/1.1 var(--cd-ui);color:var(--cd-text);text-align:center}
 .pvp-arena.on{border-color:var(--cd-gold-300);box-shadow:0 0 0 1px var(--cd-gold-500),var(--cd-glow-gold)}

@@ -1,0 +1,51 @@
+/* Crystal Dominion 4.4 — arena picker: per-realm colour, "new" badge, preview sheet. Uses ui-64.css tokens. */
+.arena-cards-66{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(118px,31%);gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 6px;scrollbar-width:none}
+.arena-slot{position:relative;scroll-snap-align:center;min-width:0}
+.arena-slot .arena-card{width:100%;height:100%;border-color:color-mix(in srgb,var(--accent) 35%,#5d4a3a);background:linear-gradient(180deg,#141f38,#0a1121)}
+.arena-slot .arena-card .arena-card-art{border-bottom-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+.arena-slot .arena-card::before{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--accent);opacity:.55;border-radius:0 0 6px 6px;z-index:1}
+.arena-slot .arena-card.is-selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 18px color-mix(in srgb,var(--accent) 45%,transparent),0 4px 12px #0008}
+.arena-slot .arena-card.is-selected::before{opacity:1}
+.arena-slot .arena-card-tags i{background:rgba(3,6,14,.6);border-color:color-mix(in srgb,var(--accent) 40%,#3a3550);color:var(--cd-text-2,#d9c5a3)}
+.arena-slot .arena-card.is-selected .arena-card-tags i{border-color:var(--accent);color:#fff}
+.realm-new{position:absolute;top:6px;left:6px;z-index:2;padding:3px 6px;border-radius:999px;background:linear-gradient(180deg,#c9a2ff,#7b2dff);color:#fff;font:800 9px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 10px rgba(164,107,255,.7);animation:realm-new-glow 2.4s ease-in-out infinite}
+.realm-new.realm-new-lg{top:12px;left:12px;font-size:10px;padding:5px 9px}
+@keyframes realm-new-glow{50%{box-shadow:0 0 18px rgba(164,107,255,.95)}}
+.arena-peek{position:absolute;top:5px;right:5px;z-index:3;display:grid;place-items:center;width:28px;height:28px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(5,8,16,.62);color:#fff;cursor:pointer;backdrop-filter:blur(3px);transition:transform .12s}
+.arena-peek .cdi{width:15px;height:15px}
+.arena-peek:active{transform:scale(.9)}
+.arena-slot.is-selected .arena-peek{right:30px}
+.arena-feature{display:flex;align-items:center;gap:8px;min-width:0;padding:7px 8px 7px 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--accent,#f2d48e) 40%,transparent);background:rgba(3,6,14,.45)}
+.af-dot{width:8px;height:8px;flex:none;transform:rotate(45deg);background:var(--accent,#f2d48e);box-shadow:0 0 8px var(--accent,#f2d48e)}
+.af-text{flex:1;min-width:0;font:650 11px/1.3 system-ui,sans-serif;color:var(--cd-text-2,#d9c5a3)}
+.arena-preview-btn{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--accent,#f2d48e);background:linear-gradient(180deg,#1a2744,#0f182d);color:#fff;font:700 11px/1 system-ui,sans-serif;cursor:pointer}
+.arena-preview-btn .cdi{width:14px;height:14px;color:var(--accent,#f2d48e)}
+
+.arena-preview{position:fixed;inset:0;z-index:75;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));background:rgba(2,4,10,.86);animation:cd-fade .18s ease both}
+.arena-preview[hidden]{display:none!important}
+.ap-card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;width:min(100%,440px);max-height:100%;overflow:hidden;border-radius:16px;border:1.5px solid var(--accent);background:linear-gradient(180deg,#141f38,#0a1121);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent),0 16px 40px rgba(0,0,0,.7);animation:cd-sheet-up .25s cubic-bezier(.2,.8,.2,1) both}
+.ap-card.swap-next{animation:ap-in-r .22s cubic-bezier(.2,.8,.2,1) both}.ap-card.swap-prev{animation:ap-in-l .22s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ap-in-r{from{opacity:.2;transform:translateX(24px)}to{opacity:1;transform:none}}@keyframes ap-in-l{from{opacity:.2;transform:translateX(-24px)}to{opacity:1;transform:none}}
+.ap-art{position:relative;min-height:0;overflow:hidden;background:#05070d}
+.ap-art img{display:block;width:100%;height:100%;max-height:52vh;object-fit:cover;object-position:center 40%}
+.ap-art::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(transparent,#0e172c);pointer-events:none}
+.ap-nav{position:absolute;top:50%;z-index:2;display:grid;place-items:center;width:40px;height:40px;margin-top:-20px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(5,8,16,.6);color:#fff;cursor:pointer}
+.ap-nav .cdi{width:20px;height:20px;stroke-width:2.2}.ap-nav.prev{left:8px}.ap-nav.next{right:8px}
+.ap-x{position:absolute!important;top:10px;right:10px;z-index:3}
+.ap-body{display:grid;gap:8px;padding:4px 16px 16px;position:relative;z-index:1}
+.ap-body small{font:700 10px/1 system-ui,sans-serif;letter-spacing:.2em;color:var(--accent)}
+.ap-body h2{margin:0;font:700 24px/1.1 Georgia,serif;color:#fff3cf}
+.ap-body p{margin:0;font:500 13px/1.45 system-ui,sans-serif;color:#b8bfcc}
+.ap-tags{display:flex;flex-wrap:wrap;gap:5px}
+.ap-tags i{font-style:normal;font:700 11px/1 system-ui,sans-serif;padding:5px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);color:#fff;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.ap-feature{display:flex;align-items:center;gap:8px;font:600 12.5px/1.35 system-ui,sans-serif;color:#efe7d6}
+.ap-feature b{color:var(--accent)}
+.ap-fine{display:flex;gap:6px;align-items:flex-start;font-size:11px!important;color:#7f889a!important}
+.ap-fine .cdi{width:13px;height:13px;flex:none;margin-top:1px}
+.ap-pick{min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px}
+.ap-pick .cdi{width:18px;height:18px}
+.ap-dots{display:flex;justify-content:center;gap:6px}
+.ap-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.2);transition:transform .2s}
+.ap-dots i.on{background:var(--c);transform:scale(1.35);box-shadow:0 0 8px var(--c)}
+@media (max-height:700px){.ap-art img{max-height:40vh}.ap-body p{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.realm-new,.ap-card{animation:none!important}}

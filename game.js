@@ -101,7 +101,8 @@ const LEAGUES = [{ n: 'Бронза', at: 0 }, { n: 'Серебро', at: 150 },
 const TROPHY = { win: 30, loss: 10 };
 const leagueOf = tr => LEAGUES.reduce((a, l) => tr >= l.at ? l : a, LEAGUES[0]);
 const nextLeague = tr => LEAGUES.find(l => l.at > tr) || null;
-const WORLD_IDS = ['royal', 'forest', 'frost', 'ember', 'sky'];
+const WORLD_IDS = ['royal', 'forest', 'frost', 'ember', 'sky', 'void'];
+const WORLD_FIVE = ['royal', 'forest', 'frost', 'ember', 'sky'];   // «Странник миров» keeps its original five arenas
 // One-time achievements; the shard reward is paid once. m = the match just finished (absent outside battles).
 const ACHIEVEMENTS = [
   { id: 'first', n: 'Первая победа', d: 'Выиграй первый бой', r: 90, ok: s => s.wins >= 1 },
@@ -112,7 +113,7 @@ const ACHIEVEMENTS = [
   { id: 'streak3', n: 'Серия', d: 'Три победы подряд', r: 150, ok: s => s.streak >= 3 },
   { id: 'hard', n: 'Испытание', d: 'Победи на высокой сложности', r: 240, ok: (s, m) => !!m && m.win && m.difficulty === 'hard' },
   { id: 'wins10', n: 'Ветеран', d: '10 побед', r: 180, ok: s => s.wins >= 10 },
-  { id: 'worlds', n: 'Странник миров', d: 'Победи на всех пяти аренах', r: 360, s: 10, ok: s => WORLD_IDS.every(w => s.arenas.includes(w)) },
+  { id: 'worlds', n: 'Странник миров', d: 'Победи на всех пяти аренах', r: 360, s: 10, ok: s => WORLD_FIVE.every(w => s.arenas.includes(w)) },
   { id: 'collector', n: 'Коллекционер', d: 'Открой все руны', r: 180, ok: s => Object.keys(CARDS).every(id => s.own.includes(id)) },
   { id: 'master', n: 'Мастер руны', d: 'Улучши любую руну до 5 уровня', r: 300, s: 5, ok: s => Object.values(s.lv).some(v => v >= 5) },
   { id: 'silver', n: 'Серебряная лига', d: 'Набери 150 кубков', r: 150, ok: s => s.tr >= 150 },

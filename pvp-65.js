@@ -11,7 +11,7 @@
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ic = (n, c) => window.CDIcons ? CDIcons.svg(n, c) : '';
   const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (_) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (_) {} } };
-  const WORLD_NAMES = { royal: 'Королевское святилище', forest: 'Зачарованный лес', frost: 'Ледяное королевство', ember: 'Огненная цитадель', sky: 'Небесный храм' };
+  const WORLD_NAMES = { royal: 'Кристальное святилище', forest: 'Изумрудные земли', frost: 'Ледяное королевство', ember: 'Пепельная крепость', sky: 'Забытый храм', void: 'Разлом пустоты' };
   const WORLDS = Object.keys(WORLD_NAMES);
 
   /* Адрес сервера: pvp-config-65.js (window.CD_PVP.server). Параметр ?server= разрешён только при локальной разработке. */
@@ -213,7 +213,7 @@
         <div class="pvp-versus">${playerCard(r.players[0], 0)}<span class="pvp-vs">VS</span>${playerCard(r.players[1], 1)}</div>
         ${owner && !two ? `<div class="pvp-link"><label>Ссылка-приглашение</label><div class="pvp-row"><input type="text" readonly value="${esc(inviteLink(r.id))}" id="pvp-link" aria-label="Ссылка-приглашение"><button type="button" class="pvp-btn" data-act="copy">${ic(P.copied && performance.now() - P.copied < 2500 ? 'check' : 'copy')}<span>${P.copied && performance.now() - P.copied < 2500 ? 'Скопировано' : 'Скопировать'}</span></button></div>
           <button type="button" class="claim pvp-wide" data-act="share">${ic('sparkle')} Пригласить друга</button></div>` : ''}
-        <div class="pvp-arenas"><h3>Арена ${owner ? '' : '<small>выбирает владелец</small>'}</h3><div class="pvp-arena-row">${WORLDS.map(w => `<button type="button" class="pvp-arena ${r.arena === w ? 'on' : ''}" data-act="arena" data-w="${w}" ${owner ? '' : 'disabled'} aria-pressed="${r.arena === w}" style="background-image:url('arena-card-${w}-60.webp')"><span>${esc(WORLD_NAMES[w])}</span></button>`).join('')}</div></div>
+        <div class="pvp-arenas"><h3>Арена ${owner ? '' : '<small>выбирает владелец</small>'}</h3><div class="pvp-arena-row" style="--n:${WORLDS.length}">${WORLDS.map(w => `<button type="button" class="pvp-arena ${r.arena === w ? 'on' : ''}" data-act="arena" data-w="${w}" ${owner ? '' : 'disabled'} aria-pressed="${r.arena === w}" style="background-image:url('arena-card-${w}-66.webp')"><span>${esc(WORLD_NAMES[w])}</span></button>`).join('')}</div></div>
         <div class="pvp-mydeck"><h3>Твой отряд <small>все руны 1 уровня — равные условия</small></h3>${deckLine(S.deck)}</div>
         <div class="pvp-actions">
           ${two ? `<button type="button" class="${mine.ready ? 'pvp-btn on' : 'claim'} pvp-wide" data-act="ready" aria-pressed="${!!mine.ready}">${mine.ready ? ic('check') + ' Готов · отменить' : 'Готов к бою'}</button>` : ''}
