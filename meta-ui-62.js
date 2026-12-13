@@ -329,5 +329,5 @@ window.CDMetaUI = (() => {
   M.touch(S); M.pathCheckIn(S); M.ensureQuests(S); save(); refresh();
   setInterval(() => { if (document.hidden || !$('#game').hidden) return; if (M.pathCheckIn(S)) { save(); refresh(); } else { header(); const ev = $('#events'); if (ev && ev.classList.contains('on')) eventsScreen(); } }, 60e3);
   setTimeout(() => { if ($('#game') && !$('#game').hidden) return; pathSheet() || dailySheet(); }, 900);
-  return { refresh, resultBlock, dailySheet, pathSheet };
+  return { refresh, resultBlock, dailySheet, pathSheet, avatar };
 })();

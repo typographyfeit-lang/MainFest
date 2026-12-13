@@ -437,6 +437,8 @@ function playRune(team, id, p) {
   if (team === 0) { const t = G.tally || (G.tally = { cast: {}, units: 0, spells: 0 }); if (c.sp) t.spells++; else { t.cast[id] = (t.cast[id] || 0) + 1; t.units += c.k || 1; } }
   return true;
 }
+// 4.3: in a friend match (G.net) the rune is sent to the server, which validates and plays it; solo play is unchanged.
+function castRune(id, p, slot) { return G.net ? G.net.cast(slot, id, p) : playRune(0, id, p); }
 function pickAiDeck() { return [...pick(AI_DECKS)]; }
 // The bot keeps up with the player's rune upgrades: easy never does, normal stays one level
 // behind, hard matches the player's average level (at least level 2).
@@ -521,7 +523,7 @@ cv.onpointerup = e => {
   if (!G || G.done || G.sel !== g.slot || G.sel < 0) return;
   const p = V.pick(e), id = G.hand[G.sel], c = CARDS[id];
   if (!placement(p, c)) { hint(placementError(p, c)); sound('error'); return; }
-  if (!playRune(0, id, p)) return;
+  if (!castRune(id, p, g.slot)) return;
   G.sel = -1; markSelection(); upd();
 };
 cv.addEventListener('pointermove', e => {
@@ -580,7 +582,7 @@ $('#hand').addEventListener('pointerup', e => {
   const id = G.hand[d.slot], c = CARDS[id];
   if (overCanvas(e)) {
     const p = V.pick(e);
-    if (placement(p, c, d.slot) && playRune(0, id, p)) { G.sel = -1; markSelection(); upd(); return; }
+    if (placement(p, c, d.slot) && castRune(id, p, d.slot)) { G.sel = -1; markSelection(); upd(); return; }
     hint(placementError(p, c, d.slot) || 'Сюда нельзя'); sound('error');
   }
   G.sel = -1; markSelection();
@@ -596,6 +598,7 @@ document.addEventListener('keydown', e => {
 /* ------------------------------------------------------------------ pause and exit */
 function setPaused(on) {
   if (!G || G.done) return;
+  if (G.net) { G.net.menu(!!on); return; }
   G.paused = !!on;
   G.menu = G.paused;               // the renderer freezes visuals only behind the pause menu
   $('#pausemenu').hidden = !G.paused;
@@ -610,19 +613,22 @@ function leaveBattle() {
   if (raf) cancelAnimationFrame(raf);
   raf = 0;
   if (V.stop) V.stop();
+  const net = G && G.net;
   G = null;
   $('#game').hidden = true; $('#res').hidden = true; $('#pausemenu').hidden = true;
+  if (net && net.left) net.left();
   ui();
 }
 $('#pause').onclick = () => setPaused(true);
 $('#resume').onclick = () => setPaused(false);
 $('#quit').onclick = () => {
   const q = $('#quit');
-  if (q.dataset.confirm !== '1') { q.dataset.confirm = '1'; q.textContent = 'Точно выйти? Бой не засчитается'; return; }
+  if (q.dataset.confirm !== '1') { q.dataset.confirm = '1'; q.textContent = G && G.net ? 'Точно сдаться? Победа уйдёт сопернику' : 'Точно выйти? Бой не засчитается'; return; }
+  if (G && G.net) { G.net.forfeit(); return; }
   leaveBattle();
 };
 document.addEventListener('visibilitychange', () => {
-  if (!G) return;
+  if (!G || G.net) return;
   cancelGesture(); cancelDrag();
   G.last = performance.now(); G.acc = 0;
   if (document.hidden && !G.done && !G.paused) setPaused(true);
@@ -635,7 +641,8 @@ function loop(now) {
   const dt = Math.max(0, Math.min(.5, (now - G.last) / 1000));
   G.last = now;
   if (document.hidden) { G.acc = 0; raf = requestAnimationFrame(loop); return; }
-  if (!G.done && !G.paused) {
+  if (G.net) G.net.frame(now);
+  else if (!G.done && !G.paused) {
     G.acc += dt;
     while (G.acc + 1e-9 >= FIXED && !G.done) { step(FIXED); G.acc -= FIXED; }
     G.alpha = clamp(G.acc / FIXED, 0, 1);

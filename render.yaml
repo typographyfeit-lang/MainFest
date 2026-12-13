@@ -1,0 +1,16 @@
+# Render Blueprint: сервер режима «Играть с другом». Render → New → Blueprint → выбрать этот репозиторий.
+services:
+  - type: web
+    name: crystal-dominion-pvp
+    runtime: node
+    plan: free
+    buildCommand: echo "no dependencies to install"
+    startCommand: node pvp-server-65.js
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://typographyfeit-lang.github.io
+      - key: MAX_ROOMS
+        value: "300"
+      - key: ROOMS_PER_IP
+        value: "6"
