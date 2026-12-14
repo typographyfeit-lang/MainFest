@@ -4,23 +4,25 @@
 // Crystal Dominion 3.3 (build 61): leagues, achievements, match summary, first-battle coach, balance pass.
 // Crystal Dominion 4.0 (build 62): shard economy, daily rewards, quests, trials, mastery, store (demo mode), profile, unified battle cards.
 // Crystal Dominion 4.1 (build 63): cubes + premium shards, 10 rune levels, Path of 50 days, events, ads bridge, chest, offers, reference menu.
+// Crystal Dominion 4.5 (build 67): hero models 6.7 (heroes-67.js, *-hero-67.glb, guardian-*-67.glb, hero-atlas-67.webp),
+// compact GLB decoding (binary-models.js), LOD + translation tracks (character-models-37.js), wind-up/victory (characters.js).
 // Crystal Dominion 4.4 (build 66): realms — six distinct arenas (realms-66.js), arena picker with preview (arena-picker-66.js/css).
 // Crystal Dominion 4.3 (build 65): friend 1v1 mode (pvp-65.js, pvp-65.css). pvp-config-65.js is deliberately not cached so a new server address applies without a new build; server files are not cached.
 // Crystal Dominion 4.2 (build 64): premium UI overhaul, design system ui-64.css, SVG icon set icons-64.js, 6-tab navigation, settings screen.
-const VERSION='crystal-dominion-66b-cd44';
+const VERSION='crystal-dominion-67-cd45';
 const CORE=[
- 'arena-preview-void-66.webp',
- 'arena-card-void-66.webp',
- 'arena-preview-sky-66.webp',
- 'arena-card-sky-66.webp',
- 'arena-preview-ember-66.webp',
- 'arena-card-ember-66.webp',
- 'arena-preview-frost-66.webp',
- 'arena-card-frost-66.webp',
- 'arena-preview-forest-66.webp',
- 'arena-card-forest-66.webp',
- 'arena-preview-royal-66.webp',
- 'arena-card-royal-66.webp',
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
  'arena-picker-66.css?v=67',
  'arena-picker-66.js?v=67',
  'realms-66.js?v=66',
@@ -36,11 +38,11 @@ const CORE=[
  'guard-imperial-37.glb?v=31','archer-imperial-37.glb?v=31','colossus-imperial-37.glb?v=31','imp-imperial-37.glb?v=31',
  'mage-imperial-37.glb?v=31','hounds-imperial-37.glb?v=31','swarm-imperial-37.glb?v=31','brute-imperial-37.glb?v=31',
  'citadel-imperial-37.glb?v=31','./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','cards-v27.svg',
- 'kingdom-scene-35.js?v=35','kingdom-ui-35.js?v=39','kingdom-35.css?v=35','runes-35.webp','guardians-35.webp','guardian-titan-35.glb?v=31',
+ 'kingdom-scene-35.js?v=35','kingdom-ui-35.js?v=67','kingdom-35.css?v=35','runes-35.webp','guardians-35.webp','guardian-titan-35.glb?v=31',
  'guardian-dragon-35.glb?v=31','guardian-phoenix-35.glb?v=31','guardian-frost-35.glb?v=31','visual-34.js?v=34','arena-floor-34.webp',
  'stone-reforged-34.webp','gold-reforged-34.webp','guard-reforged-34.glb?v=31','colossus-reforged-34.glb?v=31',
  'citadel-reforged-34.glb?v=31','style.css?v=31','three.min.js?v=31','three-fallback.js?v=31','art.js?v=31','environment.js?v=44',
- 'binary-models.js?v=31','hd-models.js?v=31','towers.js?v=31','character-models-37.js?v=64','characters.js?v=58',
+ 'binary-models.js?v=67','hd-models.js?v=31','towers.js?v=31','character-models-37.js?v=67','characters.js?v=67',
  'audio-37.js?v=64','battle-safe-theme-331.mp3','battlefield-332.js?v=44','performance-332.js?v=332',
  'performance-332.css?v=332','battlefield-33.css?v=33','render3d.js?v=64','game.js?v=66','pwa.js?v=31','citadel-hd.glb?v=31',
  'guardian-hd.glb?v=31','guard-unit.glb?v=31','archer-unit.glb?v=31','colossus-unit.glb?v=31','imp-unit.glb?v=31','mage-unit.glb?v=31',
@@ -48,16 +50,20 @@ const CORE=[
  'sanctuary-forge.webp','sanctuary-hall.webp','sanctuary-profile.webp','sanctuary-guardian.webp','sanctuary-crystal.svg',
  'sanctuary-ambient.mp3','battle-sfx-33.json','battle-sfx-33.wav','battle-theme-33.mp3','battle-tension-33.mp3','battle-ambience-33.mp3',
  'cards-43.css?v=45','winter-45.js?v=46','rift-46.js?v=56','premium-50.js?v=50','sanctum-51.js?v=51','impact-52.js?v=56','arena-53.js?v=53',
- 'heroes-54.js?v=54','lumen-55.js?v=56','cards.webp?v=45','block-arena-lava-v2.glb?v=49','crystal-60.css?v=60','arena-picker-60.css?v=60',
+ 'heroes-54.js?v=67','lumen-55.js?v=56','cards.webp?v=45','block-arena-lava-v2.glb?v=49','crystal-60.css?v=60','arena-picker-60.css?v=60',
  'arena-card-royal-60.webp','arena-card-forest-60.webp','arena-card-frost-60.webp',
  'arena-card-ember-60.webp','arena-card-sky-60.webp','progress-61.css?v=61',
- 'meta-62.js?v=64','meta-ui-62.js?v=65','meta-62.css?v=64'];
+ 'meta-62.js?v=64','meta-ui-62.js?v=65','meta-62.css?v=64','heroes-67.js?v=67'];
+// Large optional media: cached best-effort after the atomic core install. A missing file never blocks an update;
+// the game falls back (hero models → previous models, arena previews → previous cards / placeholders).
+const OPTIONAL=['guard-hero-67.glb?v=31','archer-hero-67.glb?v=31','colossus-hero-67.glb?v=31','imp-hero-67.glb?v=31','mage-hero-67.glb?v=31','hounds-hero-67.glb?v=31','swarm-hero-67.glb?v=31','brute-hero-67.glb?v=31','guardian-titan-67.glb?v=31','guardian-dragon-67.glb?v=31','guardian-phoenix-67.glb?v=31','guardian-frost-67.glb?v=31','hero-atlas-67.webp?v=67','arena-preview-void-66.webp','arena-card-void-66.webp','arena-preview-sky-66.webp','arena-card-sky-66.webp','arena-preview-ember-66.webp','arena-card-ember-66.webp','arena-preview-frost-66.webp','arena-card-frost-66.webp','arena-preview-forest-66.webp','arena-card-forest-66.webp','arena-preview-royal-66.webp','arena-card-royal-66.webp'];
 const scope=self.registration.scope;
-const urls=new Set(CORE.map(path=>new URL(path,scope).href));
+const urls=new Set([...CORE,...OPTIONAL].map(path=>new URL(path,scope).href));
 // Install atomically: do not remove a usable old cache until the complete new release is available.
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(VERSION);
- try{await cache.addAll(CORE.map(path=>new Request(new URL(path,scope),{cache:'reload'})));await self.skipWaiting();}
+ try{await cache.addAll(CORE.map(path=>new Request(new URL(path,scope),{cache:'reload'})));
+  await Promise.allSettled(OPTIONAL.map(path=>cache.add(new Request(new URL(path,scope),{cache:'reload'}))));await self.skipWaiting();}
  catch(e){await caches.delete(VERSION);throw e;}
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{

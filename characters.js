@@ -18,6 +18,9 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
     const s = (SCALE[u.id] || 1) * (u.bonus ? 1.14 : 1);
     const rig = ArenaCharacterModels.instantiate(u.id, u.team, body, opts);
     body.scale.setScalar(s);
+    // 6.7 hero rigs: authored walk bob (no procedural hop), wind-up before the hit lands, victory pose.
+    const hero = !!rig.hero, strike = hero && rig.strike ? rig.strike('Attack') : null, atkLen = hero && rig.duration ? rig.duration('Attack') || .55 : .55;
+    const startAttack = start => { rig.pose('Attack', 0, 1, true, start); attack = atkLen - start; };
     let ry = u.team ? 0 : Math.PI, age = 0, lastHp = u.hp, lastAttack = u.attackSeq || 0;
     let attack = 0, hit = 0, flinch = 0, walk = 0, stride = 0, dying = false, deathAge = 0, lastX = u.x, lastZ = u.y, fvx = 0, fvz = 0;
     root.position.set(u.x, 0, u.y);
@@ -28,8 +31,8 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
     return {
       u, root, size, height, rig,
       isDying: () => dying,
-      dispose: () => rig.dispose(),
-      death() { if (dying) return; dying = true; deathAge = 0; rig.pose('Death', 0, 1, true); },
+      dispose: () => { if (hero && typeof CDHeroes67 !== 'undefined' && CDHeroes67) CDHeroes67.trailEnd(u); rig.dispose(); },
+      death() { if (dying) return; dying = true; deathAge = 0; rig.pose('Death', 0, 1, true); if (hero && typeof CDHeroes67 !== 'undefined' && CDHeroes67) CDHeroes67.trailEnd(u); },
       // Death clip, then the body sinks and shrinks into the ground.
       updateDeath(dt) {
         deathAge += dt;
@@ -56,16 +59,30 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
         // Reactions.
         if (u.hp < lastHp) { hit = .26; flinch = .18; }
         lastHp = u.hp;
-        if ((u.attackSeq || 0) !== lastAttack) attack = .55;
-        lastAttack = u.attackSeq || 0;
+        const seq = u.attackSeq || 0;
+        if (seq !== lastAttack) {
+          if (strike === null) attack = .55;
+          // keep a wind-up that is already running; otherwise start just before the strike so the blow lands now
+          else if (!(attack > 0 && atkLen - attack <= strike + .07)) startAttack(Math.max(0, strike - .05));
+        }
+        lastAttack = seq;
+        // Anticipation (local simulation only, where the attack cooldown is known): start the clip so the strike frame
+        // coincides with the moment the simulation applies the hit. PvP snapshots carry no cooldown, so no guess there.
+        const net = typeof G !== 'undefined' && G && G.net;
+        if (strike !== null && !net && attack <= 0 && u.attacking && Number.isFinite(u.cd) && u.cd > 0 && u.cd <= strike) startAttack(strike - u.cd);
         hit = Math.max(0, hit - dt); attack = Math.max(0, attack - dt); flinch = Math.max(0, flinch - dt);
         const rate = Math.max(.75, Math.min(1.7, (u.s || 38) / 38));
         // A hit only interrupts standing units; walkers flinch instead of stopping.
-        const clip = age < .36 ? 'Spawn' : attack > 0 ? 'Attack' : walk > .5 ? 'Walk' : hit > 0 ? 'Hit' : 'Idle';
+        let clip = age < .36 ? 'Spawn' : attack > 0 ? 'Attack' : walk > .5 ? 'Walk' : hit > 0 ? 'Hit' : 'Idle';
+        if (hero && typeof G !== 'undefined' && G && G.done && G.result && u.team === (G.result > 0 ? 0 : 1) && rig.has && rig.has('Victory')) clip = 'Victory';
         rig.pose(clip, dt, clip === 'Walk' ? rate : 1);
+        if (hero && rig.trail && typeof CDHeroes67 !== 'undefined' && CDHeroes67) {
+          const ct = atkLen - attack;   // attack clip time; the ribbon lives from just before the strike to the follow-through
+          CDHeroes67.trail(u, rig, u.team, clip === 'Attack' && strike !== null && ct > strike - .07 && ct < strike + .17, dt, root.parent);
+        }
         // Stride-locked bob: two small hops per walk cycle.
         stride += dt * rate * 2 * Math.PI / WALK_CYCLE;
-        const bob = walk * Math.abs(Math.sin(stride)) * .7;
+        const bob = hero ? 0 : walk * Math.abs(Math.sin(stride)) * .7;
         // Summon: drop in with a little overshoot.
         const k = Math.min(1, age / SPAWN_TIME), entering = age < SPAWN_TIME;
         const drop = entering ? (1 - k) * (1 - k) * 16 : 0;

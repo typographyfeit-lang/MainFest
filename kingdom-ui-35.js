@@ -52,7 +52,7 @@
       await ArenaCharacterModels.preload();let ok=true;if(x.skin)ok=await K.preload(x.skin);
       if(mine!==token||hall.hidden||item!==x||viewer!==v)return;
       if(x.skin&&!ok){fallback('Новый облик недоступен · портрет');return}
-      const id=x.skin?'colossus':x.id;v.rig=ArenaCharacterModels.instantiate(id,0,v.body,{shadows:false,skin:x.skin,level:x.skin?1:level(x)});
+      const id=x.skin?'colossus':x.id;v.rig=ArenaCharacterModels.instantiate(id,0,v.body,{shadows:false,skin:x.skin,level:x.skin?1:level(x),lod:0});
       // Bind-pose bounds; horizontal radius remains valid as the model rotates.
       const bounds=new T.Box3();for(const mesh of v.rig.meshes){if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();bounds.union(mesh.geometry.boundingBox)}
       const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());v.body.position.y=-bounds.min.y;v.radius=Math.max(13,Math.hypot(size.x,size.z)*.58);v.half=Math.max(17,size.y*.70,v.radius*.90);const targetY=size.y*.49;v.cam.position.set(0,targetY+12,100);v.cam.lookAt(0,targetY,0);
@@ -76,7 +76,7 @@
   $('#open-kingdom-hall').addEventListener('click',()=>openHall('guard'));$('#open-kingdom-profile').addEventListener('click',()=>openHall('guardian-'+K.selected()));$('#kingdom-hall-close').addEventListener('click',closeHall);
   sel.addEventListener('change',()=>choose(sel.value));$('#kingdom-prev').addEventListener('click',()=>choose(all[(all.indexOf(item)+all.length-1)%all.length].id));$('#kingdom-next').addEventListener('click',()=>choose(all[(all.indexOf(item)+1)%all.length].id));
   rotateBtn.addEventListener('click',()=>{rotating=!rotating;rotateBtn.setAttribute('aria-pressed',String(rotating))});
-  $('#kingdom-attack').addEventListener('click',()=>{if(viewer?.rig){viewer.rig.pose('Attack',0,1,true);attackUntil=performance.now()+550}else{stage.classList.remove('demo');void stage.offsetWidth;stage.classList.add('demo');clearTimeout(portraitTimer);portraitTimer=setTimeout(()=>stage.classList.remove('demo'),600)}playSample()});$('#kingdom-voice').addEventListener('click',playSample);
+  $('#kingdom-attack').addEventListener('click',()=>{if(viewer?.rig){viewer.rig.pose('Attack',0,1,true);attackUntil=performance.now()+(viewer.rig.duration?Math.max(.55,viewer.rig.duration('Attack'))*1000:550)}else{stage.classList.remove('demo');void stage.offsetWidth;stage.classList.add('demo');clearTimeout(portraitTimer);portraitTimer=setTimeout(()=>stage.classList.remove('demo'),600)}playSample()});$('#kingdom-voice').addEventListener('click',playSample);
   equip.addEventListener('click',()=>{if(!item.skin)return;K.equip(item.skin);syncEquipped();syncItem();statusText('Облик сохранён. Бонусный хранитель появится в новом оформлении, если модель загрузилась.');});
   let pointer=null;host.addEventListener('pointerdown',e=>{if(!viewer||stage.dataset.live!=='1')return;pointer={id:e.pointerId,x:e.clientX};rotating=false;rotateBtn.setAttribute('aria-pressed','false');try{host.setPointerCapture(e.pointerId)}catch(_){}});host.addEventListener('pointermove',e=>{if(!viewer||!pointer||pointer.id!==e.pointerId)return;viewer.yaw+=(e.clientX-pointer.x)*.018;pointer.x=e.clientX});for(const t of ['pointerup','pointercancel','lostpointercapture'])host.addEventListener(t,()=>pointer=null);
   // Detect successful forge transactions using the existing save. We do not grant any extra rewards.

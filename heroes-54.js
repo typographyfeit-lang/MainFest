@@ -100,6 +100,7 @@
   const oldLoad = ArenaBinary.load;
   ArenaBinary.load = async function (name) {
     const data = await oldLoad.call(this, name);
+    if (/Hero Workshop/.test((data.doc.asset && data.doc.asset.generator) || '')) return data;   // 6.7 heroes carry their own parts and material
     try { return augment(idOf(name), data); } catch (e) { console.warn('Heroes 5.4: model left unchanged', name, e); return data; }
   };
 
