@@ -1,27 +1,30 @@
 'use strict';
-/* Crystal Dominion 4.1 (build 63) — player economy, pure logic + config, no DOM.
+/* Crystal Dominion 4.6 (build 68) — player economy, pure logic + config, no DOM. A free game: no real-money purchases,
+   no ads, no payment services, no donations. Every currency and item comes from playing.
    Two currencies with separate jobs:
      КУБЫ (S.cubes)    — progression: earned by playing, spent on unlocking and upgrading runes in the Forge.
-     ОСКОЛКИ (S.coin)  — premium: bought for money (server-verified), free only from rare achievements, long events
-                         and a capped number of rewarded ads; spent on cosmetics, chests with published odds, offers.
+     ОСКОЛКИ (S.coin)  — appearance: earned by playing (battles, quests, player levels, the 7th login day, achievements,
+                         events, Path of 50 days); spent only on cosmetics, cosmetic sets and the cosmetic chest.
    Modules: Wallet + ledger (idempotent by ref, validated spends, both currencies), Reward Manager (matches),
-   Progression (player XP/level), Daily login, Quests + weekly Trial, Mastery, Path of 50 days, Rewarded ads bridge,
-   Events (weekend tournament, seasonal festivals), Store catalog (cosmetics, chest, offers, packs: DEMO until a server exists).
+   Progression (player XP/level), Daily login, Quests + weekly Trial, Mastery, Path of 50 days,
+   Events (weekend tournament, seasonal festivals), Treasury catalog (cosmetics, sets, chest with published odds).
    Everything lives in S (S.coin, S.cubes, S.meta) under the existing save key, so the progress code carries it too. */
 window.CDMeta = (() => {
-  const VERSION = 2;
+  const VERSION = 3;                              // 3: store without money (build 68); v2 saves load unchanged
   /* ================================================================== config (tune here) */
   const ECONOMY = {
     startCubes: 150,
     match: { win: 30, draw: 18, loss: 12 },        // cubes; a loss still pays so a bad day keeps progress
     perObelisk: 5, obeliskCap: 2, guardian: 5, firstWinOfDay: 25, levelUp: 50,
     xp: { win: 40, draw: 25, loss: 15, perObelisk: 5, guardian: 10 },
+    // 4.6: shards are earned by playing (they used to be sold). Small amounts, every battle counts.
+    shards: { win: 3, draw: 2, loss: 1, levelUp: 10, dailyQuest: 4, weeklyQuest: 15 },
     xpForLevel: lv => 80 + 40 * (lv - 1)
   };
-  // 7-day login cycle (cubes only — no premium currency for simply logging in). A missed day never resets the cycle.
+  // 7-day login cycle. A missed day never resets the cycle. The 7th day also gives shards.
   const DAILY = [
     { cubes: 20 }, { cubes: 30 }, { cubes: 40 }, { cubes: 20, cosmetic: 'av-hounds', label: 'Аватар «Гончие»' },
-    { cubes: 60 }, { cubes: 70 }, { cubes: 100, cosmetic: 'frame-dawn', label: 'Рамка «Рассвет»' }
+    { cubes: 60 }, { cubes: 70 }, { cubes: 100, shards: 15, cosmetic: 'frame-dawn', label: 'Рамка «Рассвет»' }
   ];
   const QUESTS = {
     daily: [
@@ -66,8 +69,6 @@ window.CDMeta = (() => {
     { day: 40, r: { cubes: 1000 } },
     { day: 50, r: { shards: 50, cosmetic: ['skin-guard-eternal', 'vic-crown', 'title-legend'] }, grand: true }
   ];
-  // Rewarded ads: voluntary, only after the provider confirms a completed view, daily limit + cooldown.
-  const ADS = { dailyLimit: 3, cooldownMs: 10 * 60e3, cubes: 40, shardOnView: 3, shards: 2, monthShardCap: 30 };
   // Weekend tournament (every Saturday 00:00 → Monday 00:00, local time).
   const TOURNEY = { id: 'tourney', n: 'Турнир святилища', d: 'Выходные испытания на высокой сложности. Сложность выбирается в Профиле → Настройки.',
     goals: [
@@ -123,7 +124,7 @@ window.CDMeta = (() => {
     { id: 'frame-dawn', kind: 'frame', n: 'Рассвет', price: null, d: 'Награда 7-го дня входа' },
     { id: 'frame-moons', kind: 'frame', n: 'Тридцать лун', price: null, d: 'Путь Хранителя: 30 дней' },
     { id: 'frame-winter', kind: 'frame', n: 'Зимняя звезда', price: null, d: 'Событие «Новогодний звездопад»' },
-    { id: 'frame-pioneer', kind: 'frame', n: 'Первопроходец', price: null, d: 'Стартовый набор' },
+    { id: 'frame-pioneer', kind: 'frame', n: 'Первопроходец', price: null, d: 'Награда за первую победу' },
     // profile (avatar) frames
     { id: 'pf-none', kind: 'pframe', n: 'Без рамки', price: 0, d: 'Простой портрет' },
     { id: 'pf-silver', kind: 'pframe', n: 'Серебряный венец', price: 100, rar: 'common', d: 'Рамка портрета' },
@@ -169,31 +170,12 @@ window.CDMeta = (() => {
     odds: [['common', 55], ['rare', 30], ['epic', 12], ['legend', 3]] };
   const RARITY = { common: 'Обычный', rare: 'Редкий', epic: 'Эпический', legend: 'Легендарный' };
 
-  /* ---------------- store */
+  /* ---------------- treasury: cosmetic sets for shards earned in play (no money, no time pressure) */
   const STORE = {
-    mode: 'demo',            // 'demo' | 'live'. 'live' needs apiBase and the server from SERVER-ARCHITECTURE-62.md
-    apiBase: null,
-    basePrice: null,         // price of tier 1 from the server/provider; until then the UI shows the tier multiplier
-    // Real-money shard packs. Price = tier × basePrice; the bonus is computed against the small pack.
-    packs: [
-      { id: 'pack-s', n: 'Маленький', title: 'Горсть осколков', shards: 80, tier: 1 },
-      { id: 'pack-m', n: 'Стандартный', title: 'Мешочек осколков', shards: 180, tier: 2 },
-      { id: 'pack-l', n: 'Большой', title: 'Сундук осколков', shards: 400, tier: 4, tag: 'Популярно' },
-      { id: 'pack-xl', n: 'Премиальный', title: 'Шкатулка мастера', shards: 1100, tier: 10 },
-      { id: 'pack-max', n: 'Максимальный', title: 'Королевская казна', shards: 2400, tier: 20, tag: 'Максимальная выгода' }
-    ],
-    // Real-money offers (DEMO until the server). No fake countdowns: a timer exists only where the offer really ends.
-    moneyOffers: [
-      { id: 'offer-starter', n: 'Стартовый набор', d: 'Один раз на аккаунт', tier: 3, shards: 250, cubes: 1500, cosmetic: ['frame-pioneer'], once: true },
-      { id: 'offer-return', n: 'Набор возвращения', d: 'Для тех, кто вернулся после перерыва от 14 дней', tier: 2, shards: 150, cubes: 1000, returning: true }
-    ],
-    // Shard offers (work now): bundles, seasonal bundle, cube packs with a weekly limit (shards never replace playing).
     shardOffers: [
       { id: 'bundle-ember', n: 'Набор «Пламя кузни»', d: 'Облик «Пламенный колосс» и рамка «Пламя кузни»', price: 450, items: ['skin-colossus-ember', 'frame-ember'] },
       { id: 'bundle-frost', n: 'Набор «Ледяной дозор»', d: 'Облик «Ледяной страж» и рамка «Хрусталь святилища»', price: 480, items: ['skin-guard-frost', 'frame-crystal'] },
-      { id: 'bundle-season', n: 'Праздничный набор', d: 'Эффект «Аметистовый вихрь» и рамка портрета «Королевский венец»', price: 300, items: ['sum-violet', 'pf-royal'], seasonal: true },
-      { id: 'cubes-s', n: 'Ящик кубов', d: '300 кубов для Кузницы', price: 40, cubes: 300, weekly: 2 },
-      { id: 'cubes-l', n: 'Большой ящик кубов', d: '1 300 кубов для Кузницы', price: 150, cubes: 1300, weekly: 1 }
+      { id: 'bundle-season', n: 'Праздничный набор', d: 'Эффект «Аметистовый вихрь» и рамка портрета «Королевский венец»', price: 300, items: ['sum-violet', 'pf-royal'] }
     ]
   };
 
@@ -224,8 +206,9 @@ window.CDMeta = (() => {
     raw = raw && typeof raw === 'object' ? raw : {};
     const arr = (v, max, ok) => Array.isArray(v) ? v.filter(ok).slice(-max) : [];
     const str = (v, n = 60) => String(v == null ? '' : v).slice(0, n);
-    const ledger = arr(raw.ledger, LEDGER_MAX, e => e && Number.isFinite(e.amt) && typeof e.src === 'string')
-      .map(e => ({ ts: int(e.ts), cur: e.cur === 'shard' && fromV >= 2 ? 'shard' : 'cube', amt: Math.trunc(e.amt), src: str(e.src, 40), ref: str(e.ref), bal: int(e.bal), note: str(e.note), demo: !!e.demo, free: !!e.free }));
+    // 4.6: test transactions of the removed demo store are dropped (they never moved any currency).
+    const ledger = arr(raw.ledger, LEDGER_MAX, e => e && Number.isFinite(e.amt) && typeof e.src === 'string' && !e.demo && e.src !== 'store-demo')
+      .map(e => ({ ts: int(e.ts), cur: e.cur === 'shard' && fromV >= 2 ? 'shard' : 'cube', amt: Math.trunc(e.amt), src: str(e.src, 40), ref: str(e.ref), bal: int(e.bal), note: str(e.note) }));
     const granted = arr(raw.granted, GRANTED_MAX, r => typeof r === 'string').map(r => r.slice(0, 70));
     const mastery = {};
     for (const u of UNIT_IDS) { const m = raw.mastery && raw.mastery[u] || {}; mastery[u] = { summons: int(m.summons), wins: int(m.wins), battles: int(m.battles), lvl: Math.min(MASTERY.steps.length, int(m.lvl)) }; }
@@ -237,7 +220,7 @@ window.CDMeta = (() => {
     const qlist = l => arr(l, 6, q => q && typeof q.id === 'string').map(q => ({ id: q.id, n: str(q.n), goal: Math.max(1, int(q.goal)), r: int(q.r), key: str(q.key, 20), unit: q.unit && RUNE_NAMES[q.unit] ? q.unit : undefined, p: int(q.p), claimed: !!q.claimed }));
     const st = raw.stats || {};
     const ev = {}; if (raw.events && typeof raw.events === 'object') for (const k of Object.keys(raw.events).slice(-24)) { const e = raw.events[k]; if (!e || typeof e !== 'object') continue; const p = {}; for (const g of Object.keys(e.p || {})) p[str(g, 12)] = int(e.p[g]); ev[str(k, 40)] = { p, claimed: arr(e.claimed, 12, x => typeof x === 'string') }; }
-    const pa = raw.path || {}, ad = raw.ads || {}, of = raw.offers || {}, ch = raw.chest || {}, ck = raw.clock || {}, fr = raw.free || {};
+    const pa = raw.path || {}, of = raw.offers || {}, ch = raw.chest || {}, ck = raw.clock || {};
     const meta = {
       v: VERSION, xp: int(raw.xp), lvl: Math.max(1, int(raw.lvl) || 1),
       name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 18) : 'Хранитель',
@@ -247,13 +230,10 @@ window.CDMeta = (() => {
       stats: { losses: int(st.losses), draws: int(st.draws), coreKills: int(st.coreKills), obelisks: int(st.obelisks), spells: int(st.spells), summons: int(st.summons), bestTr: int(st.bestTr), lastWinDay: str(st.lastWinDay, 10), squads: arr(st.squads, 30, s => typeof s === 'string'), fastestWin: int(st.fastestWin) },
       cosm: { owned: [...owned], frame: sel(raw.cosm && raw.cosm.frame, 'frame', 'frame-classic'), pframe: sel(raw.cosm && raw.cosm.pframe, 'pframe', 'pf-none'), title: sel(raw.cosm && raw.cosm.title, 'title', 'title-keeper'),
         avatar: sel(raw.cosm && raw.cosm.avatar, 'avatar', 'av-guard'), skins, summon: sel(raw.cosm && raw.cosm.summon, 'summon', ''), victory: sel(raw.cosm && raw.cosm.victory, 'victory', '') },
-      demoTx: arr(raw.demoTx, 20, t => t && typeof t.id === 'string'),
       path: { days: Math.min(9999, int(pa.days)), last: str(pa.last, 10), claimed: arr(pa.claimed, 20, d => Number.isFinite(d)).map(int), seen: arr(pa.seen, 20, d => Number.isFinite(d)).map(int) },
-      ads: { day: str(ad.day, 10), count: int(ad.count), last: int(ad.last), month: str(ad.month, 7), monthShards: int(ad.monthShards) },
       events: ev,
-      offers: { starter: !!of.starter, returnUntil: int(of.returnUntil), week: str(of.week, 10), bought: Object.fromEntries(Object.entries(of.bought || {}).filter(([k, v]) => typeof k === 'string' && Number.isFinite(v)).slice(0, 10).map(([k, v]) => [k.slice(0, 20), int(v)])) },
+      offers: { week: str(of.week, 10), bought: Object.fromEntries(Object.entries(of.bought || {}).filter(([k, v]) => typeof k === 'string' && Number.isFinite(v)).slice(0, 10).map(([k, v]) => [k.slice(0, 20), int(v)])) },
       chest: { opened: int(ch.opened), pity: int(ch.pity) },
-      free: { month: str(fr.month, 7), n: int(fr.n), total: int(fr.total) },
       clock: { maxTs: int(ck.maxTs) },
       lastSeen: int(raw.lastSeen), firstSeen: int(raw.firstSeen) || now(),
       mode: ''
@@ -276,7 +256,6 @@ window.CDMeta = (() => {
       amt = int(amt); if (!amt || !src || (cur !== 'cube' && cur !== 'shard')) return 0;
       if (ref && !wallet.mark(S, ref)) return 0;
       const f = field(cur); S[f] = Math.min(cur === 'shard' ? 999999 : 9999999, int(S[f]) + amt);
-      if (cur === 'shard' && opt.free) { const m = monthKey(new Date(now())); if (S.meta.free.month !== m) { S.meta.free.month = m; S.meta.free.n = 0; } S.meta.free.n += amt; S.meta.free.total += amt; }
       log(S, cur, amt, src, ref, note, opt);
       return amt;
     },
@@ -292,15 +271,15 @@ window.CDMeta = (() => {
     }
   };
   function log(S, cur, amt, src, ref, note, opt = {}) {
-    S.meta.ledger.push({ ts: now(), cur, amt, src, ref: ref || '', bal: int(S[field(cur)]), note: note || '', demo: !!opt.demo, free: !!opt.free });
+    S.meta.ledger.push({ ts: now(), cur, amt, src, ref: ref || '', bal: int(S[field(cur)]), note: note || '' });
     if (S.meta.ledger.length > LEDGER_MAX) S.meta.ledger.splice(0, S.meta.ledger.length - LEDGER_MAX);
   }
-  // Grants a reward object { cubes, shards, cosmetic } once per ref. Free shards are marked for the monthly report.
+  // Grants a reward object { cubes, shards, cosmetic } once per ref.
   function grant(S, r, src, ref, note) {
     const out = { cubes: 0, shards: 0, cosmetics: [] };
     if (!r || wallet.has(S, ref)) return out;
     if (r.cubes) out.cubes = wallet.credit(S, 'cube', r.cubes, src, ref + ':c', note);
-    if (r.shards) out.shards = wallet.credit(S, 'shard', r.shards, src, ref + ':s', note, { free: true });
+    if (r.shards) out.shards = wallet.credit(S, 'shard', r.shards, src, ref + ':s', note);
     for (const id of [].concat(r.cosmetic || [])) if (grantCosmetic(S, id)) out.cosmetics.push(id);
     wallet.mark(S, ref);
     return out;
@@ -318,7 +297,8 @@ window.CDMeta = (() => {
   function addXp(S, amt) {
     const m = S.meta, ups = [];
     m.xp += int(amt);
-    while (m.xp >= ECONOMY.xpForLevel(m.lvl)) { m.xp -= ECONOMY.xpForLevel(m.lvl); m.lvl++; ups.push(m.lvl); wallet.credit(S, 'cube', ECONOMY.levelUp, 'level', 'level:' + m.lvl, `Уровень игрока ${m.lvl}`); }
+    while (m.xp >= ECONOMY.xpForLevel(m.lvl)) { m.xp -= ECONOMY.xpForLevel(m.lvl); m.lvl++; ups.push(m.lvl); wallet.credit(S, 'cube', ECONOMY.levelUp, 'level', 'level:' + m.lvl, `Уровень игрока ${m.lvl}`);
+      wallet.credit(S, 'shard', ECONOMY.shards.levelUp, 'level', 'level-s:' + m.lvl, `Уровень игрока ${m.lvl}`); }
     return ups;
   }
   const xpInfo = S => ({ lvl: S.meta.lvl, xp: S.meta.xp, need: ECONOMY.xpForLevel(S.meta.lvl) });
@@ -335,8 +315,8 @@ window.CDMeta = (() => {
     if (d.last && dayNum(today) < dayNum(d.last)) return null;
     const idx = d.claims % DAILY.length, rw = DAILY[idx], gap = d.last ? dayNum(today) - dayNum(d.last) : 1;
     d.streak = gap === 1 ? d.streak + 1 : 1; d.best = Math.max(d.best, d.streak); d.last = today; d.claims++;
-    const g = grant(S, { cubes: rw.cubes, cosmetic: rw.cosmetic }, 'daily', 'daily:' + today, `Награда за вход, день ${idx + 1}`);
-    return { day: idx + 1, cubes: g.cubes, cosmetic: g.cosmetics[0] || null };
+    const g = grant(S, { cubes: rw.cubes, shards: rw.shards, cosmetic: rw.cosmetic }, 'daily', 'daily:' + today, `Награда за вход, день ${idx + 1}`);
+    return { day: idx + 1, cubes: g.cubes, shards: g.shards, cosmetic: g.cosmetics[0] || null };
   }
 
   /* ================================================================== Path of 50 days */
@@ -391,6 +371,7 @@ window.CDMeta = (() => {
     const hit = all.find(([x]) => x.id === id); if (!hit) return 0;
     const [x, ref] = hit; if (x.claimed || x.p < x.goal) return 0;
     x.claimed = true;
+    wallet.credit(S, 'shard', ref.startsWith('wquest:') ? ECONOMY.shards.weeklyQuest : ECONOMY.shards.dailyQuest, 'quest', ref + ':s', x.n);
     return wallet.credit(S, 'cube', x.r, 'quest', ref, x.n);
   }
   const claimable = S => { const q = ensureQuests(S); return [...q.list, ...q.wlist].filter(x => !x.claimed && x.p >= x.goal).length; };
@@ -461,41 +442,6 @@ window.CDMeta = (() => {
     return grant(S, g.r, 'event', 'event:' + key + ':' + goalId, `${e.def.n}: ${g.n}`);
   }
 
-  /* ================================================================== Rewarded ads bridge */
-  // No ad network is bundled. An SDK adapter registers itself: CDMeta.ads.register({ name, isReady(), show(placement) })
-  // where show() resolves to { completed: true, token: '<unique id from the network or the server-side verification>' }.
-  // Rewards are granted only for a completed view with a token never seen before.
-  const ads = {
-    provider: null,
-    register(p) { if (p && typeof p.show === 'function' && typeof p.isReady === 'function') ads.provider = p; return !!ads.provider; },
-    ready() { try { return !!(ads.provider && ads.provider.isReady()); } catch (_) { return false; } }
-  };
-  function adStatus(S, t = now()) {
-    const a = S.meta.ads, today = dayKey(new Date(t)), count = a.day === today ? a.count : 0;
-    const left = Math.max(0, ADS.dailyLimit - count), nextAt = a.last ? a.last + ADS.cooldownMs : 0;
-    const reason = !ads.provider ? 'nosdk' : !ads.ready() ? 'loading' : left <= 0 ? 'limit' : t < nextAt ? 'cooldown' : '';
-    return { left, count, limit: ADS.dailyLimit, nextAt: t < nextAt ? nextAt : 0, can: !reason, reason, provider: ads.provider ? ads.provider.name || 'SDK' : '' };
-  }
-  async function watchAd(S, placement = 'menu', ctx = {}) {
-    const s = adStatus(S); if (!s.can || !clockOk(S)) return { ok: false, reason: s.reason || 'clock' };
-    if (placement === 'match' && (!ctx.matchId || wallet.has(S, 'admatch:' + ctx.matchId))) return { ok: false, reason: 'used' };
-    let r; try { r = await ads.provider.show(placement); } catch (_) { return { ok: false, reason: 'error' }; }
-    if (!r || r.completed !== true || typeof r.token !== 'string' || !/^[\w.:-]{6,120}$/.test(r.token)) return { ok: false, reason: 'notcompleted' };
-    if (wallet.has(S, 'ad:' + r.token)) return { ok: false, reason: 'duplicate' };
-    const a = S.meta.ads, t = now(), today = dayKey(new Date(t));
-    if (a.day !== today) { a.day = today; a.count = 0; }
-    a.count++; a.last = t;
-    const out = { ok: true, cubes: 0, shards: 0 };
-    const cubes = placement === 'match' && ctx.matchCubes ? Math.min(ctx.matchCubes, 80) : ADS.cubes;
-    out.cubes = wallet.credit(S, 'cube', cubes, 'ad', 'ad:' + r.token, placement === 'match' ? 'Удвоение награды за бой (реклама)' : 'Награда за просмотр рекламы');
-    if (a.count === ADS.shardOnView) {
-      const m = monthKey(new Date(t)); if (a.month !== m) { a.month = m; a.monthShards = 0; }
-      if (a.monthShards + ADS.shards <= ADS.monthShardCap) { const v = wallet.credit(S, 'shard', ADS.shards, 'ad', 'ad-shard:' + today, 'Бонус за 3-й просмотр дня', { free: true }); a.monthShards += v; out.shards = v; }
-    }
-    if (placement === 'match' && ctx.matchId) wallet.mark(S, 'admatch:' + ctx.matchId);
-    return out;
-  }
-
   /* ================================================================== Mastery + cosmetics */
   const masteryLevel = n => MASTERY.steps.filter(s => n >= s).length;
   function masteryOf(S, u) { const m = S.meta.mastery[u]; const lvl = masteryLevel(m.summons); return { ...m, lvl, next: MASTERY.steps[lvl] || null, prev: MASTERY.steps[lvl - 1] || 0 }; }
@@ -509,7 +455,7 @@ window.CDMeta = (() => {
     k[c.kind] = id; return true;
   }
   const equipped = (S, id) => { const c = COSM[id], k = S.meta.cosm; return !!c && (c.kind === 'skin' ? k.skins[c.unit] === id : k[c.kind] === id); };
-  // Shard purchase of one cosmetic item: validated spend, once per item.
+  // One cosmetic item for shards earned in play: validated spend, once per item.
   function buyCosmetic(S, id) {
     const c = COSM[id];
     if (!c || owns(S, id) || !Number.isFinite(c.price) || c.price <= 0) return false;
@@ -533,13 +479,9 @@ window.CDMeta = (() => {
     return out;
   }
   /* shard offers */
-  function offerState(S, o, t = now()) {
-    const wk = weekKey(new Date(t)), of = S.meta.offers;
-    const boughtWeek = of.week === wk ? int(of.bought[o.id]) : 0;
+  function offerState(S, o) {
     if (o.items && o.items.some(id => owns(S, id))) return { can: false, reason: 'owned' };
-    if (o.seasonal && !events(S, t).some(e => e.kind === 'festival' && e.state === 'active')) return { can: false, reason: 'season' };
-    if (o.weekly && boughtWeek >= o.weekly) return { can: false, reason: 'weekly', left: 0 };
-    return { can: true, left: o.weekly ? o.weekly - boughtWeek : null };
+    return { can: true, left: null };
   }
   function buyOffer(S, id) {
     const o = STORE.shardOffers.find(x => x.id === id); if (!o) return null;
@@ -549,16 +491,20 @@ window.CDMeta = (() => {
     if (of.week !== wk) { of.week = wk; of.bought = {}; }
     of.bought[id] = int(of.bought[id]) + 1;
     const out = { cubes: 0, items: [] };
-    if (o.cubes) out.cubes = wallet.credit(S, 'cube', o.cubes, 'offer', 'offer-cubes:' + id + ':' + wk + ':' + of.bought[id], o.n);
     for (const it of o.items || []) if (grantCosmetic(S, it)) out.items.push(it);
     return out;
   }
-  const returnOfferActive = (S, t = now()) => S.meta.offers.returnUntil > t;
-  // Called once per app start: marks a returning player (absence >= 14 days) for the return offer, updates lastSeen.
+  // Called once per app start: updates lastSeen.
   function touch(S, t = now()) {
     const m = S.meta;
-    if (m.lastSeen && t - m.lastSeen >= 14 * 864e5 && clockOk(S)) m.offers.returnUntil = t + 72 * 36e5;
     m.lastSeen = t; if (!m.firstSeen) m.firstSeen = t;
+  }
+  // 4.6 catch-up, once per save: player levels reached before shards were earnable in play pay their shards now.
+  function upgrade(S) {
+    if (wallet.has(S, 'catchup:v3')) return 0;
+    wallet.mark(S, 'catchup:v3');
+    const n = Math.max(0, int(S.meta.lvl) - 1) * ECONOMY.shards.levelUp;
+    return n ? wallet.credit(S, 'shard', n, 'level', 'catchup:v3:s', `Осколки за прошлые уровни (1–${S.meta.lvl})`) : 0;
   }
 
   /* ================================================================== Reward Manager: one finished match */
@@ -578,6 +524,8 @@ window.CDMeta = (() => {
     const obel = Math.min(E.obeliskCap, m.obelisks) * E.perObelisk, guard = m.guardians > 0 ? E.guardian : 0;
     out.cubes += wallet.credit(S, 'cube', base + obel + guard, 'match', 'match:' + m.id, m.result > 0 ? 'Победа' : m.result === 0 ? 'Ничья' : 'Участие в бою');
     out.matchCubes = base + obel + guard;
+    const SH = E.shards; out.shards += wallet.credit(S, 'shard', m.result > 0 ? SH.win : m.result === 0 ? SH.draw : SH.loss, 'match', 'match-s:' + m.id, m.result > 0 ? 'Победа' : m.result === 0 ? 'Ничья' : 'Участие в бою');
+    if (m.win && grantCosmetic(S, 'frame-pioneer')) out.pioneer = true;
     out.lines.push([m.result > 0 ? 'Победа' : m.result === 0 ? 'Ничья' : 'Участие', base]);
     if (obel) out.lines.push(['Обелиски', obel]);
     if (guard) out.lines.push(['Хранитель', guard]);
@@ -611,42 +559,7 @@ window.CDMeta = (() => {
     // XP
     const X = E.xp; out.xp = (m.result > 0 ? X.win : m.result === 0 ? X.draw : X.loss) + Math.min(2, m.obelisks) * X.perObelisk + (m.guardians > 0 ? X.guardian : 0);
     out.lvlBefore = S.meta.lvl; out.levelUps = addXp(S, out.xp);
-    if (out.levelUps.length) out.cubes += ECONOMY.levelUp * out.levelUps.length;
-    return out;
-  }
-
-  /* ================================================================== real-money store (DEMO until a server exists) */
-  const liveStore = () => STORE.mode === 'live' && !!STORE.apiBase;
-  function product(id) {
-    const p = STORE.packs.find(x => x.id === id); if (p) return { id, kind: 'pack', n: p.title, shards: p.shards, cubes: 0, tier: p.tier };
-    const o = STORE.moneyOffers.find(x => x.id === id); if (o) return { id, kind: 'offer', n: o.n, shards: o.shards, cubes: o.cubes, tier: o.tier, cosmetic: o.cosmetic };
-    return null;
-  }
-  const packBonus = p => Math.round((p.shards / (p.tier * STORE.packs[0].shards) - 1) * 1000) / 10;
-  // A demo purchase runs the whole flow and records a transaction clearly marked DEMO, but credits nothing.
-  function demoPurchase(S, id) {
-    const p = product(id); if (!p) return null;
-    const tx = { id: 'demo-' + now().toString(36) + '-' + Math.floor(rnd() * 1e6).toString(36), item: id, ts: now(), status: 'demo' };
-    S.meta.demoTx.push(tx); if (S.meta.demoTx.length > 20) S.meta.demoTx.shift();
-    log(S, 'shard', 0, 'store-demo', tx.id, `ДЕМО: ${p.n} — не начислено`, { demo: true });
-    return tx;
-  }
-  async function livePurchase(id) {
-    if (!liveStore()) throw new Error('Оплата не подключена');
-    const r = await fetch(STORE.apiBase + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: id }), credentials: 'include' });
-    if (!r.ok) throw new Error('Не удалось начать оплату'); const { checkoutUrl } = await r.json(); location.assign(checkoutUrl);
-  }
-  // Credits a server-confirmed order once by order id. The server is the source of truth for contents and status.
-  async function redeemOrder(S, orderId) {
-    if (!liveStore() || !/^[A-Za-z0-9_-]{6,64}$/.test(orderId)) return null;
-    const r = await fetch(`${STORE.apiBase}/orders/${encodeURIComponent(orderId)}`, { credentials: 'include' });
-    if (!r.ok) return null; const o = await r.json();
-    if (o.status !== 'paid' || o.id !== orderId) return null;
-    const out = { shards: 0, cubes: 0 };
-    if (Number.isFinite(o.shards)) out.shards = wallet.credit(S, 'shard', o.shards, 'purchase', 'order:' + orderId, 'Покупка: ' + String(o.title || 'осколки').slice(0, 40));
-    if (Number.isFinite(o.cubes)) out.cubes = wallet.credit(S, 'cube', o.cubes, 'purchase', 'order-c:' + orderId, 'Покупка: кубы');
-    for (const id of [].concat(o.cosmetic || [])) grantCosmetic(S, id);
-    if (o.product === 'offer-starter') S.meta.offers.starter = true;
+    if (out.levelUps.length) { out.cubes += ECONOMY.levelUp * out.levelUps.length; out.shards += ECONOMY.shards.levelUp * out.levelUps.length; }
     return out;
   }
 
@@ -657,8 +570,7 @@ window.CDMeta = (() => {
     return { name: S.meta.name, lvl: S.meta.lvl, xp: S.meta.xp, need: ECONOMY.xpForLevel(S.meta.lvl), battles, wins, losses: st.losses, draws: st.draws, rate: battles ? Math.round(wins / battles * 100) : 0,
       favorite: fav ? RUNE_NAMES[fav] : '—', favoriteId: fav, bestStreak: int(S.best), trophies: int(S.tr), bestTrophies: Math.max(st.bestTr, int(S.tr)),
       coreKills: st.coreKills, obelisks: st.obelisks, summons: st.summons, spells: st.spells, fastestWin: st.fastestWin, squads: st.squads.length, guardians: int(S.guardians),
-      title: COSM[S.meta.cosm.title].n, avatar: S.meta.cosm.avatar, pframe: S.meta.cosm.pframe, frame: S.meta.cosm.frame, loginBest: S.meta.daily.best, days: S.meta.path.days,
-      freeMonth: S.meta.free.month === monthKey(new Date(now())) ? S.meta.free.n : 0, freeTotal: S.meta.free.total };
+      title: COSM[S.meta.cosm.title].n, avatar: S.meta.cosm.avatar, pframe: S.meta.cosm.pframe, frame: S.meta.cosm.frame, loginBest: S.meta.daily.best, days: S.meta.path.days };
   }
   // Read by render3d.js / character-models (team 0 only): skin tint and summon colour. Appearance only.
   window.CDSkins = {
@@ -669,10 +581,10 @@ window.CDMeta = (() => {
   function setMode(S, id) { const a = activeMode(); S.meta.mode = a && a.id === id ? id : ''; return !!S.meta.mode; }
   function takeMode(S) { const id = S.meta.mode, a = activeMode(); S.meta.mode = ''; return a && a.id === id ? id : ''; }
 
-  return { VERSION, ECONOMY, DAILY, QUESTS, MASTERY, PATH, ADS, TOURNEY, FESTIVALS, COSMETICS, COSM, KIND_NAMES, CHEST, RARITY, STORE, RUNE_NAMES, UNIT_IDS, LEVEL_REQ,
+  return { VERSION, ECONOMY, DAILY, QUESTS, MASTERY, PATH, TOURNEY, FESTIVALS, COSMETICS, COSM, KIND_NAMES, CHEST, RARITY, STORE, RUNE_NAMES, UNIT_IDS, LEVEL_REQ,
     dayKey, weekKey, monthKey, currencies, sanitize, wallet, grant, clockOk, addXp, xpInfo, levelReq, dailyStatus, claimDaily,
     pathCheckIn, pathNext, pathClaimable, claimPath, ensureQuests, trialOf, claimQuest, claimable,
-    events, activeMode, claimEvent, ads, adStatus, watchAd, masteryOf, masteryLevel, grantCosmetic, owns, equip, equipped, buyCosmetic,
-    chestOdds, openChest, offerState, buyOffer, returnOfferActive, touch, onMatchEnd, liveStore, product, packBonus, demoPurchase, livePurchase, redeemOrder,
+    events, activeMode, claimEvent, masteryOf, masteryLevel, grantCosmetic, owns, equip, equipped, buyCosmetic,
+    chestOdds, openChest, offerState, buyOffer, touch, upgrade, onMatchEnd,
     profile, setMode, takeMode, _setClock: fn => { clockNow = typeof fn === 'function' ? fn : () => Date.now(); } };
 })();

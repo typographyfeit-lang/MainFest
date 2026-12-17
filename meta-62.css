@@ -55,9 +55,7 @@ em.ok{font-style:normal;color:#8fe39a;font-weight:800}
 #app.living-lobby>header .snd{flex:none;width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border:1.5px solid transparent;border-radius:11px;background:linear-gradient(#30264a,#1d1730) padding-box,var(--goldframe) border-box;color:#ffe0a5;font-size:17px}
 #cu.cubes,#co.shards{flex:none;display:flex;align-items:center;gap:5px;min-height:40px;padding:0 9px;border:1.5px solid transparent;border-radius:999px;background:linear-gradient(#33284d,#1d1730) padding-box,var(--goldframe) border-box;color:#fff1cf;font:800 14.5px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer}
 #cu.cubes .cube-ic,#co.shards .shard-ic{width:17px;height:17px}
-#co.shards{padding-right:4px}
-#co.shards>b{display:grid;place-items:center;width:24px;height:24px;margin-left:2px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff0b8,#e0a43c 60%,#9a6421);color:#3a250c;font:900 17px/1 system-ui,sans-serif;box-shadow:0 0 0 1px #6b4a1e,0 0 8px #ffcf6e88}
-@media (max-width:370px){#cu.cubes,#co.shards{padding:0 6px;font-size:13px;gap:3px}#co.shards>b{width:20px;height:20px;font-size:15px}.pchip .pc-txt small{display:none}#app.living-lobby>header .snd{width:36px;min-width:36px}}
+@media (max-width:370px){#cu.cubes,#co.shards{padding:0 6px;font-size:13px;gap:3px}.pchip .pc-txt small{display:none}#app.living-lobby>header .snd{width:36px;min-width:36px}}
 
 /* ================= HOME HERO (title plaque, whisper ornament) */
 #app .lobby-brand h1{background:linear-gradient(180deg,#fff6d6 8%,#f3cf7e 45%,#b98236 70%,#ffe6a6 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a3812) drop-shadow(0 6px 10px #0009)}
@@ -215,29 +213,6 @@ em.ok{font-style:normal;color:#8fe39a;font-weight:800}
 .link-card b{font:700 15px/1.2 var(--serif);color:#ffe2a6}.link-card small{grid-column:1;font-size:11.5px;color:#b9ad97}.link-card span{grid-row:1/3;grid-column:2;align-self:center;font-size:22px;color:#e9c477}
 /* store */
 .store-seg button{font-size:12px}
-.demo-tag{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:5px;background:#7fe0ff;color:#0d2733;font:800 10px/1.2 system-ui,sans-serif;letter-spacing:.06em;vertical-align:3px}
-.demo-banner{margin:2px 0 12px;padding:10px 12px;border-radius:12px;border:1px dashed #7fe0ff99;background:#7fe0ff12;font-size:12.5px;line-height:1.4;color:#d8f4ff}
-.demo-banner b{display:inline-block;margin-right:6px;padding:2px 7px;border-radius:6px;background:#7fe0ff;color:#0d2733;font-size:11px;letter-spacing:.06em}
-.packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
-@media (min-width:560px){.packs{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.pack{position:relative;display:grid;justify-items:center;gap:3px;padding:12px 8px 10px;border-radius:14px;border:1.5px solid transparent;text-align:center;
-  background:radial-gradient(ellipse at 50% 28%,#4b6fa055,transparent 70%) padding-box,var(--panelbg) padding-box,var(--goldframe) border-box;box-shadow:0 6px 14px #0008}
-.pack:last-child{grid-column:1/-1}
-.pack.hot{box-shadow:0 0 0 1px #ffd66e88,0 0 22px #ffcf6e44,0 6px 14px #0008}
-.pack .tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:3px 9px;border-radius:999px;background:linear-gradient(#ffe08a,#d69a3c);color:#3a2408;font:800 11px/1 system-ui,sans-serif;white-space:nowrap}
-.pack-k{font:800 10.5px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c9b88f}
-.pack-art{position:relative;display:block;width:84px;height:60px;margin:2px auto}
-.pack-art i{position:absolute;bottom:4px;width:22px;height:40px;background:linear-gradient(160deg,#effdff,#7fdcff 40%,#2f8fc6 75%,#1d5b8a);clip-path:polygon(50% 0,100% 30%,82% 100%,18% 100%,0 30%);filter:drop-shadow(0 0 8px #7fe0ffaa);animation:crystalBob 3s ease-in-out infinite}
-.pack-art i:nth-child(1){left:31px;height:52px;width:24px}.pack-art i:nth-child(2){left:14px;height:34px;transform:rotate(-14deg);animation-delay:-.6s}.pack-art i:nth-child(3){left:50px;height:36px;transform:rotate(12deg);animation-delay:-1.2s}
-.pack-art i:nth-child(4){left:4px;height:22px;transform:rotate(-26deg);animation-delay:-1.8s}.pack-art i:nth-child(5){left:62px;height:24px;transform:rotate(24deg);animation-delay:-2.2s}.pack-art i:nth-child(6){left:24px;height:20px;bottom:0;transform:rotate(40deg)}
-.pack-art.gold i{background:linear-gradient(160deg,#fff7dd,#ffd66e 40%,#c98a2c 80%);filter:drop-shadow(0 0 10px #ffd66eaa)}
-@keyframes crystalBob{50%{translate:0 -3px}}
-.pack-n{font:700 14px/1.2 var(--serif);color:#ffe9be}
-.pack-amt{font-size:20px}
-.pack-bonus{font:700 11px system-ui,sans-serif;color:#8fe39a}
-.pack-price{font-size:11px;color:#b9ad97}
-.pack button.buy,.offer button.buy,.big-buy{width:100%;min-height:40px;margin-top:5px;border:1px solid #7fe0ff99;border-radius:10px;background:linear-gradient(#2d6f93,#1b4664);color:#e9fbff;font:800 13.5px/1 system-ui,sans-serif;cursor:pointer}
-.offer p{margin:2px 0 6px}
 .cosm{display:grid;gap:7px;margin:0 0 6px;padding:0;list-style:none}
 .cosm li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:7px 9px;border-radius:11px;background:#00000038;border:1px solid #ffffff12}
 .cosm li.on{border-color:#ffd66e99;background:#ffd66e12}
@@ -287,7 +262,6 @@ em.ok{font-style:normal;color:#8fe39a;font-weight:800}
 .ledger li span{color:#9f947f;font-size:11px;font-variant-numeric:tabular-nums}
 .ledger li em{display:flex;align-items:center;gap:3px;font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
 .ledger li.in em{color:#8fe39a}.ledger li.out em{color:#ff9d8a}.ledger li.zero em{color:#b9ad97}
-.ledger li.demo b::before{content:'ДЕМО ';color:#7fe0ff;font-size:10px}
 .settings-h{margin:18px 14px 6px;font:700 17px var(--serif);color:#ffe2a6}
 
 /* ================= SHEETS + TOAST */
@@ -351,7 +325,7 @@ body.cd40 #kingdom-reward{display:none!important}
 .frame-ember .card.mc{background:repeating-linear-gradient(90deg,#ffffff06 0 2px,#0000 2px 9px),linear-gradient(180deg,#4a2418,#1f0f0a)!important}
 .frame-moons .card.mc{background:repeating-linear-gradient(90deg,#ffffff06 0 2px,#0000 2px 9px),linear-gradient(180deg,#2c2a5a,#14122e)!important}
 .card.mc[data-skin] .mc-art::after{content:'✦';position:absolute;right:3px;bottom:2px;z-index:2;color:#e2c8ff;font-size:11px;text-shadow:0 0 4px #b06aff}
-@media (prefers-reduced-motion:reduce){.pack-art i,.vic-fx i,.path-burst i,#app .card.mc.asc,button.claim::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.vic-fx i,.path-burst i,#app .card.mc.asc,button.claim::after{animation:none!important}}
 
 /* ================= BATTLE HAND: the same card as the «Карты» screen ================= */
 #hand{gap:5px;padding:6px 5px calc(5px + env(safe-area-inset-bottom))}
@@ -405,7 +379,7 @@ body.cd40 #kingdom-reward{display:none!important}
 #hand.boost .card.mc.bc .cooldown-track i{background:linear-gradient(90deg,#ffd36e,#fff1c4,#ffd36e);box-shadow:0 0 8px #ffcf6e}
 @media (max-height:700px){#hand .card.mc.bc .mc-art{aspect-ratio:1/.7}#hand .card.mc.bc .rune-name{margin:3px 0 2px;padding:2px}}
 @media (max-height:600px){#hand .card.mc.bc .mc-art{aspect-ratio:1/.56}#hand .card.mc.bc .bc-status{min-height:12px}#hand .card.mc.bc .ready-label{font-size:10px}}
-@media (prefers-reduced-motion:reduce){#hand .card.mc.bc,#hand .card.mc.bc::before,#hand .card.mc.bc.ready-pop,#hand .card.mc.bc.cast,button.claim::after,.pack-art i{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#hand .card.mc.bc,#hand .card.mc.bc::before,#hand .card.mc.bc.ready-pop,#hand .card.mc.bc.cast,button.claim::after{animation:none!important}}
 /* 4.1: the hand never stretches: cards cap at 96 px and centre on wide phones */
 #hand{justify-content:center}
 #hand .card.mc.bc{max-width:96px}
@@ -414,3 +388,8 @@ body.cd40 #kingdom-reward{display:none!important}
 /* reference proportions: hero ≈ 40% of the screen so squad, «В БОЙ» and the daily reward fit above the fold */
 #app .lobby-stage{height:clamp(230px,41dvh,470px);min-height:230px}
 #app .lobby-brand h1{text-shadow:none}
+
+/* 4.6 (build 68): treasury note — how shards are earned (no store of money any more) */
+.earn-note{display:flex;align-items:center;gap:10px;margin:2px 0 12px;padding:10px 12px}
+.earn-note>b{flex:none;font-size:18px}
+.earn-note p{margin:0;font-size:12.5px;line-height:1.4;color:var(--cd-text-2,#cfc3dd)}

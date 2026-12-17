@@ -4,12 +4,14 @@
 // Crystal Dominion 3.3 (build 61): leagues, achievements, match summary, first-battle coach, balance pass.
 // Crystal Dominion 4.0 (build 62): shard economy, daily rewards, quests, trials, mastery, store (demo mode), profile, unified battle cards.
 // Crystal Dominion 4.1 (build 63): cubes + premium shards, 10 rune levels, Path of 50 days, events, ads bridge, chest, offers, reference menu.
+// Crystal Dominion 4.6 (build 68): free game — real-money store, demo purchases and the rewarded-ads bridge removed;
+// shards are earned in play (meta-62.js, meta-ui-62.js, meta-62.css, ui-64.css, icons-64.js).
 // Crystal Dominion 4.5 (build 67): hero models 6.7 (heroes-67.js, *-hero-67.glb, guardian-*-67.glb, hero-atlas-67.webp),
 // compact GLB decoding (binary-models.js), LOD + translation tracks (character-models-37.js), wind-up/victory (characters.js).
 // Crystal Dominion 4.4 (build 66): realms — six distinct arenas (realms-66.js), arena picker with preview (arena-picker-66.js/css).
 // Crystal Dominion 4.3 (build 65): friend 1v1 mode (pvp-65.js, pvp-65.css). pvp-config-65.js is deliberately not cached so a new server address applies without a new build; server files are not cached.
 // Crystal Dominion 4.2 (build 64): premium UI overhaul, design system ui-64.css, SVG icon set icons-64.js, 6-tab navigation, settings screen.
-const VERSION='crystal-dominion-67-cd45';
+const VERSION='crystal-dominion-68-cd46';
 const CORE=[
  
  
@@ -28,8 +30,8 @@ const CORE=[
  'realms-66.js?v=66',
  'pvp-65.js?v=66',
  'pvp-65.css?v=65',
- 'icons-64.js?v=64',
- 'ui-64.css?v=64',
+ 'icons-64.js?v=68',
+ 'ui-64.css?v=68',
  'battle-safe-silent-61.js?v=61',
  'citadel-38.js?v=42','camera-38.js?v=39','citadel-ui-38.js?v=39','citadel-38.css?v=46','imperial-scene-37.js?v=37',
  'battle-safe-sfx-37.js?v=37','battle-sfx-37.json','battle-sfx-37.wav','battle-ambience-37.mp3','royal-scene-37.js?v=66',
@@ -53,7 +55,7 @@ const CORE=[
  'heroes-54.js?v=67','lumen-55.js?v=56','cards.webp?v=45','block-arena-lava-v2.glb?v=49','crystal-60.css?v=60','arena-picker-60.css?v=60',
  'arena-card-royal-60.webp','arena-card-forest-60.webp','arena-card-frost-60.webp',
  'arena-card-ember-60.webp','arena-card-sky-60.webp','progress-61.css?v=61',
- 'meta-62.js?v=64','meta-ui-62.js?v=65','meta-62.css?v=64','heroes-67.js?v=67'];
+ 'meta-62.js?v=68','meta-ui-62.js?v=68','meta-62.css?v=68','heroes-67.js?v=67'];
 // Large optional media: cached best-effort after the atomic core install. A missing file never blocks an update;
 // the game falls back (hero models → previous models, arena previews → previous cards / placeholders).
 const OPTIONAL=['guard-hero-67.glb?v=31','archer-hero-67.glb?v=31','colossus-hero-67.glb?v=31','imp-hero-67.glb?v=31','mage-hero-67.glb?v=31','hounds-hero-67.glb?v=31','swarm-hero-67.glb?v=31','brute-hero-67.glb?v=31','guardian-titan-67.glb?v=31','guardian-dragon-67.glb?v=31','guardian-phoenix-67.glb?v=31','guardian-frost-67.glb?v=31','hero-atlas-67.webp?v=67','arena-preview-void-66.webp','arena-card-void-66.webp','arena-preview-sky-66.webp','arena-card-sky-66.webp','arena-preview-ember-66.webp','arena-card-ember-66.webp','arena-preview-frost-66.webp','arena-card-frost-66.webp','arena-preview-forest-66.webp','arena-card-forest-66.webp','arena-preview-royal-66.webp','arena-card-royal-66.webp'];

@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Crystal Dominion 4.5</title>
+<title>Crystal Dominion 4.6</title>
 <!-- Ultimate Vision 3.9: locked battle camera and separate paused inspection; simulation unchanged. -->
 <link rel="stylesheet" href="style.css?v=31">
 <link rel="stylesheet" href="lobby-32.css?v=32">
@@ -26,14 +26,14 @@
 <link rel="stylesheet" href="arena-picker-60.css?v=60">
 <link rel="stylesheet" href="arena-picker-66.css?v=67">
 <link rel="stylesheet" href="progress-61.css?v=61">
-<link rel="stylesheet" href="meta-62.css?v=64">
-<link rel="stylesheet" href="ui-64.css?v=64">
+<link rel="stylesheet" href="meta-62.css?v=68">
+<link rel="stylesheet" href="ui-64.css?v=68">
 <link rel="stylesheet" href="pvp-65.css?v=65">
-<script src="icons-64.js?v=64"></script>
+<script src="icons-64.js?v=68"></script>
 </head>
 <body>
 <div id="app" class="living-lobby kingdom-35 royal-36" data-lobby-mode="static">
-  <header><button type="button" id="pchip" class="pchip" data-t="profile" aria-label="Профиль игрока"></button><b id="tr"></b><button type="button" id="cu" class="cubes" data-t="shop" aria-label="Кубы: открыть Кузницу"></button><button type="button" id="co" class="shards" data-t="store" aria-label="Осколки: открыть магазин"></button><button type="button" id="gear" class="hbtn" data-t="settings" aria-label="Настройки"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></button></header>
+  <header><button type="button" id="pchip" class="pchip" data-t="profile" aria-label="Профиль игрока"></button><b id="tr"></b><button type="button" id="cu" class="cubes" data-t="shop" aria-label="Кубы: открыть Кузницу"></button><button type="button" id="co" class="shards" data-t="store" aria-label="Осколки: открыть облики"></button><button type="button" id="gear" class="hbtn" data-t="settings" aria-label="Настройки"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg></button></header>
   <div id="meta-toast" role="status" aria-live="polite"></div>
   <main>
     <section id="battle" class="tab on">
@@ -49,7 +49,7 @@
           <div id="lobby-live3d" class="lobby-live3d"></div>
           <div class="lobby-motes" id="lobby-motes"></div><div class="lobby-vignette"></div>
         </div>
-        <div class="lobby-brand"><div class="lobby-eyebrow"><i></i>SANCTUARY DUEL<i></i></div><h1>CRYSTAL<br>DOMINION</h1><div class="lobby-edition">КОРОЛЕВСТВО ОСКОЛКОВ · 4.5</div></div>
+        <div class="lobby-brand"><div class="lobby-eyebrow"><i></i>SANCTUARY DUEL<i></i></div><h1>CRYSTAL<br>DOMINION</h1><div class="lobby-edition">КОРОЛЕВСТВО ОСКОЛКОВ · 4.6</div></div>
         <button type="button" id="lobby-bless" class="lobby-bless" aria-label="Поприветствовать хранителя" title="Поприветствовать хранителя"></button>
         <p class="lobby-whisper" id="lobby-whisper" aria-live="polite">Святилище ждёт тебя</p>
       </div>
@@ -93,7 +93,7 @@
       <p class="hint">Прогресс сохраняется на этом устройстве. Код прогресса — запасная копия, если сменишь телефон или браузер.</p></div>
     </section>
     <section id="store" class="tab">
-      <div class="lobby-chapter chapter-store"><div class="chapter-emblem"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-store"/></svg></div><small>СОКРОВИЩНИЦА</small><h2>Магазин</h2></div>
+      <div class="lobby-chapter chapter-store"><div class="chapter-emblem"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-store"/></svg></div><small>СОКРОВИЩНИЦА</small><h2>Облики</h2></div>
       <div id="store-body" class="store-body"></div>
     </section>
     <section id="quests" class="tab">
@@ -111,7 +111,7 @@
     <button type="button" data-t="cards"><span class="nv-ic"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-squad"/></svg></span><small>Отряд</small></button>
     <button type="button" data-t="shop"><span class="nv-ic"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-forge"/></svg></span><small>Кузница</small></button>
     <button type="button" data-t="quests"><span class="nv-ic"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-quests"/></svg></span><small>Задания</small></button>
-    <button type="button" data-t="store"><span class="nv-ic"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-store"/></svg></span><small>Магазин</small></button>
+    <button type="button" data-t="store"><span class="nv-ic"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-store"/></svg></span><small>Облики</small></button>
     <button type="button" data-t="profile"><span class="nv-ic"><svg class="cdi" aria-hidden="true" focusable="false"><use href="#i-profile"/></svg></span><small>Профиль</small></button>
   </nav>
   <div id="game" hidden>
@@ -176,9 +176,9 @@
 <script src="camera-38.js?v=39"></script>
 <script src="render3d.js?v=64"></script>
 <script src="performance-332.js?v=332"></script>
-<script src="meta-62.js?v=64"></script>
+<script src="meta-62.js?v=68"></script>
 <script src="game.js?v=66"></script>
-<script src="meta-ui-62.js?v=65"></script>
+<script src="meta-ui-62.js?v=68"></script>
 <script src="pvp-config-65.js?v=65"></script>
 <script src="pvp-65.js?v=66"></script>
 <script src="pwa.js?v=31"></script>
