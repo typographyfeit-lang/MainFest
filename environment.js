@@ -2,7 +2,7 @@
 const ArenaEnvironment3D = ArenaArt3D ? (()=>{
   const A=ArenaArt3D,{T,G,C,TAU}=A;
   function build(scene){
-    const tier=new URLSearchParams(location.search).get('quality');const low=tier==='low';const env=new T.Group();scene.add(env);const b=A.batch(env),r=A.rng(714),stone=A.stone;
+    const tier=new URLSearchParams(location.search).get('quality')||(window.CDQuality?CDQuality.buildProfile().id:'');const low=tier==='low';const env=new T.Group();scene.add(env);const decor=new T.Group();const b=A.batch(env),r=A.rng(714),stone=A.stone;
     const choose=a=>a[Math.floor(r()*a.length)];
     const tiles=['#907287','#806780','#8d7687','#78677e','#9a8291','#6f5b75','#826d83','#795f79','#8e7485','#837086'];
     const wall=['#8c7489','#a38b91','#76637b','#b09a9b','#8d7587','#6a586f'];
@@ -61,8 +61,8 @@ const ArenaEnvironment3D = ArenaArt3D ? (()=>{
     for(const z of [-9,569])for(let x=-2;x<=364;x+=17){const front=z>0;for(let j=0;j<(front?2:3);j++)add(G.bevel,stone,x,4+j*8,z,16.6,7.6,13,0,0,0,choose(wall));add(G.bevel,stone,x,front?17:25,z,17,5,16,0,0,0,choose(wall))}
     const runeTex=A.texture(128,128,(g)=>{g.scale(2,2);g.shadowColor='#f4973299';g.shadowBlur=4;g.strokeStyle='#ffb94e';g.lineWidth=4;g.strokeRect(12,12,40,40);g.strokeRect(23,23,18,18)});
     const runeMat=new T.MeshBasicMaterial({map:runeTex,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide});
-    for(const z of [-11,571])for(const x of [45,315]){const h=z>0?31:42;for(let y=4;y<h;y+=9)add(G.bevel,stone,x,y,z,21,8.5,20,0,0,0,choose(wall));add(G.bevel,stone,x,h+1,z,24,5,23,0,0,0,'#a3909a');A.mesh(env,G.plane,runeMat,x,h*.63,z+10.3,18,18,1,0,0,0,false);A.glow(env,'#ffb74b',x,h*.63,z+11,24,.18)}
-    const cornerCrystals=[];for(const z of [-8,568])for(const x of [-4,364]){const team=z>280?0:1;add(G.bevel,stone,x,17,z,26,6,26,0,0,0,'#a28b9a');cornerCrystals.push(A.crystal(env,team,x,32,z,10,22,true));for(const dx of [-8,8])A.crystal(env,team,x+dx,24,z+2,6,11,false)}
+    for(const z of [-11,571])for(const x of [45,315]){const h=z>0?31:42;for(let y=4;y<h;y+=9)add(G.bevel,stone,x,y,z,21,8.5,20,0,0,0,choose(wall));add(G.bevel,stone,x,h+1,z,24,5,23,0,0,0,'#a3909a');A.mesh(decor,G.plane,runeMat,x,h*.63,z+10.3,18,18,1,0,0,0,false);A.glow(env,'#ffb74b',x,h*.63,z+11,24,.18)}
+    const cornerCrystals=[];for(const z of [-8,568])for(const x of [-4,364]){const team=z>280?0:1;add(G.bevel,stone,x,17,z,26,6,26,0,0,0,'#a28b9a');cornerCrystals.push(A.crystal(env,team,x,32,z,10,22,true));for(const dx of [-8,8])A.crystal(decor,team,x+dx,24,z+2,6,11,false)}
     // Flowers and creeping leaves at the edges, never on the main combat paths.
     for(let i=0;i<145;i++){const side=i%2?1:-1,x=side<0?4+r()*9:356-r()*9,z=9+r()*542;if(Math.abs(z-280)<32)continue;const y=.35;add(G.leaf,moss,x,y,z,2+r()*3,.25,2+r()*4,0,r()*TAU,0,null,false);if(i%4===0){for(let j=0;j<3;j++)add(G.leaf,leaf,x+(j-1)*1.4,1.6,z+(j%2)*1.3,1,2.1,.6,0,r()*TAU,(j-1)*.5,null,false)}if(i%6===0){for(let j=0;j<5;j++){const a=j*TAU/5;add(G.leaf,pink,x+Math.cos(a)*1.1,1.4,z+Math.sin(a)*1.1,1.1,.45,.9,0,a,0,null,false)}add(G.leaf,A.goldLight,x,1.65,z,.65,.45,.65,0,0,0,null,false)}}
     for(const x of [25,63,298,342])for(const z of [-4,562])for(let j=0;j<10;j++){const y=25-j*2.2,dx=Math.sin(j*1.4)*2;add(G.leaf,j%2?leaf:darkLeaf,x+dx,y,z+3,2.7,.7,1.7,0,0,j%2?.5:-.5,null,false);if(j%2===0)add(G.leaf,leaf,x+dx+2.7,y-.8,z+3.3,1.9,.55,1.25,0,0,-.6,null,false)}
@@ -73,17 +73,17 @@ const ArenaEnvironment3D = ArenaArt3D ? (()=>{
     // and mossy stone steps make the perimeter read as a sanctuary rather than an isolated board.
     const dusk=A.rng(2818);
     for(const x of [-27,387])for(const z of [55,175,385,505]){const h=18+dusk()*12;add(G.bevel,stone,x,-1,z,17,7,20,0,0,0,'#625269',false);add(G.bevel,stone,x,h/2,z,12,h,13,0,0,0,'#776274',false);add(G.bevel,stone,x,h+2,z,18,5,18,0,0,0,'#a18791',false);for(let i=0;i<3;i++)add(G.leaf,darkLeaf,x+(dusk()-.5)*12,h+5,z+(dusk()-.5)*12,3.3,1.6,1,0,dusk()*TAU,.4,null,false);}
-    for(const x of [45,315])for(const z of [9,551])A.lightPool(env,'#ffad55',x,z,43,33,.12,.17);
-    if(!low)for(const x of [-11,371])for(const z of [75,210,350,485])A.lightPool(env,'#8160af',x,z,45,85,.08,.19);
+    for(const x of [45,315])for(const z of [9,551])A.lightPool(decor,'#ffad55',x,z,43,33,.12,.17);
+    if(!low)for(const x of [-11,371])for(const z of [75,210,350,485])A.lightPool(decor,'#8160af',x,z,45,85,.08,.19);
     // 3.1: outer sanctuary. On tall phones the camera sees past the north wall, so a terrace with
     // columns and enemy-coloured crystals fills that band; the south side stays low to keep the player's core clear.
     const far=A.rng(3307),slab=['#4b3a52','#584561','#433549','#5f4a62'];
     for(let i=0;i<24;i++){const x=-36+i*18.4;add(G.bevel,stone,x,-4+far()*2,-44-far()*8,18.2,9+far()*4,26,0,far()*.12,0,slab[i%4],false);add(G.bevel,stone,x,-6,-76-far()*6,18.2,8,26,0,0,0,slab[(i+1)%4],false)}
     for(const [x,h] of [[22,44],[112,30],[248,36],[338,48]]){add(G.bevel,stone,x,h/2-1,-52,12,h,12,0,0,0,'#7a6578',false);add(G.bevel,stone,x,h+1.5,-52,17,4,17,0,0,0,'#a48a94',false);if(h>40)add(G.leaf,darkLeaf,x+4,h-6,-46,4,2,1.4,0,0,.5,null,false)}
-    for(const [x,s] of [[66,1],[180,1.45],[294,1]]){A.crystal(env,1,x,16*s,-66,15*s,32*s,false);A.crystal(env,1,x-13*s,8*s,-58,8*s,16*s,false);A.lightPool(env,C.team[1],x,-60,64*s,44*s,.16,.6)}
+    for(const [x,s] of [[66,1],[180,1.45],[294,1]]){A.crystal(decor,1,x,16*s,-66,15*s,32*s,false);A.crystal(decor,1,x-13*s,8*s,-58,8*s,16*s,false);A.lightPool(decor,C.team[1],x,-60,64*s,44*s,.16,.6)}
     for(const x of [96,264]){add(G.bevel,stone,x,3,-40,8,6,8,0,.4,0,'#6f5b75',false);A.glow(env,'#ffb35a',x,9,-40,16,.3)}
-    for(const [x,s] of [[40,1],[150,.8],[210,.8],[320,1]]){A.crystal(env,0,x,4*s,612,9*s,10*s,false);A.lightPool(env,C.team[0],x,612,40*s,26*s,.12,.4)}
-    b.flush();
+    for(const [x,s] of [[40,1],[150,.8],[210,.8],[320,1]]){A.crystal(decor,0,x,4*s,612,9*s,10*s,false);A.lightPool(decor,C.team[0],x,612,40*s,26*s,.12,.4)}
+    b.flush();mergeStatic(decor,env);
     return {root:env,update(t,state){const sh=state&&state.shrine,owner=sh?sh.owner:-1;
       if(lastOwner!==owner){lastOwner=owner;const c=owner<0?'#ffce75':C.team[owner];circleMat.color.copy(A.lin(c));coreMat.color.copy(A.lin(c));coreMat.emissive.copy(A.lin(c));halo.material.color.copy(A.lin(c));pool.material.color.copy(A.lin(c));markBase.copy(A.lin(c));lastLit=-1}
       const pulse=sh?sh.pulse:0;shrineCrystal.position.y=27+Math.sin(t*2)*2.3;shrineCrystal.rotation.y=t*.4;const flash=Math.min(1,pulse);/* 4.4: quiet while held, bright only on capture/award */circleMat.opacity=sh&&sh.contested?.44+.25*Math.sin(t*9):Math.min(.9,(owner<0?.55:.34)+.55*flash);halo.material.opacity=.13+.25*flash;pool.material.opacity=.07+.14*flash;const progress=sh?1-sh.next/30:0,lit=Math.floor(progress*12);if(lit!==lastLit){lastLit=lit;for(let i=0;i<12;i++){const k=i<lit?.95:.2;markColor.copy(markBase);markColor.r*=k;markColor.g*=k;markColor.b*=k;marks.setColorAt(i,markColor)}if(marks.instanceColor)marks.instanceColor.needsUpdate=true}
@@ -91,6 +91,30 @@ const ArenaEnvironment3D = ArenaArt3D ? (()=>{
       const want=cand<0?0:owner>=0?.12+.04*Math.sin(t*5)+.4*Math.min(1,pulse):.12+.5*Math.min(1,sh.charge/1.5);chargeLevel+=(want-chargeLevel)*Math.min(1,dt*9);chargeMat.opacity=chargeLevel;chargeDisc.visible=chargeLevel>.01;const cs=cand<0?96:44+52*Math.min(1,sh.charge/1.5);chargeDisc.scale.set(cs,cs,1);
       for(const c of cornerCrystals)c.root.position.y=c.baseY+Math.sin(t*1.4+c.root.position.x)*.7;
     }};
+  }
+  // 4.7: static decor (crystals without halo and their edge lines, light pools, wall runes) is merged into one
+  // draw call per identical material: same geometry, same materials, same look, ~50 fewer draw calls per frame.
+  // Only objects that never move and are never recoloured later are routed here (animated crystals stay separate).
+  function mergeStatic(src,dst){
+    src.updateMatrixWorld(true);const groups=new Map();let n=0;
+    src.traverse(o=>{
+      if(!(o.isMesh||o.isLineSegments)||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry)return;const m=o.material;if(!m||Array.isArray(m))return;
+      const key=[o.type,o.renderOrder,o.castShadow,o.receiveShadow,m.type,m.color&&m.color.getHexString(),m.emissive&&m.emissive.getHexString(),m.emissiveIntensity,m.opacity,m.transparent,m.blending,m.map&&m.map.uuid,m.side,m.vertexColors,m.flatShading,m.roughness,m.metalness,m.depthWrite,m.toneMapped,m.polygonOffset,m.polygonOffsetFactor,m.alphaTest].join('|');
+      let g=groups.get(key);if(!g)groups.set(key,g={list:[],mat:m,proto:o});g.list.push(o);
+    });
+    for(const g of groups.values()){
+      const parts=g.list.map(o=>{const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrixWorld);return geo});
+      const names=Object.keys(parts[0].attributes),ok=parts.filter(p=>names.every(k=>p.attributes[k]&&p.attributes[k].itemSize===parts[0].attributes[k].itemSize));
+      const merged=new T.BufferGeometry();
+      for(const k of names){const size=parts[0].attributes[k].itemSize,arr=new Float32Array(ok.reduce((t,p)=>t+p.attributes[k].count*size,0));let off=0;for(const p of ok){arr.set(p.attributes[k].array,off);off+=p.attributes[k].count*size}merged.setAttribute(k,new T.BufferAttribute(arr,size))}
+      merged.computeBoundingSphere();merged.computeBoundingBox();
+      const out=g.proto.isLineSegments?new T.LineSegments(merged,g.mat):new T.Mesh(merged,g.mat);
+      out.castShadow=g.proto.castShadow;out.receiveShadow=g.proto.receiveShadow;out.renderOrder=g.proto.renderOrder;out.userData.ownedGeometry=true;out.userData.mergedStatic=g.list.length;out.name='Static decor';dst.add(out);
+      for(const p of parts)p.dispose();
+      for(const o of g.list){if(o.userData.ownedGeometry)o.geometry.dispose();if(o.material!==g.mat&&o.userData.ownedMaterial)o.material.dispose()}
+      n+=g.list.length;
+    }
+    while(src.children.length)src.remove(src.children[0]);return n;
   }
   return {build};
 })():null;

@@ -1026,7 +1026,12 @@ playButton.onclick = async () => {
     status('Не удалось загрузить модели. Нажмите «В БОЙ» ещё раз.');
   } finally { playButton.disabled = false; }
 };
-if (V.ok && V.prepare) prepareAssets().then(() => status('')).catch(() => status('Модели не загружены. Нажмите «В БОЙ», чтобы повторить.'));
+// 4.7: the 3D models load once the menu is idle (at most 2 s later), so the first screen appears and answers
+// sooner on slow phones; «В БОЙ» still starts loading immediately if it is pressed first.
+if (V.ok && V.prepare) {
+  const warm = () => prepareAssets().then(() => status('')).catch(() => status('Модели не загружены. Нажмите «В БОЙ», чтобы повторить.'));
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(warm, { timeout: 2000 }); else setTimeout(warm, 1200);
+}
 
 function banner(text, tone) {
   const b = $('#banner');

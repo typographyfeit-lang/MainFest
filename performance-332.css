@@ -9,6 +9,13 @@
 /* Prevent the new two-column settings from overflowing 320px phones. */
 #app .perf-options{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
 #app .perf-options label{min-width:0;overflow-wrap:anywhere}
-#app #perf-mode{width:100%;min-width:0;justify-self:end}
+#app #perf-mode,#app #gfx-mode,#app #gfx-fps{width:100%;max-width:none;min-width:0;justify-self:end}
+#app #gfx-reload{grid-column:1/-1;max-width:none;justify-self:stretch;color:#ffe1a2;border-color:#c9a56a}
+#app #gfx-note{min-height:2.7em}
 #app .perf-toggle{grid-column:1/-1}
-@media(max-width:350px){#app .perf-options{grid-template-columns:minmax(0,1fr)}#app #perf-mode{max-width:none;justify-self:stretch}}
+@media(max-width:350px){#app .perf-options{grid-template-columns:minmax(0,1fr)}#app #perf-mode,#app #gfx-mode,#app #gfx-fps{max-width:none;justify-self:stretch}}
+
+/* 4.7: WebGL context-loss notice (quality-69.js) */
+#gl-lost{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);z-index:60;display:grid;gap:10px;justify-items:center;max-width:min(320px,calc(100% - 32px));padding:14px 16px;border:1px solid #c9a56a;border-radius:12px;background:#1b1626f0;color:#f6e4bf;font:600 14px/1.35 system-ui;text-align:center;box-shadow:0 6px 24px #0008}
+#gl-lost[hidden]{display:none}
+#gl-lost button{min-height:44px;padding:8px 14px;border:1px solid #c9a56a;border-radius:8px;background:#3a2d4a;color:#ffe1a2;font:650 13px system-ui}

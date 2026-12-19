@@ -3,7 +3,10 @@
 // Optional: the game works without any of this.
 (() => {
   const secure = location.protocol === 'https:' || location.hostname === 'localhost';
-  if ('serviceWorker' in navigator && secure) {
+  // 4.7: inside the Android/iOS app shell (Capacitor) the files are already local: no service worker, no second copy.
+  const nativeShell = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  if (nativeShell && 'serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(list => list.forEach(r => r.unregister())).catch(() => {});
+  if ('serviceWorker' in navigator && secure && !nativeShell) {
     addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
   }
   // Ask the browser not to evict saved progress under storage pressure.

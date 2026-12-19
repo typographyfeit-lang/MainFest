@@ -7,7 +7,7 @@
   const motion=matchMedia('(prefers-reduced-motion: reduce)'), params=new URLSearchParams(location.search), modes=['auto','light','static'];
   const key='cd-arena-effects-v33';let choice='auto';try{choice=localStorage.getItem(key)||'auto'}catch(_){}if(!modes.includes(choice))choice='auto';if(modes.includes(params.get('arena')))choice=params.get('arena');
   const select=document.querySelector('#arena-effects');if(select){select.value=choice;select.addEventListener('change',()=>{choice=modes.includes(select.value)?select.value:'auto';try{localStorage.setItem(key,choice)}catch(_){}})}
-  const detail=params.get('quality')==='high'?2:params.get('quality')==='low'?0:1;
+  const qv=params.get('quality')||(window.CDQuality?CDQuality.buildProfile().id:''),detail=qv==='high'?2:qv==='low'?0:1;
   const mode=()=>motion.matches||choice==='static'?'static':choice==='light'||detail===0?'light':(window.CDPerformance?.level?.()??1)===0?'light':(window.CDPerformance?.level?.()??1)===2?'rich':'balanced';
   const lin=c=>A.lin(c), col=(c)=>lin(c), rnd=A.rng(33033), clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   let diag={ready:false};window.Battlefield33={stats:()=>({...diag,mode:mode()})};

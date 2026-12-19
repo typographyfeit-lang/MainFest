@@ -15,7 +15,7 @@ const ArenaTowers3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() => {
     const stone = A.stone, rand = A.rng(t.x * 127 + t.y * 77), color = () => stones[Math.floor(rand() * stones.length)], banners = [];
     const sm = (geo, mat, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0, shadow = true) => batch.add(geo, mat, x, y, z, w, h, d, rx, ry, rz, null, shadow);
     let orb, ring, coreLight, attack = 0, peak;
-    const high = new URLSearchParams(location.search).get('quality') === 'high';
+    const high = (new URLSearchParams(location.search).get('quality') || (window.CDQuality ? CDQuality.buildProfile().id : '')) === 'high';
     if (t.king) {
       peak = 117;
       intact.scale.set(1.12, 1.10, 1.12);

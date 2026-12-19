@@ -27,18 +27,23 @@ const V = (() => {
       medium: { dpr: 1.5, shadow: 1024, particles: 96, glows: 380, motes: 26, unitShadows: false },
       high: { dpr: 2, shadow: 2048, particles: 160, glows: 540, motes: 40, unitShadows: true }
     };
-    const requested = params.get('quality');
-    const quality = has(PRESETS, requested) ? requested : 'medium', q = PRESETS[quality], adaptive = !has(PRESETS, requested);
+    // 4.7: the profile comes from CDQuality (quality-69.js: LOW/MEDIUM/HIGH, auto-detected or chosen by the player);
+    // ?quality= still forces one for tests. The CDQuality governor owns resolution and shadows when present.
+    const requested = params.get('quality'), QP = window.CDQuality ? CDQuality.buildProfile() : null;
+    const quality = has(PRESETS, requested) ? requested : QP ? QP.id : 'medium', q = { ...PRESETS[quality] }, adaptive = !QP && !has(PRESETS, requested);
+    if (QP) Object.assign(q, { dpr: QP.maxPR, shadow: QP.shadow, unitShadows: QP.unitShadows });
+    const shadowTypes = { pcf: T.PCFShadowMap, pcfsoft: T.PCFSoftShadowMap };
+    let shadowType = QP ? (shadowTypes[QP.shadowType] || T.PCFShadowMap) : T.PCFSoftShadowMap;
     const maxDpr = () => Math.min(window.devicePixelRatio || 1, q.dpr);
-    let dpr = maxDpr(), shadowReduced = false;
+    let dpr = QP ? CDQuality.pixelRatio() : maxDpr(), shadowReduced = false;
 
-    const R = new T.WebGLRenderer({ canvas: cv, antialias: quality !== 'low', alpha: false, powerPreference: 'high-performance' });
+    const R = new T.WebGLRenderer({ canvas: cv, antialias: QP ? QP.aa : quality !== 'low', alpha: false, powerPreference: 'high-performance' });
     R.setPixelRatio(dpr);
     R.outputEncoding = T.sRGBEncoding;
     R.toneMapping = T.ACESFilmicToneMapping;
     R.toneMappingExposure = 1.05;
     R.shadowMap.enabled = q.shadow > 0;
-    R.shadowMap.type = T.PCFSoftShadowMap;
+    R.shadowMap.type = shadowType;
     R.shadowMap.autoUpdate = q.unitShadows;          // static map on Medium, refreshed on demand
     if (R.info) R.info.autoReset = false;             // so the counter includes the shadow pass
 
@@ -70,13 +75,16 @@ const V = (() => {
     sc.add(new T.HemisphereLight(A.lin('#ded0e8'), A.lin('#66516b'), .63));
     const sun = new T.DirectionalLight(A.lin('#ffe6cc'), 1.19);
     sun.position.set(70, 530, 170); sun.target.position.set(180, 0, 280); sc.add(sun, sun.target);
-    sun.castShadow = q.shadow > 0;
-    if (q.shadow > 0) {
-      sun.shadow.mapSize.set(q.shadow, q.shadow);
+    function shadowSetup(size) {
+      sun.castShadow = size > 0;
+      if (!(size > 0)) return;
+      if (sun.shadow.mapSize.x !== size && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+      sun.shadow.mapSize.set(size, size);
       sun.shadow.bias = -.0004; sun.shadow.normalBias = .23; sun.shadow.radius = 2.4;
       Object.assign(sun.shadow.camera, { left: -320, right: 320, top: 370, bottom: -370, near: 1, far: 920 });
       sun.shadow.camera.updateProjectionMatrix();
     }
+    shadowSetup(q.shadow);
     const fillLight = new T.DirectionalLight(A.lin('#b3bbef'), .26);
     fillLight.position.set(400, 190, 560); sc.add(fillLight);
 
@@ -744,10 +752,34 @@ const V = (() => {
       let next = dpr;
       if (slowSeconds >= 3 && dpr > 1) next = Math.max(1, dpr - .25);
       else if (fastSeconds >= 12 && dpr < maxDpr()) next = Math.min(maxDpr(), dpr + .25);
-      if (next !== dpr) { dpr = next; R.setPixelRatio(dpr); R.setSize(cv.clientWidth,cv.clientHeight,false); slowSeconds = fastSeconds = 0; return; }
+      if (next !== dpr) { setPixelRatio(next); slowSeconds = fastSeconds = 0; return; }
       if (slowSeconds >= 5 && dpr <= 1 && !shadowReduced && R.shadowMap.enabled) { shadowReduced = true; R.shadowMap.enabled = false; slowSeconds = fastSeconds = 0; }
       else if (fastSeconds >= 15 && shadowReduced) { shadowReduced = false; R.shadowMap.enabled = true; R.shadowMap.needsUpdate = true; slowSeconds = fastSeconds = 0; }
     }
+
+    // Live profile hooks for CDQuality (resolution, shadows) and WebGL context-loss recovery.
+    function setPixelRatio(pr) {
+      if (!(pr > 0) || Math.abs(pr - dpr) < .001) return;
+      dpr = pr; R.setPixelRatio(dpr);
+      if (cv.clientWidth && cv.clientHeight) R.setSize(cv.clientWidth, cv.clientHeight, false);
+    }
+    function setShadows(on, p) {
+      const size = p ? p.shadow : q.shadow, type = p ? (shadowTypes[p.shadowType] || shadowType) : shadowType;
+      if (p) { q.unitShadows = p.unitShadows; R.shadowMap.autoUpdate = p.unitShadows; }
+      const want = !!on && size > 0;
+      if (want) shadowSetup(size);
+      if (type !== shadowType && want) {
+        shadowType = type; R.shadowMap.type = type;
+        sc.traverse(o => { for (const m of [].concat(o.material || [])) if (m) m.needsUpdate = true; });
+      }
+      shadowReduced = !want && size > 0;
+      if (R.shadowMap.enabled !== want) { R.shadowMap.enabled = want; sun.castShadow = want; R.shadowMap.needsUpdate = true; wake(); }
+    }
+    if (QP) CDQuality.attachBattle({
+      canvas: cv, scene: sc, setPixelRatio, setShadows,
+      isLost: () => { try { return R.getContext().isContextLost(); } catch (_) { return false; } },
+      onRestored: () => { R.shadowMap.needsUpdate = true; if (cv.clientWidth) R.setSize(cv.clientWidth, cv.clientHeight, false); wake(); }
+    });
 
     function pick(e) {
       if(inspection||introAt)return null;
@@ -764,7 +796,7 @@ const V = (() => {
     function stop() { inspection=null;introAt=0;on = false; clearBattle(); towerFitPoints.length=0;occluders.length=0;cinematicShot=false;window.CDCamera38?.leave(); }
     function stats() {
       return {
-        quality, adaptive, dpr, shadowReduced, shadowMode: !R.shadowMap.enabled ? 'off' : R.shadowMap.autoUpdate ? 'dynamic' : 'static',
+        quality, adaptive, dpr, profile: QP ? QP.id : null, shadowType: R.shadowMap.type === T.PCFSoftShadowMap ? 'pcfsoft' : 'pcf', antialias: !!R.getContextAttributes()?.antialias, shadowReduced, shadowMode: !R.shadowMap.enabled ? 'off' : R.shadowMap.autoUpdate ? 'dynamic' : 'static',
         hdModels: ArenaHDModels.stats(), characterModels: ArenaCharacterModels.stats(),
         fps, frameMs: +frameMs.toFixed(2), workMs: +workMs.toFixed(2), drawCalls: lastCalls, triangles: lastTris, peakCalls, peakTriangles,
         units: units.size, effects: fx.length, instances: { rings: rings.size, blobs: blobs.size, bars: barFill.size, glows: glows.size, beams: beams.size }, textures: R.info.memory.textures, geometries: R.info.memory.geometries, three: T.REVISION, canvas: [cv.width, cv.height]

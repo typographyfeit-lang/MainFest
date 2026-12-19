@@ -265,9 +265,11 @@ window.ArenaAudio = (() => {
     showStatus();
   });
   function wake(){if(!ctx||ctx.state==='running'||ctx.state==='closed'||!enabled||document.hidden||pageGone||nativeMode())return;resumeAt=performance.now();try{Promise.resolve(ctx.resume()).then(()=>{if(ctx.state==='running'){refresh();showStatus()}}).catch(()=>{})}catch(_){}}
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(resumeTimer);stopLoops();stopVoices()}else{wake();refresh();showStatus()}});
+  // 4.7: the audio thread sleeps while the game is in the background (battery); wake() resumes it on return.
+  const sleep=()=>{try{if(ctx&&ctx.state==='running'&&ctx.suspend)ctx.suspend().catch(()=>{})}catch(_){}};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(resumeTimer);stopLoops();stopVoices();sleep()}else{wake();refresh();showStatus()}});
   addEventListener('focus',()=>{wake();refresh()});
-  addEventListener('pagehide',()=>{pageGone=true;stopLoops();stopVoices()});addEventListener('pageshow',()=>{pageGone=false;wake();refresh()});
+  addEventListener('pagehide',()=>{pageGone=true;stopLoops();stopVoices();sleep()});addEventListener('pageshow',()=>{pageGone=false;wake();refresh()});
   if(game&&pause){const o=new MutationObserver(()=>{if(game.hidden){current=null;stopLoops();stopVoices()}else refresh()});o.observe(game,{attributes:true,attributeFilter:['hidden']});o.observe(pause,{attributes:true,attributeFilter:['hidden']})}
   const hand=$('#hand');if(hand)hand.addEventListener('click',e=>{if(e.target.closest('.card'))ui('click')},{passive:true});
   function ui(kind){unlock();const key=kind==='error'?'error':kind==='unlock'||kind==='upgrade'?'upgrade':'ui';if(kind==='error')vibrate(12);play(key,{priority:2,ui:true,bus:'ui',vol:key==='upgrade'?.23:.16})}

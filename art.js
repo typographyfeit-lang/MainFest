@@ -4,7 +4,7 @@ const ArenaArt3D = window.THREE ? (() => {
   const T=THREE, TAU=Math.PI*2;
   // r128 does not automatically convert authored CSS/hex colors to linear.
   const lin=c=>new T.Color(c).convertSRGBToLinear();
-  const req=new URLSearchParams(location.search).get('quality');const tier=['low','medium','high'].includes(req)?req:'medium';
+  const req=new URLSearchParams(location.search).get('quality');const tier=['low','medium','high'].includes(req)?req:(window.CDQuality?CDQuality.buildProfile().id:'medium');
   const C={stone:'#93818b',dark:'#55475d',gold:'#eeb15b',goldEdge:'#ffdc91',wood:'#ae744c',
     team:['#16cfff','#a637f5'],cloth:['#096584','#65249d'],trim:['#06384b','#36134f']};
   function rng(seed=20261126){return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}}
