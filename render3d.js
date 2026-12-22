@@ -213,6 +213,8 @@ const V = (() => {
     const colours = new Map(), colour = hex => { if (!colours.has(hex)) colours.set(hex, A.lin(hex)); return colours.get(hex); };
     const TEAM = [colour(C.team[0]), colour(C.team[1])], TEAM_LIGHT = [colour('#9ff4ff'), colour('#e2a6ff')], summonColours = {};
     const GOLD = colour('#ffcf6e'), WHITE = colour('#ffffff'), FIRE = colour('#ff8a3d'), FIRE_CORE = colour('#ffd98a');
+    const ICE = colour('#8fd8ff'), HEAL = colour('#7dffa0');
+    const WARN = { geyser: colour('#ff5a1f'), flame: colour('#ff5a1f'), quake: colour('#ff4030'), nova: colour('#4aa8ff'), bolt: colour('#8f7bff'), pull: colour('#a64bff') };
     const SPARK = colour('#8fe9ff'), MOTE = colour('#d9c4ff');
     const scaled = (c, k) => tmpColor.copy(c).multiplyScalar(Math.max(0, k));
 
@@ -468,8 +470,15 @@ const V = (() => {
         effect('shot', { a: f.a, b: f.b, x0: s.x, z0: s.z, y0: heightOf(f.a, true), tower, team: f.a.team }, tower ? .16 : .14);
         return;
       }
+      // 5.0 campaign: telegraphed strikes. The circle shows where and when the blow lands (same radius as the hit).
+      if (f.k === 'w') { effect('warn', { x: f.x, z: f.y, r: f.r, c: WARN[f.card] || WARN.quake, pull: f.card === 'pull' }, f.dur || 1.4); return; }
       if (f.k !== 'c') return;
-      if (f.card === 'meteor') effect('meteor', { x: f.x, z: f.y, r: f.r }, .14);
+      if (f.card === 'geyser' || f.card === 'flame') { effect('boom', { x: f.x, z: f.y, r: f.r, c: FIRE, core: FIRE_CORE, big: true }, .6); effect('pillar', { x: f.x, z: f.y, c: FIRE }, .55); burst(f.x, f.y, 8, '#ff9f5a', f.card === 'geyser' ? 20 : 10); if (f.card === 'geyser') { scorch(f.x, f.y, f.r); shatter(f.x, f.y, 5); } addShake(.3); }
+      else if (f.card === 'bolt') { effect('lightning', { x: f.x, z: f.y, r: f.r, seed: Math.floor(pr() * 1e6) }, .36); effect('boom', { x: f.x, z: f.y, r: f.r, c: SPARK, core: WHITE }, .45); burst(f.x, f.y, 6, '#bdf6ff', 12); addShake(.3); }
+      else if (f.card === 'quake') { effect('boom', { x: f.x, z: f.y, r: f.r, c: GOLD, core: FIRE_CORE, big: true }, .65); scorch(f.x, f.y, f.r * .9); shatter(f.x, f.y, 12); burst(f.x, f.y, 6, '#ffe0a1', 18); addShake(.8); }
+      else if (f.card === 'nova') { effect('boom', { x: f.x, z: f.y, r: f.r, c: ICE, core: WHITE, big: true }, .7); burst(f.x, f.y, 10, '#dff7ff', 22); addShake(.35); }
+      else if (f.card === 'heal') effect('heal', { x: f.x, z: f.y }, .7);
+      else if (f.card === 'meteor') effect('meteor', { x: f.x, z: f.y, r: f.r }, .14);
       else if (f.card === 'spark') { effect('lightning', { x: f.x, z: f.y, r: f.r, seed: Math.floor(pr() * 1e6) }, .34); effect('boom', { x: f.x, z: f.y, r: f.r, c: SPARK, core: WHITE }, .45); burst(f.x, f.y, 6, '#bdf6ff', 12); addShake(.25); }
       else if (f.card === 'mage' && f.a) { const s = unitPos(f.a); effect('fireball', { x0: s.x, z0: s.z, x: f.x, z: f.y, r: f.r }, .15); }
       else if (f.card === 'imp') { effect('boom', { x: f.x, z: f.y, r: f.r, c: FIRE, core: FIRE_CORE, big: true }, .55); burst(f.x, f.y, 6, '#ff9f5a', 14); addShake(.35); }
@@ -504,6 +513,20 @@ const V = (() => {
             billboard(glows, e.x, 9, e.z, e.r, e.r, scaled(WHITE, .3 * fade));
             break;
           }
+          case 'warn': {
+            // dark disc first (additive light is invisible on pale stone), then the rim, then a disc that fills up to the moment of impact
+            const inn = Math.min(1, e.t / .15), beat = .8 + .2 * Math.sin(time * 18), d = e.r * 2;
+            ground(blobs, e.x, e.z, d * 1.5 * inn, d * 1.5 * inn, WHITE, 0, .13); ground(blobs, e.x, e.z, d * 1.25 * inn, d * 1.25 * inn, WHITE, 0, .14);
+            ground(rings, e.x, e.z, d * 1.22, d * 1.22, scaled(e.c, 1.7 * beat * inn), 0, .24);
+            const f = e.pull ? 1 - (e.t * 1.2) % 1 : k;
+            ground(waves, e.x, e.z, d * 1.1 * f, d * 1.1 * f, scaled(e.c, 1.2 * inn * (e.pull ? .5 : 1)), 0, .26);
+            ground(flats, e.x, e.z, d * 1.35 * f, d * 1.35 * f, scaled(e.c, (e.pull ? .2 : .25 + .75 * k * k)), 0, .25);
+            break;
+          }
+          case 'heal':
+            for (let j = 0; j < 3; j++) billboard(glows, e.x + Math.sin(j * 2.1 + e.x) * 7, 6 + k * 26 + j * 5, e.z + Math.cos(j * 2.1) * 4, 7 * (1 - k * .5), 9 * (1 - k * .5), scaled(HEAL, .8 * Math.sin(Math.PI * k)));
+            ground(rings, e.x, e.z, 26 + 10 * k, 26 + 10 * k, scaled(HEAL, .8 * (1 - k)), 0, .22);
+            break;
           case 'hit':
             billboard(glows, e.x, e.y, e.z, e.size * (.7 + .6 * k), e.size * (.7 + .6 * k), scaled(e.c, 1.1 * (1 - k)));
             break;
@@ -643,7 +666,7 @@ const V = (() => {
       inspection=null;introAt=0;window.CDCamera38?.enter(state);refreshTowerBounds();cinematicShot=false;fit();
       R.shadowMap.needsUpdate = true;
     }
-    const unitOpts = u => ({ shadows: q.unitShadows && !shadowReduced, tint: u && u.team === 0 && typeof CDSkins !== 'undefined' ? CDSkins.tintFor(u.id) : null });
+    const unitOpts = u => ({ shadows: q.unitShadows && !shadowReduced, tint: u && u.tint ? u.tint : u && u.team === 0 && typeof CDSkins !== 'undefined' ? CDSkins.tintFor(u.id) : null });
 
     function frame(state) {
       const start = performance.now(), raw = Math.max(.001, (start - last) / 1000), dt = Math.min(.05, raw), time = start / 1000;
@@ -677,13 +700,15 @@ const V = (() => {
         if (!o) { o = ArenaCharacters3D.build(u, unitOpts(u)); units.set(u, o); sc.add(o.root); }
         const x = u.px === undefined ? u.x : u.px + (u.x - u.px) * alpha, z = u.py === undefined ? u.y : u.py + (u.y - u.py) * alpha;
         o.vx = x; o.vz = z;
-        o.update(time, gameDt, x, z);
+        const ice = u.freezeT > 0 && !u.boss;                        // frozen by a boss: the pose stops, a cold ring stays
+        o.update(time, ice ? 0 : gameDt, x, z);
         const s = o.size;
+        if (ice) { ground(rings, x, z, s * 3.1, s * 3.1, scaled(ICE, 1.5), 0, .21); billboard(glows, x, 14, z, s * 2.6, s * 2.8, scaled(ICE, .75)); }
         ground(blobs, x, z, s * 2.5, s * 2.1, WHITE, 0, .1);
         const ringColor = u.bonus ? GOLD : TEAM[u.team], pulse = u.attacking ? 1.25 : 1;
         ground(rings, x, z, s * 2.3, s * 2.3, scaled(ringColor, .95 * pulse), 0, .19);
         if(!state.done)markHidden(u,o,x,z);
-        if (u.hp < u.max && u.hp > 0) {
+        if (u.hp < u.max && u.hp > 0 && !u.boss) {
           const w = u.big || u.bonus ? 24 : 19, ratio = Math.max(0, u.hp / u.max), y = o.height;
           billboard(barBack, x, y, z, w + 2.4, 4.6, WHITE);
           const fw = Math.max(.001, w * ratio);
@@ -709,6 +734,8 @@ const V = (() => {
           addShake(o.t.king ? 1.6 : .9);
         }
         o.update(time, gameDt, cam, attackers.has(o.t));
+        // 5.0: a team-coloured ring at the foot of every tower (same instanced batch, no extra draw call): whose tower is it?
+        if (o.t.hp > 0) { const d = o.t.king ? 112 : 58; ground(rings, o.t.x, o.t.y, d, d, scaled(TEAM[o.t.team], .85 + .1 * Math.sin(time * 2 + o.t.x)), 0, .2); }
         if (o.isCollapsing && o.isCollapsing()) collapsing = true;
       }
       if (collapsing && R.shadowMap.enabled && !R.shadowMap.autoUpdate) R.shadowMap.needsUpdate = true;

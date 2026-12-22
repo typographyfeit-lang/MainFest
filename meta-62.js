@@ -138,6 +138,8 @@ window.CDMeta = (() => {
     { id: 'title-pure', kind: 'title', n: 'Чистый клинок', price: null, d: 'Испытание без магии' },
     { id: 'title-bastion', kind: 'title', n: 'Бастион', price: null, d: 'Испытание «Нерушимый бастион»' },
     { id: 'title-master', kind: 'title', n: 'Мастер арены', price: null, d: 'Испытание мастера' },
+    { id: 'title-pathfinder', kind: 'title', n: 'Первопроходец севера', price: null, d: 'Поход: сундук третьего мира' },
+    { id: 'title-conqueror', kind: 'title', n: 'Покоритель Пустоты', price: null, d: 'Поход: сундук шестого мира' },
     { id: 'title-crystal', kind: 'title', n: 'Голос кристалла', price: null, d: 'Испытание «Воля кристалла»' },
     { id: 'title-faithful', kind: 'title', n: 'Верный страж', price: null, d: 'Путь Хранителя: 14 дней' },
     { id: 'title-legend', kind: 'title', n: 'Легенда святилища', price: null, d: 'Путь Хранителя: 50 дней' },
@@ -236,6 +238,9 @@ window.CDMeta = (() => {
       chest: { opened: int(ch.opened), pity: int(ch.pity) },
       clock: { maxTs: int(ck.maxTs) },
       lastSeen: int(raw.lastSeen), firstSeen: int(raw.firstSeen) || now(),
+      // 5.0: campaign progress and the adaptive bot's estimate of the player (campaign-70.js)
+      camp: typeof CDCampaign !== 'undefined' ? CDCampaign.sanitize(raw.camp) : (raw.camp && typeof raw.camp === 'object' ? raw.camp : { s: {}, f: {}, c: [], tut: 0 }),
+      skill: Number.isFinite(raw.skill) ? Math.max(0, Math.min(1, raw.skill)) : undefined,
       mode: ''
     };
     if (fromV < 2 && save) {

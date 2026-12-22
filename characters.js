@@ -5,6 +5,7 @@
 const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() => {
   const A = ArenaArt3D, { T } = A;
   const SCALE = { guard: 1, archer: .88, colossus: 1.45, imp: .78, mage: .96, hounds: .9, swarm: .69, brute: 1.35 };
+  const VIS = 1.2, BOSS = 1.62;    // 5.0: units are drawn larger for phone screens (looks only: u.rad, u.r and every rule stay)
   const WALK_CYCLE = .68;          // seconds per Walk clip at rate 1 (two steps)
   const SPAWN_TIME = .34;
   const TURN_RATE = 8.5;           // rad/s: a half turn takes ~0.37 s
@@ -15,7 +16,7 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
     const root = new T.Group(), body = new T.Group();
     root.add(body);
     if (body.rotation) body.rotation.order = 'YXZ';
-    const s = (SCALE[u.id] || 1) * (u.bonus ? 1.14 : 1);
+    const s = (SCALE[u.id] || 1) * (u.boss ? BOSS : u.bonus ? 1.14 * 1.1 : VIS);
     const rig = ArenaCharacterModels.instantiate(u.id, u.team, body, opts);
     body.scale.setScalar(s);
     // 6.7 hero rigs: authored walk bob (no procedural hop), wind-up before the hit lands, victory pose.
@@ -25,7 +26,7 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
     let attack = 0, hit = 0, flinch = 0, walk = 0, stride = 0, dying = false, deathAge = 0, lastX = u.x, lastZ = u.y, fvx = 0, fvz = 0;
     root.position.set(u.x, 0, u.y);
     body.rotation.y = ry;
-    const size = (u.big ? 19 : u.k > 2 ? 10 : 12) * (u.bonus ? 1.14 : 1);
+    const size = (u.big ? 19 : u.k > 2 ? 10 : 12) * (u.boss ? 1.75 : u.bonus ? 1.14 * 1.1 : VIS);
     // Height of the health bar above the ground (animals and the small golems are lower).
     const height = (u.id === 'hounds' ? 26 : u.id === 'swarm' ? 20 : 42) * s + 5;
     return {

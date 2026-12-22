@@ -170,7 +170,8 @@ function sanitize(raw) {
   return {
     version: 3, tr: safe(raw.tr), ...cur,
     own, deck: deck.slice(0, 4), lv, wins: safe(raw.wins), battles: safe(raw.battles),
-    difficulty: hasOwn(DIFF, raw.difficulty) ? raw.difficulty : 'normal',
+    // 5.0: 'auto' (the bot adapts) is the default. The old default 'normal' moves to it once; easy/hard and any later choice stay.
+    difficulty: raw.difficulty === 'auto' || (hasOwn(DIFF, raw.difficulty) && !(raw.difficulty === 'normal' && !(raw.meta && raw.meta.camp))) ? raw.difficulty : 'auto',
     // 3.3: achievements, win streak, arenas won on, lifetime guardians (all optional, old saves start empty)
     ach, streak: safe(raw.streak), best: safe(raw.best), arenas, guardians: safe(raw.guardians),
     // 4.0: economy ledger, player level, daily rewards, quests, mastery, cosmetics (meta-62.js)
@@ -292,7 +293,7 @@ $('#unlock-list').onclick = e => {
     $('#shopmsg').textContent = `${CARDS[upgrade].n}: уровень ${lv + 1}!${stars(lv + 1) > stars(lv) ? ' Новая звезда руны!' : ''}` + got.map(a => ` · Достижение «${a.n}» +${a.r}`).join('');
   }
 };
-$('#difficulty').onchange = e => { if (hasOwn(DIFF, e.target.value)) { S.difficulty = e.target.value; save(); } };
+$('#difficulty').onchange = e => { if (e.target.value === 'auto' || hasOwn(DIFF, e.target.value)) { S.difficulty = e.target.value; save(); } };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button,.tab').forEach(x => { x.classList.remove('on'); x.removeAttribute('aria-current'); });
   b.classList.add('on'); b.setAttribute('aria-current', 'page'); $('#' + b.dataset.t).classList.add('on');
@@ -430,7 +431,7 @@ function playRune(team, id, p) {
   if (!c.sp && (team === 0 ? p.y < DEPLOY : p.y > H - DEPLOY)) return false;
   if (!c.sp && G.tw.some(t => t.hp > 0 && dist(p, t) < t.rad + (c.big ? 19 : 12))) return false;
   if (!c.sp && alive(team) >= UNIT_LIMIT) return false;
-  G.cool[team][id] = CD[id] * (team ? DIFF[G.difficulty].factor : 1) * (c.sp && G.mode === 'starfall' ? .5 : 1);
+  G.cool[team][id] = CD[id] * (team ? (G.bot || DIFF[G.difficulty]).factor : 1) * (c.sp && G.mode === 'starfall' ? .5 : 1);
   if (c.sp) blast(p.x, p.y, c.rad, Math.round(c.d * ((G.mult[team] && G.mult[team][id]) || 1)), team, .4, id);
   else spawn(id, team, p.x, p.y);
   G.ev.push({ type: 'cast', team, id, x: p.x, y: p.y, sp: !!c.sp });
@@ -452,20 +453,25 @@ function botLevelFor(difficulty) {
 function start() {
   if (raf) cancelAnimationFrame(raf);
   raf = 0; gesture = null; cancelDrag();
-  const ai = pickAiDeck(), botLevel = levelMult(botLevelFor(S.difficulty));
+  // 5.0: a campaign stage (campaign-70.js) or a free battle; in a free battle «Авто» picks the bot's strength.
+  const CC = typeof CDCampaign !== 'undefined' ? CDCampaign : null, stage = CC ? CC.take() : null;
+  const auto = !stage && CC && S.difficulty === 'auto' ? CC.autoBot(S) : null;
+  const tier = stage ? CC.TIERS[stage.bot[2]] : auto ? auto.tier : hasOwn(DIFF, S.difficulty) ? S.difficulty : 'normal';
+  const ai = stage ? [...stage.deck] : pickAiDeck(), botLevel = levelMult(stage ? stage.lv : botLevelFor(tier));
   G = {
     mid: Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36),
-    mode: typeof CDMeta !== 'undefined' && S.meta ? CDMeta.takeMode(S) : '',
-    t: MATCH, u: [], fx: [], ev: [], hand: [...S.deck], ai, sel: -1, at: 2.5, done: 0, paused: false,
-    last: performance.now(), acc: 0, alpha: 1, steps: 0, finishAge: 0, hud: { evi: 0 }, difficulty: S.difficulty, tw: structures(),
+    mode: !stage && typeof CDMeta !== 'undefined' && S.meta ? CDMeta.takeMode(S) : '',
+    t: MATCH, u: [], fx: [], ev: [], hand: [...S.deck], ai, sel: -1, at: 2.5, stage, bot: auto ? { wait: auto.wait, factor: auto.factor } : null, auto: !!auto, done: 0, paused: false,
+    last: performance.now(), acc: 0, alpha: 1, steps: 0, finishAge: 0, hud: { evi: 0 }, difficulty: tier, tw: structures(),
     cool: [Object.fromEntries(S.deck.map(id => [id, 0])), Object.fromEntries(ai.map(id => [id, 0]))],
     mult: [Object.fromEntries(S.deck.map(id => [id, levelMult(levelOf(id))])), Object.fromEntries(ai.map(id => [id, botLevel]))],
     rage: [0, 0], finalOn: false, aiPush: null,
     stats: { runes: [0, 0], obelisks: [0, 0], crystal: [0, 0] },   // 3.3 match summary (obelisks = destroyed by that side)
-    coach: S.battles < 3 ? { done: {}, wait: MATCH } : null,
+    coach: S.battles < 3 && !(stage && stage.tut) ? { done: {}, wait: MATCH } : null,
     shrine: { next: SHRINE.period, owner: -1, contested: false, charge: 0, candidate: -1, pulse: 0, lastAward: -1, awards: [0, 0], ctrl: 0, held: [0, 0], w: [0, 0], shock: 0, state: 'neutral', lost: -1 },
     br: BRIDGE_X.map(x => ({ x, state: 'open', t: 0, gap: 0 })), brNext: 0, brWait: BRIDGE_T.first
   };
+  if (stage) CC.setup(G, S);
   $('#game').hidden = false; $('#res').hidden = true; $('#pausemenu').hidden = true;
   hand(); V.begin(G); upd();
   raf = requestAnimationFrame(loop);
@@ -644,7 +650,7 @@ function loop(now) {
   if (document.hidden) { G.acc = 0; raf = requestAnimationFrame(loop); return; }
   if (G.net) G.net.frame(now);
   else if (!G.done && !G.paused) {
-    G.acc += dt;
+    G.acc += G.tutHold ? dt * .1 : dt;                               // guided battle: time slows while it waits for the player
     while (G.acc + 1e-9 >= FIXED && !G.done) { step(FIXED); G.acc -= FIXED; }
     G.alpha = clamp(G.acc / FIXED, 0, 1);
   }
@@ -728,7 +734,7 @@ function shrineStep(dt) {
     for (const u of G.u) if (u.path === 'center') u.path = 'attack';
     // A new period starts from neutral for both sides: the guardian is the reward, never a permanent lock.
     s.owner = -1; s.candidate = -1; s.charge = 0; s.ctrl = 0; s.held = [0, 0]; s.contested = false; s.state = 'neutral';
-    s.next = Math.max(s.next + SHRINE.period, dt);
+    s.next = Math.max(s.next + (s.period || SHRINE.period), dt);
   }
 }
 
@@ -775,7 +781,7 @@ function pickAttack(units) {
 }
 function aiStep(dt) {
   if ((G.at -= dt) > 0) return;
-  const D = DIFF[G.difficulty];
+  const D = G.bot || DIFF[G.difficulty];
   G.at = D.wait + rnd(0, .55);
   const ready = G.ai.filter(id => G.cool[1][id] <= 0);
   if (!ready.length) return;
@@ -834,7 +840,7 @@ function step(dt) {
   G.tw.forEach(t => t.hp > 0 && tow(t, dt));
   sep();
   for (const u of G.u) if (u.moving && Math.hypot(u.x - u.px, u.y - u.py) < (u.s || 40) * dt * .3) u.moving = false;
-  G.u = G.u.filter(u => u.hp > 0);
+  G.u = G.u.filter(u => u.hp > 0 || (u === G.boss && !G.bossWon && !u.reborn));   // a fallen boss is resolved by the campaign step
   G.fx.forEach(f => f.l -= dt);
   G.fx = G.fx.filter(f => f.l > 0);
   for (const t of G.tw) if (t.hp <= 0 && !t.down) {
@@ -848,7 +854,8 @@ function step(dt) {
       G.ev.push({ type: 'rage', team: t.team });
     }
   }
-  if (core(0).hp <= 0 || core(1).hp <= 0 || G.t <= 1e-7) { end(); return; }
+  const staged = G.stage ? CDCampaign.step(G, dt) : false;          // realm rule, telegraphed strikes, boss (solo only)
+  if (staged || core(0).hp <= 0 || core(1).hp <= 0 || G.t <= 1e-7) { end(); return; }
   bridgeStep(dt);
   shrineStep(dt);
   if (G.coach) coachStep();
@@ -880,13 +887,14 @@ function move(u, x, y, dt) {
     nx /= n; ny /= n;
     break;
   }
-  const amount = Math.min(d, u.s * dt), ox = u.x, oy = u.y;
+  const amount = Math.min(d, u.s * dt * (G.stage ? CDCampaign.speed(G, u) : 1)), ox = u.x, oy = u.y;
   u.x += nx * amount; u.y += ny * amount;
   constrain(u, ox, oy);
   if (amount > .001) u.moving = true;
 }
 function act(u, dt) {
   if (u.hp <= 0) return;
+  if (u.freezeT > 0) { u.attacking = false; return; }              // frozen or casting (campaign only)
   u.cd -= dt; u.attacking = false;
   // On a bridge deck nobody stops to fight: finish the crossing first, so the deck can clear for its cycle.
   if (G.br && inRift(u.y, u.rad) && deckAt(u.x, u.rad)) { const b = deckAt(u.x, u.rad), dir = deckDir(u); move(u, laneX(b, u, dir), RIFT.y + dir * (RIFT.half + u.rad + 4), dt); return; }
@@ -961,31 +969,36 @@ function nextStepTip(r, st) {
   if (r < 0 && crystalGap > 20) return 'Враг дольше держал святилище. Веди в центр тяжёлых бойцов: решает вес отряда, а не число.';
   if (r < 0 && st.obelisks[0] === 0) return 'Ты не разрушил ни одного обелиска. Колосс и Громила лучше всего ломают башни.';
   if (r < 0 && st.obelisks[1] >= 1) return 'Враг прорвал оборону. Держи Стража или Лучников у своих обелисков.';
-  if (r > 0 && S.difficulty !== 'hard' && S.streak >= 3) return `${S.streak} победы подряд — попробуй сложность выше в Профиле.`;
+  if (r > 0 && S.difficulty !== 'hard' && S.difficulty !== 'auto' && S.streak >= 3) return `${S.streak} победы подряд — попробуй сложность выше на главном экране.`;
   return upgradeTip() || (r > 0 ? 'Чтобы ускорить победу, разрушь обелиск: ядро врага станет уязвимее.' : 'Метеорит и Искра по кристаллу замораживают захват врага.');
 }
 function end() {
   if (G.done) return;
-  const a = ratio(0), b = ratio(1), r = Math.abs(a - b) < 1e-9 ? 0 : a > b ? 1 : -1;
+  const a = ratio(0), b = ratio(1), plain = Math.abs(a - b) < 1e-9 ? 0 : a > b ? 1 : -1, stage = G.stage || null, r = stage ? CDCampaign.result(G, plain) : plain;
   G.done = 1; G.result = r;
   cancelGesture(); cancelDrag();
   const st = G.stats || { runes: [0, 0], obelisks: [0, 0], crystal: [0, 0] };
-  const reason = core(1).hp <= 0 ? 'Ядро врага разрушено' : core(0).hp <= 0 ? 'Твоё ядро разрушено' : r === 0 ? 'Время вышло · ядра равны' : `Время вышло · ${r > 0 ? 'твоё ядро крепче' : 'ядро врага крепче'}`;
+  const reason = stage && stage.boss && core(0).hp > 0 && core(1).hp > 0 ? (G.bossWon ? 'Босс повержен' : 'Время вышло · босс устоял') : core(1).hp <= 0 ? 'Ядро врага разрушено' : core(0).hp <= 0 ? 'Твоё ядро разрушено' : r === 0 ? 'Время вышло · ядра равны' : `Время вышло · ${r > 0 ? 'твоё ядро крепче' : 'ядро врага крепче'}`;
   S.battles++;
   const lgBefore = leagueOf(S.tr);
   let trophyDelta = 0;
   if (r > 0) { S.wins++; S.streak++; S.best = Math.max(S.best, S.streak); trophyDelta = TROPHY.win; }
   else { S.streak = 0; if (r < 0) trophyDelta = -Math.min(TROPHY.loss, S.tr - lgBefore.at); }
+  if (stage) trophyDelta = 0;                       // the campaign never moves trophies
+  else if (G.auto && typeof CDCampaign !== 'undefined') CDCampaign.learn(S, r);
   S.tr += trophyDelta;
   S.guardians += G.shrine.awards[0];
   const world = (typeof CDRoyal !== 'undefined' && CDRoyal && CDRoyal.selected && CDRoyal.selected()) || '';
   if (r > 0 && WORLD_IDS.includes(world) && !S.arenas.includes(world)) S.arenas.push(world);
   const tally = G.tally || { cast: {}, units: 0, spells: 0 };
-  const match = { id: G.mid, result: r, win: r > 0, guardians: G.shrine.awards[0], obelisks: st.obelisks[0], lostObelisks: st.obelisks[1], difficulty: G.difficulty,
+  const match = { id: G.mid, result: r, win: r > 0, guardians: G.shrine.awards[0], obelisks: st.obelisks[0], lostObelisks: st.obelisks[1], difficulty: stage ? 'campaign' : G.difficulty, core: Math.round(a * 100), runes: st.runes[0],
     deck: [...G.hand], summonsBy: tally.cast, units: tally.units, spells: tally.spells, coreKill: core(1).hp <= 0, crystalOwn: st.crystal[0], crystalEnemy: st.crystal[1], seconds: MATCH - Math.max(0, G.t), mode: G.mode || '' };
   let reward = 0, meta = null;
   if (typeof CDMeta !== 'undefined' && S.meta) { meta = CDMeta.onMatchEnd(S, match); reward = meta.cubes; }
   else { reward = r > 0 ? 30 : 12; S.cubes += reward; }
+  const camp = stage ? CDCampaign.finish(G, S, match) : null;
+  if (camp) { reward += camp.cubes; if (meta) { meta.cubes += camp.cubes; meta.shards = (meta.shards || 0) + camp.shards; if (camp.cubes) meta.lines.push(['Поход', camp.cubes]); } }
+  G.campResult = camp;
   const got = grantAchievements(match);
   const bonus = got.reduce((n, x) => n + x.r, 0), bonusShards = got.reduce((n, x) => n + (x.s || 0), 0), lgAfter = leagueOf(S.tr);
   save(); ui();
@@ -993,12 +1006,13 @@ function end() {
   $('#rp').textContent = `Ядра: ${Math.round(a * 100)}% : ${Math.round(b * 100)}% · +${reward + bonus} кубов${bonusShards ? ` · +${bonusShards} осколков` : ''}`;
   const sec = n => `${Math.round(n)}с`;
   const summary = $('#rsum');
-  if (summary) summary.innerHTML = `<p class="res-reason">${reason}</p>
+  if (summary) summary.innerHTML = `${camp && window.CDCampaignUI ? CDCampaignUI.resultBlock(camp, G) : ''}<p class="res-reason">${reason}</p>
     <dl class="res-stats"><div><dt>Обелиски</dt><dd>${st.obelisks[0]} : ${st.obelisks[1]}</dd></div><div><dt>Хранители</dt><dd>${G.shrine.awards[0]} : ${G.shrine.awards[1]}</dd></div><div><dt>Кристалл</dt><dd>${sec(st.crystal[0])} : ${sec(st.crystal[1])}</dd></div><div><dt>Руны</dt><dd>${st.runes[0]} : ${st.runes[1]}</dd></div></dl>
-    <p class="res-rank">${trophyDelta > 0 ? '+' : ''}${trophyDelta} <i class="trophy-ic" aria-hidden="true"></i> · ${S.tr} · ${lgAfter.n}${lgAfter !== lgBefore ? ' — новая лига!' : ''}${S.streak >= 2 ? ` · серия ${S.streak}` : ''}</p>
+    <p class="res-rank"${stage ? ' hidden' : ''}>${trophyDelta > 0 ? '+' : ''}${trophyDelta} <i class="trophy-ic" aria-hidden="true"></i> · ${S.tr} · ${lgAfter.n}${lgAfter !== lgBefore ? ' — новая лига!' : ''}${S.streak >= 2 ? ` · серия ${S.streak}` : ''}</p>
     ${got.length ? `<p class="res-ach">${got.length > 1 ? 'Достижения' : 'Достижение'}: ${got.map(x => `«${x.n}»`).join(', ')} <b>+${bonus} кубов${bonusShards ? ` · +${bonusShards} осколков` : ''}</b></p>` : ''}
     ${meta && typeof CDMetaUI !== 'undefined' ? CDMetaUI.resultBlock(meta, got) : ''}`;
-  $('#rhint').textContent = nextStepTip(r, st);
+  $('#rhint').textContent = stage && r < 0 && stage.boss ? CDCampaign.BOSSES[stage.boss].tip : nextStepTip(r, st);
+  if (window.CDCampaignUI) CDCampaignUI.onResult(G, camp);
   $('#pausemenu').hidden = true;
   const game = G;
   setTimeout(() => { if (G === game && G.done) $('#res').hidden = false; }, RESULT_DELAY);
@@ -1041,6 +1055,7 @@ function banner(text, tone) {
 }
 function showEvent(e) {
   if (e.type === 'final') banner('Буря кристаллов! Руны заряжаются вдвое быстрее', 'gold');
+  else if (e.type === 'note') banner(e.text, e.tone);
   else if (e.type === 'guardianblocked') banner(e.team === 0 ? 'Твой хранитель ещё на поле — второй не пробудится' : 'Хранитель врага ещё жив — сокруши его', e.team === 0 ? 'own' : 'enemy');
   else if (e.type === 'shrinelost') banner(e.team === 0 ? 'Ты потерял контроль над святилищем' : 'Святилище отбито у врага', e.team === 0 ? 'enemy' : 'own');
   else if (e.type === 'rage') banner(e.team === 0 ? 'Обелиск пал! Ядро усилено, руны ×2 на 15 секунд' : 'Обелиск врага пал! Его ядро усилено', e.team === 0 ? 'own' : 'enemy');
@@ -1075,7 +1090,7 @@ function upd() {
     bar.dataset.owner = String(s.owner);
     bar.dataset.side = String(side);
     bar.dataset.state = s.state || '';
-    if (bar.style.setProperty) { bar.style.setProperty('--period', (1 - s.next / SHRINE.period).toFixed(3)); bar.style.setProperty('--held', held.toFixed(3)); }
+    if (bar.style.setProperty) { bar.style.setProperty('--period', (1 - s.next / (s.period || SHRINE.period)).toFixed(3)); bar.style.setProperty('--held', held.toFixed(3)); }
     bar.setAttribute('aria-label', `${title}. До хранителя ${Math.ceil(s.next)} секунд`);
     h.shrine = key;
   }

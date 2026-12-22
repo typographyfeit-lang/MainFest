@@ -21,7 +21,7 @@
   if(typeof ArenaCharacters3D!=='undefined'&&ArenaCharacters3D){
     const build=ArenaCharacters3D.build;
     ArenaCharacters3D.build=function(u,opts={}){
-      const skin=u.bonus?(u.team===0?selected:'titan'):undefined;
+      const skin=u.skin&&SKINS.includes(u.skin)?u.skin:u.bonus?(u.team===0?selected:'titan'):undefined;   // u.skin: campaign bosses (5.0)
       const level=u.bonus?1:(u.team===0&&typeof levelOf==='function'?levelOf(u.id):1);
       return build.call(this,u,{...opts,skin,level});
     };

@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Crystal Dominion 4.7</title>
+<title>Crystal Dominion 5.0</title>
 <!-- Ultimate Vision 3.9: locked battle camera and separate paused inspection; simulation unchanged. -->
 <link rel="stylesheet" href="style.css?v=31">
 <link rel="stylesheet" href="lobby-32.css?v=32">
@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="meta-62.css?v=68">
 <link rel="stylesheet" href="ui-64.css?v=68">
 <link rel="stylesheet" href="pvp-65.css?v=65">
+<link rel="stylesheet" href="campaign-70.css?v=70">
 <script src="icons-64.js?v=68"></script>
 </head>
 <body>
@@ -49,7 +50,7 @@
           <div id="lobby-live3d" class="lobby-live3d"></div>
           <div class="lobby-motes" id="lobby-motes"></div><div class="lobby-vignette"></div>
         </div>
-        <div class="lobby-brand"><div class="lobby-eyebrow"><i></i>SANCTUARY DUEL<i></i></div><h1>CRYSTAL<br>DOMINION</h1><div class="lobby-edition">КОРОЛЕВСТВО ОСКОЛКОВ · 4.7</div></div>
+        <div class="lobby-brand"><div class="lobby-eyebrow"><i></i>SANCTUARY DUEL<i></i></div><h1>CRYSTAL<br>DOMINION</h1><div class="lobby-edition">КОРОЛЕВСТВО ОСКОЛКОВ · 5.0</div></div>
         <button type="button" id="lobby-bless" class="lobby-bless" aria-label="Поприветствовать хранителя" title="Поприветствовать хранителя"></button>
         <p class="lobby-whisper" id="lobby-whisper" aria-live="polite">Святилище ждёт тебя</p>
       </div>
@@ -58,7 +59,7 @@
         <div class="play-wrap"><button id="play" class="big lobby-play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 8 8-8 12L4 10Z M12 2v20M4 10h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>В БОЙ</span><small>Дуэль · 3 минуты · Святилище</small></button></div>
         <p id="loadstatus" role="status" class="hint"></p>
         <div id="home-dash" class="home-dash" aria-label="Награды и задания"></div>
-        <section class="arena-picker" aria-labelledby="arena-picker-title"><div class="arena-picker-head"><h2 id="arena-picker-title">Арена боя</h2><span class="arena-picker-note">Правила и размер одинаковы</span></div><div class="arena-cards" id="arena-cards" role="radiogroup" aria-labelledby="arena-picker-title"></div><p class="arena-picker-desc" id="arena-picker-desc" aria-live="polite"></p><select id="royal-world" class="arena-picker-select" aria-label="Тема арены" tabindex="-1" aria-hidden="true"><option value="royal">Кристальное святилище</option><option value="forest">Изумрудные земли</option><option value="frost">Ледяное королевство</option><option value="ember">Пепельная крепость</option><option value="sky">Забытый храм</option><option value="void">Разлом пустоты</option></select></section><div class="lobby-options"><label class="difficulty">Сложность <select id="difficulty"><option value="easy">Лёгкая</option><option value="normal">Обычная</option><option value="hard">Высокая</option></select></label><button type="button" id="lobby-help" aria-expanded="false" aria-controls="lobby-rules">Как играть</button></div>
+        <section class="arena-picker" aria-labelledby="arena-picker-title"><div class="arena-picker-head"><h2 id="arena-picker-title">Арена боя</h2><span class="arena-picker-note">Правила и размер одинаковы</span></div><div class="arena-cards" id="arena-cards" role="radiogroup" aria-labelledby="arena-picker-title"></div><p class="arena-picker-desc" id="arena-picker-desc" aria-live="polite"></p><select id="royal-world" class="arena-picker-select" aria-label="Тема арены" tabindex="-1" aria-hidden="true"><option value="royal">Кристальное святилище</option><option value="forest">Изумрудные земли</option><option value="frost">Ледяное королевство</option><option value="ember">Пепельная крепость</option><option value="sky">Забытый храм</option><option value="void">Разлом пустоты</option></select></section><div class="lobby-options"><label class="difficulty">Сложность <select id="difficulty"><option value="auto">Умная: бот подстраивается</option><option value="easy">Лёгкая</option><option value="normal">Обычная</option><option value="hard">Высокая</option></select></label><button type="button" id="lobby-help" aria-expanded="false" aria-controls="lobby-rules">Как играть</button></div>
         <div class="rules" id="lobby-rules" hidden><p><b>1</b> Перетащи руну на свою половину арены или выбери руну и коснись поля. Руны заряжаются сами.</p><p><b>2</b> Заполни шкалу святилища своим отрядом и удержи его хотя бы 6 секунд до конца 30-секундного периода — пробудится хранитель. Решает вес отряда, а не число бойцов; заклинание по кристаллу прерывает захват.</p><p><b>3</b> Разрушь ядро соперника! В последнюю минуту руны заряжаются вдвое быстрее.</p></div>
       </div>
     </section>
@@ -155,14 +156,14 @@
 <script src="towers.js?v=69"></script>
 <script src="character-models-37.js?v=67"></script>
 <script src="heroes-54.js?v=67"></script>
-<script src="characters.js?v=67"></script>
+<script src="characters.js?v=70"></script>
 <script src="battle-safe-silent-61.js?v=61"></script>
 <script src="battle-safe-sfx-37.js?v=37"></script>
 <script src="audio-37.js?v=69"></script>
 <script src="battlefield-332.js?v=69"></script>
 <script src="visual-34.js?v=34"></script>
 <script src="heroes-67.js?v=67"></script>
-<script src="kingdom-scene-35.js?v=35"></script>
+<script src="kingdom-scene-35.js?v=70"></script>
 <script src="royal-scene-37.js?v=66"></script>
 <script src="imperial-scene-37.js?v=37"></script>
 <script src="citadel-38.js?v=42"></script>
@@ -175,11 +176,13 @@
 <script src="lumen-55.js?v=56"></script>
 <script src="realms-66.js?v=66"></script>
 <script src="camera-38.js?v=39"></script>
-<script src="render3d.js?v=69"></script>
+<script src="render3d.js?v=70"></script>
 <script src="performance-332.js?v=69"></script>
-<script src="meta-62.js?v=68"></script>
-<script src="game.js?v=69"></script>
+<script src="meta-62.js?v=70"></script>
+<script src="campaign-70.js?v=70"></script>
+<script src="game.js?v=70"></script>
 <script src="meta-ui-62.js?v=68"></script>
+<script src="campaign-ui-70.js?v=70"></script>
 <script src="pvp-config-65.js?v=65"></script>
 <script src="pvp-65.js?v=66"></script>
 <script src="pwa.js?v=69"></script>
