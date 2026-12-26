@@ -26,13 +26,13 @@ window.CDCampaignUI = (() => {
   card.addEventListener('click', () => openMap());
   function refresh() {
     const st = C.next(S), done = !st, show = st || C.STAGES[C.STAGES.length - 1], total = C.total(S), chest = C.REALMS.findIndex((_, w) => C.chestReady(S, w));
-    card.style.backgroundImage = `linear-gradient(90deg,#0a1020f2 0%,#0a1020b8 48%,#0a102033 100%),url('${art(show.realm, 'card')}')`;
+    card.style.backgroundImage = `linear-gradient(90deg,#0d1733 6%,#0d1733c7 46%,#0d173314 100%),url('${art(show.realm, 'preview')}')`;
     card.style.setProperty('--rc', C.REALMS[show.w].c);
     card.classList.toggle('fresh', isNew()); card.classList.toggle('has-chest', chest >= 0);
     card.innerHTML = `<span class="cc-t"><small>${done ? 'Поход пройден' : `Поход · Мир ${show.w + 1} из 6`}</small><b>${done ? 'Все миры твои' : esc(show.n)}</b>
       <em>${chest >= 0 ? 'Сундук мира готов!' : done ? `Собери все звёзды: ${total} из 90` : isNew() ? 'Начни здесь: игра всё покажет' : show.boss ? 'Бой с боссом' : `Бой ${show.id.replace('-', '.')}`}</em></span>
       ${show.boss && !done ? `<img src="${boss(show.boss)}" alt="" width="120" height="120">` : ''}
-      <span class="cc-s">${STAR}<b>${total}</b></span>`;
+      <span class="cc-r"><span class="cc-s">${STAR}<b>${total}</b></span>${done ? '' : `<span class="cc-p" aria-hidden="true">${C.STAGES.filter(s => s.w === show.w).map(s => `<i class="${C.cleared(S, s.id) ? 'ok' : s.id === show.id ? 'now' : ''}${s.boss ? ' bs' : ''}"></i>`).join('')}</span>`}</span>`;
     card.setAttribute('aria-label', `Поход. ${done ? 'Пройден' : 'Следующий бой: ' + show.n}. Звёзд ${total} из 90. Открыть карту`);
     if (map && !map.hidden) drawMap();
   }
@@ -49,7 +49,7 @@ window.CDCampaignUI = (() => {
       const un = C.unlocked(S, s), cl = C.cleared(S, s.id), cur = nx && nx.id === s.id, n = C.stars(S, s.id), [x, y] = POS[i];
       return `<button type="button" class="c-node${s.boss ? ' boss' : ''}${cl ? ' done' : ''}${cur ? ' cur' : ''}${un ? '' : ' lock'}" data-camp="${s.id}" style="left:${x}%;top:${y}%" aria-label="${esc(`Бой ${s.id.replace('-', '.')}, ${s.n}. ${un ? cl ? `Пройден, звёзд ${n} из 3` : 'Доступен' : 'Закрыт'}`)}">
         <span class="cn-disc">${s.boss ? `<img src="${boss(s.boss)}" alt="" width="96" height="96" loading="lazy">` : un ? `<b>${i + 1}</b>` : ic('lock')}${s.boss && !un ? `<i class="cn-lock">${ic('lock')}</i>` : ''}</span>
-        ${cl ? starRow(n) : ''}${cur ? '<span class="cn-go">Играть</span>' : ''}${s.boss ? `<span class="cn-name">${esc(s.n)}</span>` : ''}</button>`;
+        ${C.runeOf(s) && !cl && !S.own.includes(C.runeOf(s)) ? `<i class="rune-art cn-rune" data-id="${C.runeOf(s)}" title="Новая руна: ${esc(CARDS[C.runeOf(s)].n)}"></i>` : ''}${cl ? starRow(n) : ''}${cur ? '<span class="cn-go">Играть</span>' : ''}${s.boss ? `<span class="cn-name">${esc(s.n)}</span>` : ''}</button>`;
     }).join('');
     return `<section class="c-realm${open ? '' : ' closed'}" data-realm="${w}" style="--rc:${R.c};--bg:url('${art(R.id, 'preview')}')">
       <header><div><small>Мир ${w + 1}</small><h3>${esc(R.n)}</h3></div>
@@ -97,12 +97,12 @@ window.CDCampaignUI = (() => {
     if (!C.unlocked(S, s)) { toast('Сначала пройди предыдущий бой'); return; }
     sheetId = id;
     const R = C.REALMS[s.w], m = C.mask(S, id), goals = C.goals(s), h = C.help(S, id), B = s.boss && C.BOSSES[s.boss], my = avgLevel(), el = map.querySelector('.cm-sheet');
-    const pay = [s.reward.win, s.reward.goal, s.reward.goal], reward = R.rune && s.boss && !(m & 1);
+    const pay = [s.reward.win, s.reward.goal, s.reward.goal], gift = C.runeOf(s), reward = gift && !(m & 1);
     el.innerHTML = `<div class="cs-card" style="--rc:${R.c}"><div class="cs-art" style="background-image:linear-gradient(180deg,#0a102000 30%,#0d1529 100%),url('${art(s.realm, 'preview')}')">${B ? `<img src="${boss(s.boss)}" alt="" width="150" height="150">` : ''}
         <button type="button" class="cs-x" data-camp-back aria-label="Закрыть">${ic('close')}</button><small>Бой ${s.id.replace('-', '.')} · ${esc(R.n)}</small><h3>${esc(s.n)}</h3></div>
       <div class="cs-body"><p class="cs-story">${esc(s.story)}</p>
       <ul class="cs-goals">${goals.map((g, i) => `<li class="${m & (1 << i) ? 'on' : ''}">${STAR}<span>${esc(g)}</span><em>${m & (1 << i) ? ic('check') : cube('+' + pay[i])}</em></li>`).join('')}</ul>
-      ${reward ? `<p class="cs-gift">${ic('gift')}<span>${S.own.includes(R.rune) ? `Награда за победу: ещё ${C.RUNE_CUBES} кубов` : `Награда за победу: новая руна «${esc(CARDS[R.rune].n)}»`}</span></p>` : ''}
+      ${reward ? `<p class="cs-gift">${ic('gift')}<span>${S.own.includes(gift) ? `Награда за победу: ещё ${C.RUNE_CUBES} кубов` : `Награда за победу: новая руна «${esc(CARDS[gift].n)}»`}</span></p>` : ''}
       ${B ? `<p class="cs-note">${ic('info')}<span>${esc(B.tip)}</span></p>` : R.rule ? `<p class="cs-note">${ic('info')}<span><b>${esc(R.ruleName)}.</b> ${esc(R.ruleText)}</span></p>` : ''}
       ${h ? `<p class="cs-note help">${ic('sparkle')}<span>Святилище помогает: враг медленнее на ${h * 8}%</span></p>` : ''}
       <div class="cs-foes"><div><small>Отряд врага · ур. ${s.lv}</small><div class="cs-deck">${s.deck.map(rune).join('')}</div></div><button type="button" class="cs-mine" data-camp-squad><small>Твой отряд · ур. ${my}</small><div class="cs-deck">${S.deck.map(rune).join('')}</div></button></div>
@@ -119,13 +119,13 @@ window.CDCampaignUI = (() => {
   const back = v => { try { if (v === undefined) return localStorage.getItem(BACK); if (v) localStorage.setItem(BACK, v); else localStorage.removeItem(BACK); } catch (_) { } return ''; };
   function restoreWorld() { const w = back(); if (w && window.CDRoyal && CDRoyal.select) CDRoyal.select(w); back(''); }
   async function launch(id) {
-    const s = C.BY[id]; if (!s || launching || !game.hidden || !C.unlocked(S, s)) return;
+    const gate = id && typeof id === 'object' ? id : null, s = gate || C.BY[id]; if (!s || launching || !game.hidden || (!gate && !C.unlocked(S, s))) return;   // 6.0: a gate of the Abyss comes as an object
     launching = true;
     try {
       if (s.boss && window.CDKingdom && CDKingdom.preload) await Promise.race([CDKingdom.preload(C.BOSSES[s.boss].skin), new Promise(r => setTimeout(r, 6000))]);
       if (window.CDRoyal && CDRoyal.select) { if (!back()) back(world() || 'royal'); CDRoyal.select(s.realm); }
       closeMap(); await null;                                         // leave a running click() on the same button first (nested ones are ignored)
-      C.launch(id); play.click();
+      C.launch(gate || id); play.click();
     } finally { launching = false; }
   }
   // «В БОЙ» on the home screen: a free battle. For a brand-new player it opens the guided first battle instead.
@@ -140,7 +140,8 @@ window.CDCampaignUI = (() => {
   leaveBattle = function () {
     const st = G && G.stage, done = G && G.done, go = after; after = null;
     const r = _leave.apply(this, arguments);
-    if (st) { hud(false); restoreWorld(); if (go) { openMap(go); openSheet(go); } else openMap(done && C.cleared(S, st.id) ? undefined : st.id); }
+    if (st && st.abyss) { hud(false); restoreWorld(); if (window.CDUpdate) CDUpdate.leftBattle(st, done); }
+    else if (st) { hud(false); restoreWorld(); if (go) { openMap(go); openSheet(go); } else openMap(done && C.cleared(S, st.id) ? undefined : st.id); }
     refresh(); return r;
   };
 
@@ -214,6 +215,7 @@ window.CDCampaignUI = (() => {
 
   /* ------------------------------------------------------------------ result */
   function resultBlock(r, g) {
+    if (r.abyss) return window.CDUpdate ? CDUpdate.resultBlock(r) : '';
     const s = r.stage, goals = C.goals(s), won = !!r.got.length;
     return `<div class="camp-res"><p class="cr-title">Поход ${s.id.replace('-', '.')} · ${esc(s.n)}</p>${won ? starRow(r.got.filter(Boolean).length, 'xl') : ''}
       <ul class="cs-goals">${goals.map((t, i) => { const had = (r.before && C.mask(S, s.id) & (1 << i)), on = won ? r.got[i] : had; return `<li class="${on ? 'on' : ''}">${STAR}<span>${esc(t)}</span><em>${on ? ic('check') : ''}</em></li>`; }).join('')}</ul>
@@ -225,10 +227,13 @@ window.CDCampaignUI = (() => {
   function onResult(g, r) {
     const res = $('#res'); res.classList.toggle('camp', !!r);
     again.textContent = !r ? labels[0] : r.got.length && r.next ? 'ДАЛЬШЕ' : r.got.length ? 'К КАРТЕ' : 'ЕЩЁ РАЗ'; rb.textContent = r ? 'К карте' : labels[1];
+    if (r && r.abyss && window.CDUpdate) [again.textContent, rb.textContent] = CDUpdate.resultLabels(r);
+    if (window.CDUpdate) CDUpdate.onResult(g, r);
     for (const k of ['guide', 'target', 'hand']) L[k].toggleAttribute('hidden', true);
   }
   again.onclick = function (e) {
     const r = G && G.campResult; if (!r) return plainAgain.call(this, e);
+    if (r.abyss) { leaveBattle(); return; }
     if (r.got.length) { after = r.next ? r.next.id : null; leaveBattle(); }
     else { const id = r.id; leaveBattle(); closeMap(); launch(id); }
   };

@@ -152,7 +152,7 @@
     const root = new T.Group(); root.name = 'Lumen 5.5'; base.root.add(root);
     const grade = grader(scene), contact = contactShadows(scene), lp = pools(root), sh = shafts(root), pt = particles(root);
     // pooled magic light (always present → no shader recompiles when it flashes)
-    const light = new T.PointLight(0xffffff, 0, 130, 2); light.userData.lumen = true; light.position.set(180, 40, 280); scene.add(light);
+    const light = new T.PointLight(0xffffff, 0, 130, 2); light.userData.lumen = true; light.position.set(180, 40, 280); if (!(window.CDQuality && CDQuality.buildProfile && CDQuality.buildProfile().id === 'low')) scene.add(light);   // LOW: flashes keep their glow on the ground, one light less for every pixel
     let lLife = 0, lDur = 1, lPeak = 0, lFollow = null;
     const tmpC = new T.Color();
     api = {

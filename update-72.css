@@ -1,0 +1,85 @@
+/* Светорун 6.0 — art of the new runes, «Врата Бездны», rune reveal, rival, battle feel, opening sections.
+   Uses the tokens of ui-64.css. */
+
+/* ---------- rune art (cards-72.webp: freeze priest gryphon / wall rally summoner; cards.webp for the older ten) ---------- */
+.rune-art{display:block;width:44px;aspect-ratio:1;border-radius:9px;border:1.5px solid #d9b46a;background:#1a2036 url('cards.webp?v=45') var(--p,0 0)/500% 200% no-repeat;box-shadow:0 0 0 1px #000}
+.rune-art[data-id="guard"]{--p:0% 0%}.rune-art[data-id="archer"]{--p:25% 0%}.rune-art[data-id="colossus"]{--p:50% 0%}.rune-art[data-id="imp"]{--p:75% 0%}.rune-art[data-id="mage"]{--p:100% 0%}
+.rune-art[data-id="hounds"]{--p:0% 100%}.rune-art[data-id="swarm"]{--p:25% 100%}.rune-art[data-id="brute"]{--p:50% 100%}.rune-art[data-id="meteor"]{--p:75% 100%}.rune-art[data-id="spark"]{--p:100% 100%}
+[data-id="freeze"]{--q:0% 0%}[data-id="priest"]{--q:50% 0%}[data-id="gryphon"]{--q:100% 0%}[data-id="wall"]{--q:0% 100%}[data-id="rally"]{--q:50% 100%}[data-id="summoner"]{--q:100% 100%}
+.rune-art:is([data-id="freeze"],[data-id="priest"],[data-id="gryphon"],[data-id="wall"],[data-id="rally"],[data-id="summoner"]),
+#app .card.mc:is([data-id="freeze"],[data-id="priest"],[data-id="gryphon"],[data-id="wall"],[data-id="rally"],[data-id="summoner"]) .mc-art,
+#hand .card.mc.bc:is([data-id="freeze"],[data-id="priest"],[data-id="gryphon"],[data-id="wall"],[data-id="rally"],[data-id="summoner"]) .mc-art{background:#1a2036 url('cards-72.webp?v=72') var(--q)/300% 200% no-repeat}
+#app .card:not(.mc):is([data-id="freeze"],[data-id="priest"],[data-id="gryphon"],[data-id="wall"],[data-id="rally"],[data-id="summoner"]) em,
+#app #ghost:is([data-id="freeze"],[data-id="priest"],[data-id="gryphon"],[data-id="wall"],[data-id="rally"],[data-id="summoner"]){background-image:url('cards-72.webp?v=72');background-position:var(--q);background-size:300% 200%}
+.av.av72{background:#1a2036 url('cards-72.webp?v=72') var(--p)/300% 200% no-repeat}
+#app #lobby-squad .squad-token.t72{background-image:url('cards-72.webp?v=72');background-size:300% 200%}
+.kingdom-35 .kingdom-portrait.p72[data-type="rune"]{background-image:url('cards-72.webp?v=72');background-size:300% 200%}
+.royal-36 .card:is([data-id="priest"],[data-id="wall"],[data-id="freeze"]){border-color:#9fd6ee}.royal-36 .card:is([data-id="gryphon"],[data-id="rally"]){border-color:#d8a37b}.royal-36 .card[data-id="summoner"]{border-color:#7fcdb8}
+#cards .mc .mc-stat.heal i{background:#7dffa0;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z'/%3E%3C/svg%3E")}
+#cards .mc .mc-stat.frz i{background:#9fdcff;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 2h12v4l-4 6 4 6v4H6v-4l4-6-4-6Z'/%3E%3C/svg%3E")}
+#cards .mc .mc-stat.spd i{background:#ffd66e;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 4l8 8-8 8Zm9 0 8 8-8 8Z'/%3E%3C/svg%3E")}
+.forge-btn.camp{background:linear-gradient(#3a7fa3,#1b4664)!important;border-color:#bfefff!important;color:#eafcff!important}
+
+/* ---------- home: next rune, Abyss ---------- */
+#app .next-rune{display:flex;align-items:center;gap:11px;width:100%;min-height:56px;padding:6px 12px 6px 7px;border:1.5px solid #6fb7dd;border-radius:var(--cd-r-md,12px);background:linear-gradient(90deg,#17304a,#101a30);color:var(--cd-text);text-align:left}
+.next-rune[hidden]{display:none!important}.next-rune .rune-art{flex:none;border-color:#9fe4ff}.next-rune span{display:grid;gap:1px;flex:1;min-width:0}.next-rune small{color:#9fdcff;font:700 11.5px var(--cd-ui)}.next-rune b{color:#fff;font:700 17px/1.15 var(--cd-display)}
+.next-rune em{flex:none;max-width:38%;color:#ffe3a0;font:700 13px/1.25 var(--cd-ui);font-style:normal;text-align:right}
+#app .abyss-card{min-height:76px;border-color:#a06be0;background:radial-gradient(120% 160% at 88% 40%,#8b3ff066 0,#3a146d66 32%,#0000 60%),linear-gradient(90deg,#0e0a1e 0,#0e0a1ecc 45%,#0e0a1e33 100%),#160c2c url('arena-card-void-66.webp') center/cover no-repeat}
+.abyss-card[hidden]{display:none!important}.abyss-card small{color:#d9b0ff}.abyss-card .cc-s svg.cdi{width:16px;height:16px}.abyss-card.locked{filter:saturate(.55) brightness(.82)}
+
+/* ---------- the run ---------- */
+#abyss{position:fixed;inset:0;z-index:41;display:flex;flex-direction:column;background:#0b0717;color:var(--cd-text)}#abyss[hidden]{display:none}
+#abyss::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0b0717 0,#0b071766 24%,#0b0717d9 62%,#0b0717 100%),var(--bg) center top/cover no-repeat;opacity:.85}
+#abyss .ab-body{position:relative;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px 16px calc(24px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.ab-top{display:flex;align-items:center;justify-content:space-between}.ab-lives{display:inline-flex;gap:6px}.ab-lives i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1.5px solid #5a4a78;background:#120c22;color:#4d4166}.ab-lives i.on{border-color:#a9efff;background:radial-gradient(circle,#2a7fb0,#123250);color:#eafcff;box-shadow:0 0 12px #5fd8ff88}.ab-lives svg{width:18px;height:18px}
+.ab-best{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;border:1px solid #c9a25c;background:#1a1230d9;color:#ffe3a0;font:700 14px var(--cd-ui)}.ab-best svg{width:17px;height:17px}.ab-best b{font-size:17px;color:#fff}
+.ab-hero{margin:auto 0;display:grid;gap:10px;padding:8vh 0 0}.ab-hero h3,.ab-gate h3,.ab-choose{margin:0;color:var(--cd-gold-100);font:700 29px/1.12 var(--cd-display);text-wrap:balance}.ab-hero p{margin:0;color:#e2dcf2;font:500 16px/1.5 var(--cd-ui);max-width:34em}
+#abyss .ab-pay{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#ffe3a0;font-weight:700}
+.ab-gate{position:relative;margin:auto 0;padding:7vh 0 0;display:grid;gap:5px}.ab-gate>small{color:#d9b0ff;font:700 14px var(--cd-ui)}.ab-gate h3{font-size:42px}.ab-gate>b{color:#fff;font:700 18px var(--cd-ui)}.ab-gate>p{margin:0;color:#ddd6ee;font:500 15.5px/1.45 var(--cd-ui);max-width:32em}
+.ab-gate.boss>img{position:absolute;right:-8px;top:-9vh;width:min(46vw,210px);height:auto;filter:drop-shadow(0 6px 18px #000c)}.ab-gate.boss h3{font-size:38px}.ab-gate.boss>small{color:#ff9f8a}
+.ab-foe{margin-top:8px}.ab-foe>small{color:#b9aecf;font:600 13px var(--cd-ui)}.ab-foe .cs-deck{margin-top:5px;display:flex;gap:7px}.ab-foe .rune-art{width:44px}.ab-foe .c-rune{width:44px;height:44px;flex:none}
+#abyss .ab-go{width:100%;min-height:58px;font-size:21px}.ab-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ab-row .plain{min-height:46px;padding:8px;font:600 14px var(--cd-ui)}
+.ab-choose{text-align:center;padding-top:2vh}.ab-gifts{display:grid;gap:12px}
+.ab-gift{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:92px;padding:12px 14px;border:2px solid #8fa3c4;border-radius:14px;background:linear-gradient(135deg,#243352,#10182b);color:var(--cd-text);text-align:left;animation:abIn .42s cubic-bezier(.2,.9,.3,1.25) calc(var(--i)*90ms) backwards;transition:transform .25s,opacity .25s,box-shadow .25s}
+@keyframes abIn{from{opacity:0;transform:translateY(26px) scale(.94)}}
+.ab-gift.r1{border-color:#59b8ff;background:linear-gradient(135deg,#163f6b,#0d1a33)}.ab-gift.r2{border-color:#ffc857;background:linear-gradient(135deg,#6a3d10,#2a1330);box-shadow:0 0 22px #ffb84a55}
+.ab-gift>i{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;border:1.5px solid currentColor;color:#cfdaf0;background:#0a1122}.ab-gift.r1>i{color:#8fd3ff}.ab-gift.r2>i{color:#ffd77a}.ab-gift>i svg{width:32px;height:32px}
+.ab-gift span{display:grid;gap:2px}.ab-gift small{color:#aebbd6;font:600 12.5px var(--cd-ui)}.ab-gift.r1 small{color:#8fd3ff}.ab-gift.r2 small{color:#ffd77a}.ab-gift b{color:#fff;font:700 19px/1.15 var(--cd-display)}.ab-gift em{color:#dfe5f2;font:500 15px/1.35 var(--cd-ui);font-style:normal}
+#abyss.picked .ab-gift{opacity:.25;transform:scale(.95)}#abyss.picked .ab-gift.on{opacity:1;transform:scale(1.04);box-shadow:0 0 36px #ffe08aaa}
+.ab-bag small{color:#b9aecf;font:600 13px var(--cd-ui)}.ab-bag ul{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 0;padding:0;list-style:none}.ab-bag li{display:flex;align-items:center;gap:5px;padding:5px 10px 5px 7px;border-radius:99px;border:1px solid #6d7fa3;background:#141d33d9;font:600 13px var(--cd-ui);color:#e4eaf6}.ab-bag li.r1{border-color:#59b8ff}.ab-bag li.r2{border-color:#ffc857}.ab-bag svg{width:16px;height:16px}.ab-bag b{color:#ffe08a}
+.ab-res{display:grid;justify-items:center;gap:8px}.ab-record{display:flex;align-items:center;gap:7px;margin:0;color:#ffe08a;font:700 19px var(--cd-display)}.ab-record svg{width:22px;height:22px}.ab-record.over{color:#ffb3a0;font-size:16px}
+
+/* ---------- rune reveal and news ---------- */
+#rune-reveal,#news-60{position:fixed;inset:0;z-index:70;display:grid;place-items:center;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 36%,#29406ff2 0,#0b1022f7 62%);color:#fff;text-align:center}
+#rune-reveal[hidden]{display:none}.rr-rays{position:absolute;left:50%;top:34%;width:150vmax;height:150vmax;margin:-75vmax;background:repeating-conic-gradient(#ffe9a018 0 9deg,#0000 9deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,#0000 46%);mask:radial-gradient(circle,#000 0,#0000 46%);animation:rrSpin 34s linear infinite;pointer-events:none}@keyframes rrSpin{to{transform:rotate(1turn)}}
+.rr-in,.nw-in{position:relative;display:grid;justify-items:center;gap:9px;width:100%;max-width:370px}.rr-in>small,.nw-in>small{color:#9fe4ff;font:700 15px var(--cd-ui)}
+.rr-card{perspective:900px}.rr-card .rune-art{width:min(52vw,210px);border-width:3px;border-radius:18px;box-shadow:0 0 0 2px #000,0 0 46px #7fd8ffaa;animation:rrFlip .85s cubic-bezier(.2,.8,.25,1.12) backwards}@keyframes rrFlip{from{transform:rotateY(-200deg) scale(.4);opacity:0}}
+.rr-in h2{margin:4px 0 0;color:#ffe9b0;font:700 34px/1.1 var(--cd-display)}.rr-role{padding:3px 12px;border-radius:99px;border:1px solid #7fc8ee;color:#cdefff;font:600 13px var(--cd-ui)}.rr-in p,.nw-in p{margin:2px 0 8px;color:#e3e9f6;font:500 16px/1.45 var(--cd-ui);text-wrap:pretty}
+.rr-in .big,.nw-in .big{width:100%;min-height:56px;font-size:19px}.rr-in .plain{width:100%;min-height:46px}
+.rr-swap{width:100%}.rr-swap[hidden]{display:none}.rr-swap small{color:#ffe3a0;font:700 15px var(--cd-ui)}.rr-swap>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.rr-swap button{display:grid;gap:5px;justify-items:center;padding:6px 3px;border:1.5px solid #8fe6ff;border-radius:12px;background:#12203a;color:#fff;font:600 12px/1.15 var(--cd-ui)}.rr-swap .rune-art{width:100%}#rune-reveal.swap .rr-card .rune-art{width:120px;animation:none}
+.nw-in h2{margin:0;color:#ffe9b0;font:700 27px/1.15 var(--cd-display);text-wrap:balance}.nw-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;margin:6px 0}.nw-row span{display:grid;gap:5px;justify-items:center;font:600 13.5px var(--cd-ui)}.nw-row .rune-art{width:100%}.nw-row span.on b::after{content:' ✓';color:#7dffa0}
+.cn-rune{position:absolute;right:-13px;top:-9px;z-index:2;width:34px;border-color:#9fe4ff;box-shadow:0 0 0 1px #000,0 0 12px #7fd8ffcc;animation:cnRune 1.6s ease-in-out infinite alternate}@keyframes cnRune{to{transform:translateY(-3px)}}
+.c-node.lock .cn-rune{animation:none;filter:saturate(.6)}
+
+#news-60{z-index:2000;background:radial-gradient(circle at 50% 36%,#29406f 0,#0b1022 62%)}
+#news-60 .big{border:1.5px solid #ffe9b0;border-radius:12px;background:linear-gradient(#ffe2a0,#d9a64c 55%,#b67d2f);color:#2a1a08;font:800 20px var(--cd-ui);cursor:pointer}
+#rune-reveal .plain,#abyss .plain{border:1.5px solid #7f93b8;border-radius:12px;background:#131d33e6;color:#e6ecf8;font:600 15px var(--cd-ui);cursor:pointer}#rune-reveal .big,#news-60 .big,#abyss .big{text-shadow:0 1px 0 #fff6}
+@media(max-height:900px){#app .lobby-stage{max-height:39dvh}}
+/* ---------- battle: rival, series, alarm ---------- */
+#rival{position:absolute;left:8px;top:8px;z-index:7;display:flex;align-items:center;gap:9px;max-width:min(74%,300px);padding:6px 13px 6px 6px;border:1.5px solid #b77bea;border-radius:14px;background:#1a0f2be8;color:#fff;opacity:0;transform:translateX(-24px);transition:opacity .22s,transform .3s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
+#rival.on{opacity:1;transform:none}#rival .rune-art{flex:none;width:42px;border-color:#d9a8ff}#rival small{display:block;color:#dcb4ff;font:700 12px var(--cd-ui)}#rival p{margin:1px 0 0;font:600 14px/1.25 var(--cd-ui)}
+#streak{position:absolute;left:0;right:0;top:61%;z-index:7;text-align:center;opacity:0;pointer-events:none;color:#fff;font:800 26px/1 var(--cd-display);text-shadow:0 0 3px #000,0 2px 0 #4a2a00,0 3px 12px #000}
+#streak.on{animation:stPop 1.25s ease-out}#streak.t1{color:#bdf1ff}#streak.t2{color:#ffdf80;font-size:31px}#streak.t3{color:#ffb070;font-size:36px}@keyframes stPop{0%{opacity:0;transform:scale(.5)}14%{opacity:1;transform:scale(1.16)}26%{transform:scale(1)}72%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+#core-alarm{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;box-shadow:inset 0 0 46px 7px #ff2a2ab0;transition:opacity .4s}#core-alarm.on{animation:coreBeat 1.25s ease-in-out infinite}#core-alarm.hard{animation-duration:.72s}@keyframes coreBeat{0%,100%{opacity:.12}40%{opacity:.75}}
+
+/* ---------- sections open one by one ---------- */
+#app.living-lobby>nav button.nav-lock{opacity:.5;filter:saturate(.3)}#app.living-lobby>nav button.nav-lock .nv-ic::after{content:'';position:absolute;right:2px;bottom:0;width:15px;height:15px;background:#ffd98a;-webkit-mask:var(--lk) center/contain no-repeat;mask:var(--lk) center/contain no-repeat;--lk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h2v11H5V10Zm2 0h6V7a3 3 0 0 0-6 0Z'/%3E%3C/svg%3E")}
+#app.living-lobby>nav button.nav-new .nv-ic::after{content:'';position:absolute;right:3px;top:1px;width:11px;height:11px;border-radius:50%;background:#7dffa0;box-shadow:0 0 0 2px #0b1022,0 0 10px #7dffa0;animation:coreBeat 1.4s ease-in-out infinite;opacity:1}
+#app.newbie #lobby-edit,#app.newbie #rsquad,#app.newbie .lobby-squad-row{display:none}#app.early #home-dash{display:none}
+@media(prefers-reduced-motion:reduce){.rr-rays,.rr-card .rune-art,.ab-gift,.cn-rune,#core-alarm.on,#streak.on{animation-duration:.01s!important;animation-iteration-count:1!important}#core-alarm.on{opacity:.45}#rival{transition:none}}
+
+/* Светорун: one-line wordmark, the «О» is the rune ring with the crystal from the app icon */
+#app .lobby-brand h1.sr-logo{display:flex;justify-content:center;align-items:center;gap:.03em;font-size:clamp(34px,12.2vw,60px)!important;line-height:1;letter-spacing:.02em;margin:6px 0 7px;background:none;white-space:nowrap}
+#app .sr-logo span{background:linear-gradient(180deg,#fff6d6 12%,#f3cf7e 46%,#b98236 68%,#ffe6a6 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#app .sr-logo .sr-o{flex:none;width:.94em;height:.94em;overflow:visible}
+@media(max-height:650px){#app .lobby-brand h1.sr-logo{font-size:clamp(30px,10vw,44px)!important;margin:3px 0 4px}}

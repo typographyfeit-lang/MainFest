@@ -1,0 +1,20 @@
+/* Светорун 6.1.2 · build 76 — nothing works for nobody.
+   1. During a battle the menu lies under it. It used to keep drawing its cards, lights and waves although nobody could
+      see them; now it rests until the player comes home (menu-74.js sets .in-battle).
+   2. The battle bars get layers of their own: a small bar that moves no longer makes the whole screen repaint.
+   3. Low graphics: no full-screen blend over the arena, no endless glows on the cards. */
+#app.in-battle>header,#app.in-battle>main,#app.in-battle>nav,#app.in-battle>#menu-scene{visibility:hidden!important;content-visibility:hidden}
+#app.in-battle>header *,#app.in-battle>main *,#app.in-battle>nav *,#app.in-battle>nav *::after,#app.in-battle>nav *::before{animation-play-state:paused!important}
+#game>#hud,#game>#bar,#game>#hand{will-change:transform}
+html[data-gfx="low"] #lumen-55-haze{display:none!important}
+html[data-gfx="low"] #hand .card.mc.bc::before{animation:none!important}
+html[data-gfx="low"] #hand .cooldown-track i,html[data-gfx="low"] #hud i,html[data-gfx="low"] #el{transition:none!important}
+html[data-gfx="low"] #bar #el{animation:none!important}
+html[data-gfx="low"] #bar::after{transition:none!important}
+html[data-gfx="low"] #hand .card.lock{filter:none!important}
+html[data-gfx="low"] #pausemenu{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#0c0819e6!important}
+/* 4. Low graphics, menu: a glow that breathes repaints its whole card 60 times a second; here it simply shines. */
+html[data-gfx="low"] .camp-card.fresh{animation:none!important;box-shadow:0 0 0 1px #000,0 0 18px 1px #6fd3ff80!important}
+html[data-gfx="low"] .realm-new{animation:none!important;box-shadow:0 0 12px rgba(164,107,255,.8)!important}
+html[data-gfx="low"] .wl-m>svg:first-child{animation:none!important}
+html[data-gfx="low"] .arena-peek{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}

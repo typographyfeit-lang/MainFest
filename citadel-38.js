@@ -21,7 +21,7 @@
    * Limits kept from 3.9 so camera, combat and picking are untouched:
    *   core: footprint ≤ ±42, weapon (bolt) at y=80 over the tower centre (render3d heightOf)
    *   side: footprint ≤ ±18.5, weapon (bolt) at y=40 over the tower centre                     */
-  const BANNER=['#2563d9','#d2362c'];
+  const BANNER=['#2563d9','#8a34c8'];   // 6.0: violet = enemy everywhere (rings, bars, roofs, banners)
   const bannerCloth=BANNER.map((c,team)=>new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.92,alphaTest:.5,map:A.texture(128,192,(g,w,h)=>{
     g.fillStyle=c;g.fillRect(0,0,w,h);const sh=g.createLinearGradient(0,0,0,h);sh.addColorStop(0,'rgba(255,255,255,.10)');sh.addColorStop(1,'rgba(0,0,0,.30)');g.fillStyle=sh;g.fillRect(0,0,w,h);
     for(let x=0;x<w;x+=6){g.fillStyle=x%12?'rgba(0,0,0,.05)':'rgba(255,255,255,.04)';g.fillRect(x,0,3,h)}

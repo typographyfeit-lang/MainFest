@@ -9,10 +9,11 @@
 const CDHeroes67 = typeof THREE !== 'undefined' && typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() => {
   const A = ArenaArt3D, T = A.T, params = new URLSearchParams(location.search);
   const enabled = params.get('heroes') !== '0';
-  const IDS = ['guard', 'archer', 'colossus', 'imp', 'mage', 'hounds', 'swarm', 'brute'], SKINS = ['titan', 'dragon', 'phoenix', 'frost'];
+  const IDS = ['guard', 'archer', 'colossus', 'imp', 'mage', 'hounds', 'swarm', 'brute'], NEW = ['priest', 'gryphon', 'wall', 'summoner'], SKINS = ['titan', 'dragon', 'phoenix', 'frost'];
   const map = {};
   // royal-scene-37 wraps the loader later (outer) and renames '-unit' to '-imperial-37', so both names map here.
   for (const id of IDS) { map[id + '-unit'] = id + '-hero-67'; map[id + '-imperial-37'] = id + '-hero-67'; }
+  for (const id of NEW) map[id + '-unit'] = id + '-hero-72';   // 6.0 characters (same workshop, same atlas)
   for (const s of SKINS) map['guardian-' + s + '-35'] = 'guardian-' + s + '-67';
   const stats = { loaded: [], fallback: [], materials: 0 };
 
@@ -82,7 +83,7 @@ const CDHeroes67 = typeof THREE !== 'undefined' && typeof ArenaArt3D !== 'undefi
     float sun = pow( max( dot( R, uSun ), 0.0001 ), 48.0 );
     totalEmissiveRadiance += ( env * ( 0.5 + 0.12 * uRank ) + vec3( 2.3, 2.0, 1.5 ) * sun ) * diffuseColor.rgb * vTile.y * ( 1.0 - 0.45 * roughnessFactor );
     totalEmissiveRadiance += diffuseColor.rgb * vTile.z * ( 0.9 + 0.5 * fres );
-    totalEmissiveRadiance += uRim * fres * 0.3;
+    totalEmissiveRadiance += uRim * fres * 0.45;
   }`);
     };
     m.customProgramCacheKey = () => 'hero67';

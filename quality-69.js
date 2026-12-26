@@ -7,17 +7,25 @@
    (its own key cd-gfx-v69). Loaded before art.js / render3d.js so every module builds with the same profile.
    ?gfx=low|medium|high (or the older ?quality=) forces a profile for testing; ?fps=30|60|90 forces the cap. */
 (() => {
+  // Build 76: some Android phones (Redmi Note 12, Adreno 610) hang the graphics chip when textures are painted on 2D
+  // canvases with GPU acceleration. There they are painted by the processor. The app does it in native-android.js.
+  if (/Android/i.test(navigator.userAgent) && !window.CDNative) {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, options) { return get.call(this, type, type === '2d' ? { ...options, willReadFrequently: true } : options); };
+  }
   const KEY = 'cd-gfx-v69', VERSION = 1, TIERS = ['low', 'medium', 'high'];
   const params = new URLSearchParams(location.search);
   const now = () => performance.now();
   // Starting budgets from the brief. Real measurements on the device (governor below) take priority.
   // HIGH keeps a static (architecture) shadow map: per-frame unit shadows doubled the draw calls (measured 336 vs ~230).
   const PROFILES = {
-    low: { id: 'low', label: 'Низкая', scale: [.65, .75], maxPR: 1, aa: false, shadow: 0, shadowType: 'none', unitShadows: false, level: 0, fps: 30,
-      budget: { calls: 100, tris: 80000 }, textures: 1024, note: 'Стабильные 30 кадров, без теней, меньше частиц' },
-    medium: { id: 'medium', label: 'Средняя', scale: [.80, .90], maxPR: 1.25, aa: true, shadow: 1024, shadowType: 'pcf', unitShadows: false, level: 1, fps: 60,
+    // Build 76: measured on a Redmi Note 12, the number of parts per frame was the limit, not the number of pixels. The still
+    // arena is one picture now (plate-76.js), so every profile draws much sharper than before (LOW was 0.75 of a CSS pixel).
+    low: { id: 'low', label: 'Низкая', scale: [.75, 1], maxPR: 1.75, aa: false, shadow: 0, shadowType: 'none', unitShadows: false, level: 0, fps: 30,
+      budget: { calls: 100, tris: 80000 }, textures: (navigator.deviceMemory || 4) >= 4 ? 1536 : 1024, note: 'От 30 до 60 кадров, без теней, меньше частиц' },
+    medium: { id: 'medium', label: 'Средняя', scale: [.75, 1], maxPR: 2, aa: true, shadow: 1024, shadowType: 'pcf', unitShadows: false, level: 1, fps: 60,
       budget: { calls: 130, tris: 150000 }, textures: 2048, note: '60 кадров, тени 1024, средняя плотность эффектов' },
-    high: { id: 'high', label: 'Высокая', scale: [.90, 1], maxPR: 1.5, aa: true, shadow: 2048, shadowType: 'pcfsoft', unitShadows: false, level: 2, fps: 60,
+    high: { id: 'high', label: 'Высокая', scale: [.80, 1], maxPR: 2.5, aa: true, shadow: 2048, shadowType: 'pcfsoft', unitShadows: false, level: 2, fps: 60,
       budget: { calls: 180, tris: 250000 }, textures: 2048, note: '60 кадров (90 на экранах 90 Гц), тени 2048, все эффекты' }
   };
 
@@ -119,16 +127,44 @@
     info.cap = cap; info.tier = TIERS[Math.min(tier, cap)];
     return info;
   }
-  function deviceKey() { return [navigator.userAgent, screen.width + 'x' + screen.height, (devicePixelRatio || 1).toFixed(2)].join('|'); }
+  // Build 76, Android app: WebView draws the page and WebGL in one place, so a throw-away test context that is
+  // opened and killed during the first frames can stop the whole picture. The app never runs that test: it starts
+  // LOW and learns the name of the GPU from the battle's own context (learnGpu); the next launch uses it.
+  const inApp = !!(window.CDNative && CDNative.platform === 'android');
+  function detectInApp() {
+    return { at: Date.now(), key: deviceKey(), gpu: '', webgl2: false, maxTex: 0, dm: navigator.deviceMemory || null, cores: navigator.hardwareConcurrency || null,
+      screen: [screen.width, screen.height, +(devicePixelRatio || 1).toFixed(2)], bench: null, gpuTier: null, tier: 'low', cap: 0, reason: ['первый запуск приложения'] };
+  }
+  function learnGpu() {
+    if (!inApp || !store.auto || store.auto.gpu) return;
+    try {
+      const gl = typeof V !== 'undefined' && V.ok && document.querySelector('#cv').getContext('webgl2') || document.querySelector('#cv').getContext('webgl'); if (!gl) return;
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info'), a = store.auto;
+      a.gpu = String(gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '').slice(0, 80); if (!a.gpu) return;
+      a.gpuTier = gpuClass(a.gpu); a.webgl2 = true; a.cap = a.gpuTier === 2 && !(a.dm && a.dm <= 4) ? 2 : a.gpuTier === 1 ? 1 : 0;
+      a.tier = a.cap ? 'medium' : 'low'; a.reason = [a.gpu]; save();
+    } catch (_) {}
+  }
+  function deviceKey() { return [navigator.userAgent, screen.width + 'x' + screen.height, (devicePixelRatio || 1).toFixed(2)].join('|') + (window.CDNative && CDNative.platform === 'android' ? '|app' : ''); }
 
   const forced = TIERS.includes(params.get('gfx')) ? params.get('gfx') : TIERS.includes(params.get('quality')) ? params.get('quality') : null;
   // Detection runs once per device/browser version; a forced test URL never runs it.
   if (!forced && (!store.auto || store.auto.key !== deviceKey())) {
-    const t0 = now(); store.auto = detect(); store.auto.detectMs = Math.round(now() - t0); store.learn = { strikes: 0, good: 0, fps90: 0 }; save();
+    const t0 = now(); store.auto = inApp ? detectInApp() : detect(); store.auto.detectMs = Math.round(now() - t0); store.learn = { strikes: 0, good: 0, fps90: 0 }; save();
   }
   const auto = store.auto || { tier: 'medium', cap: 2, reason: [] };
   const tier = forced || (store.mode === 'auto' ? auto.tier : store.mode);
   let prof = PROFILES[tier];
+  // Build 76, LOW only: the same materials and lights, but without the physically exact highlights, which cost a budget
+  // GPU several times more than the colour itself. The saved time goes into a sharper picture.
+  function swiftShading() {
+    const C = window.THREE && THREE.ShaderChunk; if (!C || !C.lights_physical_pars_fragment) return;
+    const p = C.lights_physical_pars_fragment, i = p.indexOf('void RE_Direct_Physical('), j = p.indexOf('\n}', i), f = C.lights_physical_fragment, k = f.indexOf('material.diffuseColor'), e = f.indexOf('#ifdef REFLECTIVITY');
+    if (i < 0 || j < 0 || k < 0 || e < 0) return;
+    C.lights_physical_pars_fragment = p.slice(0, i) + 'void RE_Direct_Physical( const in IncidentLight directLight, const in GeometricContext geometry, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {\n\treflectedLight.directDiffuse += saturate( dot( geometry.normal, directLight.direction ) ) * directLight.color * material.diffuseColor;' + p.slice(j);
+    C.lights_physical_fragment = f.slice(0, k) + 'material.diffuseColor = diffuseColor.rgb * ( 1.0 - metalnessFactor * .4 );\nmaterial.specularRoughness = 1.0;\n' + f.slice(e);
+  }
+  if (prof.id === 'low' && params.get('swift') !== '0') swiftShading();
 
   /* ------------------------------------------------------------------ live state */
   const ladder = [];                                   // governor steps below the profile's starting point
@@ -141,7 +177,7 @@
   }
   buildLadder();
   let step = 0, sessionStep = 0;                       // 0 = profile as designed; n = n ladder steps applied
-  let battleApi = null, contextLost = false, lostAt = 0, failures = 0, displayHz = 0;
+  let shadowsLive = PROFILES[tier].shadow > 0, battleApi = null, contextLost = false, lostAt = 0, failures = 0, displayHz = 0;
   const rafGaps = [];
   const forcedFps = ['30', '60', '90'].includes(params.get('fps')) ? +params.get('fps') : 0;
 
@@ -158,20 +194,37 @@
     return { scale, shadows, level, fps };
   }
   let osCapped = false, frozen = false;   // frozen: test hook, governor off
+  // Build 76: LOW starts every phone at a steady 30 and moves to 60 by itself while there is clearly room for it.
+  // If 60 does not hold for 4 seconds it goes back to 30 (sharpness is not touched) and waits longer before the next try.
+  const fast = { on: false, easy: 0, hard: 0, fails: 0 };
+  const canFast = () => prof.fps === 30 && store.fps === 'auto' && !forcedFps && !osCapped && displayHz >= 55;
+  function paceFast(fps, page, work) {
+    if (!canFast()) { if (fast.on) { fast.on = false; invalidate(); } return false; }
+    if (fast.on) {
+      fast.hard = fps < 46 ? fast.hard + 1 : 0;
+      if (fast.hard >= 2) { fast.on = false; fast.easy = fast.hard = 0; fast.fails++; slow = good = 0; W.nextDraw = 0; invalidate(); renderNote(); }
+      return true;
+    }
+    fast.easy = page >= 50 && work < 9.5 && fps > 28 ? fast.easy + 1 : 0;
+    if (fast.fails < 4 && fast.easy >= 2 + fast.fails * 6) { fast.on = true; fast.easy = fast.hard = 0; slow = good = 0; W.nextDraw = 0; invalidate(); renderNote(); return true; }
+    return false;
+  }
   function baseFps() {
     if (forcedFps) return forcedFps;
     if (store.fps !== 'auto') return +store.fps === 90 && !hz90() ? 60 : +store.fps;
     if (prof.id === 'high' && hz90() && store.learn.fps90 >= 1) return 90;
-    return prof.fps;
+    return prof.fps === 30 && fast.on ? 60 : prof.fps;
   }
   const hz90 = () => displayHz >= 85 && displayHz <= 100;
   const pixelRatio = (scale = current().scale) => Math.max(.5, +(Math.min(window.devicePixelRatio || 1, prof.maxPR) * scale).toFixed(3));
 
-  function apply() {
+  // Build 75: switching shadows makes WebGL rebuild every material (seconds on a weak phone), so it happens
+  // only outside a running battle: the governor's "shadows" step waits for the next loading screen.
+  function apply(shadowsToo = !battleStart) {
     invalidate();
     const c = current();
     if (battleApi) {
-      try { battleApi.setPixelRatio(pixelRatio(c.scale)); battleApi.setShadows(c.shadows, prof); } catch (e) { console.warn('CDQuality apply:', e.message); }
+      try { battleApi.setPixelRatio(pixelRatio(c.scale)); if (shadowsToo) { battleApi.setShadows(c.shadows, prof); shadowsLive = c.shadows; } } catch (e) { console.warn('CDQuality apply:', e.message); }
     }
     document.documentElement.dataset.gfx = prof.id;
     renderNote();
@@ -180,14 +233,15 @@
   /* ------------------------------------------------------------------ governor (battle only) */
   // 2-second windows. Down: 3 struggling windows in a row and ≥8 s since the last change.
   // Up: 10 windows with headroom in a row and ≥20 s since the last change. Never above the profile.
-  const W = { start: 0, frames: 0, work: 0, jank: 0, lastDraw: 0, nextDraw: 0, lastRaf: 0, hzTick: 0 };
+  const W = { start: 0, raf: 0, frames: 0, work: 0, jank: 0, lastDraw: 0, nextDraw: 0, lastRaf: 0, hzTick: 0 };
   let slow = 0, good = 0, changedAt = 0, battleStart = 0, probing = null, windows = 0, headroomWindows = 0, fpsSum = 0;
   let lastFps = 0, lastWork = 0;
   function windowDone(t) {
     const secs = (t - W.start) / 1000, fps = W.frames / Math.max(.001, secs), c = current(), target = Math.min(c.fps, displayHz || 60);
     const work = W.work / Math.max(1, W.frames), budgetMs = 1000 / target;
     lastFps = +fps.toFixed(1); lastWork = +work.toFixed(2);
-    W.start = t; W.frames = 0; W.work = 0; W.jank = 0;
+    const page = W.raf / Math.max(.001, secs);
+    W.start = t; W.raf = W.frames = 0; W.work = 0; W.jank = 0;
     if (t - battleStart < 3500 || frozen) return;      // shader compilation and intro
     windows++; fpsSum += fps;
     const struggling = fps < target * .85, headroom = fps >= target * .95 && work < budgetMs * .45;
@@ -200,12 +254,14 @@
       }
       return;
     }
+    if (paceFast(fps, page, work)) return;
     slow = struggling ? slow + 1 : 0; good = headroom ? good + 1 : 0;
     if (c.fps > 60 && slow >= 2) { store.learn.fps90 = 0; save(); slow = 0; changedAt = t; apply(); return; }   // 90 not held → 60
     if (slow >= 3 && t - changedAt >= 8000 && step < ladder.length && !osCapped) {
       const steady30 = Math.abs(fps - 30) < 1.6 && displayHz >= 55 && work < budgetMs * .3 && step === 0;
       if (steady30) probing = { at: t, fps, step };
-      step++; slow = good = 0; changedAt = t; apply();
+      step++; if (step < ladder.length && ladder[step - 1].kind === 'shadows') step++;   // no effect until the next battle: take the next step too
+      slow = good = 0; changedAt = t; apply();
     } else if (good >= 10 && t - changedAt >= 20000 && step > 0) {
       step--; slow = good = 0; changedAt = t; apply();
     }
@@ -278,8 +334,8 @@
     const frame = V.frame, begin = V.begin, stop = V.stop;
     V.begin = function (state) {
       step = Math.max(0, sessionStep - 1); slow = good = 0; probing = null; osCapped = false; windows = headroomWindows = 0; fpsSum = 0;
-      battleStart = changedAt = now(); W.start = battleStart; W.frames = W.work = 0; W.lastDraw = 0; W.nextDraw = 0; failures = 0;
-      apply();
+      battleStart = changedAt = now(); W.start = battleStart; W.raf = W.frames = W.work = 0; fast.easy = fast.hard = 0; if (fast.fails) fast.fails--; W.lastDraw = 0; W.nextDraw = 0; failures = 0;
+      apply(true);
       const r = begin.call(this, state);
       if (battleApi && battleApi.scene) capTextures(battleApi.scene, prof.textures);
       return r;
@@ -296,6 +352,7 @@
       }
       const active = !!state && !state.done && !document.hidden && !(state.paused && state.menu);
       if (contextLost || (battleApi && battleApi.isLost && battleApi.isLost())) { if (!contextLost) lost(); return; }
+      if (active) W.raf++;
       // frame-rate cap: fixed simulation steps are untouched (game.js), only drawing is paced
       const fps = current().fps, interval = 1000 / fps;
       if (active && displayHz && fps < displayHz - 3) {
@@ -315,7 +372,7 @@
           if (W.lastDraw && t - W.lastDraw > 2.2 * interval) W.jank++;
           W.lastDraw = t;
           if (t - W.start >= 2000) windowDone(t);
-        } else { W.start = t; W.frames = 0; W.work = 0; W.lastDraw = 0; }
+        } else { W.start = t; W.raf = W.frames = 0; W.work = 0; W.lastDraw = 0; }
       }
     };
   }
@@ -355,6 +412,9 @@
   window.CDQuality = {
     PROFILES, tier: () => tier, profile: () => prof, buildProfile: () => PROFILES[tier],
     level: () => current().level, fps: () => current().fps, pixelRatio, mode: () => forced ? 'forced' : store.mode,
+    // Before the loading screen: the settings the next battle will start with, so nothing is rebuilt afterwards.
+    beforeBattle() { step = Math.max(0, sessionStep - 1); osCapped = false; apply(true); },
+    capTextures: root => capTextures(root, prof.textures),
     // render3d.js registers its renderer here: { canvas, setPixelRatio(pr), setShadows(on, profile), onRestored(), isLost() }
     attachBattle(api) {
       battleApi = api;
@@ -363,15 +423,16 @@
         api.canvas.addEventListener('webglcontextrestored', () => restored());
       }
     },
-    summary() { const c = current(); return `${prof.label}${store.mode === 'auto' && !forced ? ' (авто)' : ''} · ×${pixelRatio(c.scale).toFixed(2)} · ${c.shadows ? 'тени' : 'без теней'} · эффекты ${c.level} · до ${c.fps} к/с · шаг ${step}/${ladder.length}${osCapped ? ' · лимит ОС' : ''}`; },
+    summary() { const c = current(); return `${prof.label}${store.mode === 'auto' && !forced ? ' (авто)' : ''} · ×${pixelRatio(c.scale).toFixed(2)} · ${shadowsLive ? 'тени' : 'без теней'} · эффекты ${c.level} · до ${c.fps} к/с · шаг ${step}/${ladder.length}${osCapped ? ' · лимит ОС' : ''}`; },
     state() { const c = current(); return { tier, profile: prof.id, mode: forced ? 'forced' : store.mode, fpsSetting: store.fps, step, ladder: ladder.map(s => s.kind + ':' + s.value), ...c,
       pixelRatio: pixelRatio(c.scale), textures: { cap: prof.textures, capped: texStats.capped, savedMB: +texStats.savedMB.toFixed(1) }, displayHz, osCapped, contextLost, failures, lastFps, lastWork, auto: store.auto, learn: store.learn, budget: prof.budget }; },
     // test hooks
-    _force(stepN, freeze = true) { frozen = !!freeze; step = Math.max(0, Math.min(ladder.length, stepN | 0)); apply(); return this.state(); },
+    _force(stepN, freeze = true) { frozen = !!freeze; step = Math.max(0, Math.min(ladder.length, stepN | 0)); apply(true); return this.state(); },
     _hz(v) { displayHz = v; invalidate(); renderNote(); },
+    _pr(v) { frozen = true; if (battleApi) battleApi.setPixelRatio(v); }, _scene: () => battleApi && battleApi.scene,
     _classify: gpuClass
   };
   document.documentElement.dataset.gfx = prof.id;
-  const ready = () => { install(); bindUI(); apply(); };
+  const ready = () => { install(); bindUI(); apply(); if (inApp) setTimeout(learnGpu, 9000); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else setTimeout(ready, 0);
 })();

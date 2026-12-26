@@ -478,6 +478,10 @@ const V = (() => {
       else if (f.card === 'quake') { effect('boom', { x: f.x, z: f.y, r: f.r, c: GOLD, core: FIRE_CORE, big: true }, .65); scorch(f.x, f.y, f.r * .9); shatter(f.x, f.y, 12); burst(f.x, f.y, 6, '#ffe0a1', 18); addShake(.8); }
       else if (f.card === 'nova') { effect('boom', { x: f.x, z: f.y, r: f.r, c: ICE, core: WHITE, big: true }, .7); burst(f.x, f.y, 10, '#dff7ff', 22); addShake(.35); }
       else if (f.card === 'heal') effect('heal', { x: f.x, z: f.y }, .7);
+      // 6.0 runes
+      else if (f.card === 'freeze') { effect('aura', { x: f.x, z: f.y, r: f.r * 1.5, c: ICE }, .7); effect('frost', { x: f.x, z: f.y, r: f.r, seed: pr() * 6 }, 3); burst(f.x, f.y, 12, '#dff7ff', 26); addShake(.4); }
+      else if (f.card === 'rally') { effect('rally', { x: f.x, z: f.y, r: f.r, c: TEAM_LIGHT[f.team] || GOLD }, .9); burst(f.x, f.y, 6, '#ffe7a6', 16); }
+      else if (f.card === 'call') { effect('summon', { x: f.x, z: f.y, team: f.team, r: 18, c: null }, .6); burst(f.x, f.y, 4, HEAL, 6); }
       else if (f.card === 'meteor') effect('meteor', { x: f.x, z: f.y, r: f.r }, .14);
       else if (f.card === 'spark') { effect('lightning', { x: f.x, z: f.y, r: f.r, seed: Math.floor(pr() * 1e6) }, .34); effect('boom', { x: f.x, z: f.y, r: f.r, c: SPARK, core: WHITE }, .45); burst(f.x, f.y, 6, '#bdf6ff', 12); addShake(.25); }
       else if (f.card === 'mage' && f.a) { const s = unitPos(f.a); effect('fireball', { x0: s.x, z0: s.z, x: f.x, z: f.y, r: f.r }, .15); }
@@ -487,7 +491,7 @@ const V = (() => {
     }
     function onEvent(e) {
       if (e.type === 'cast' && !e.sp) {
-        const big = e.id === 'colossus' || e.id === 'brute';
+        const big = e.id === 'colossus' || e.id === 'brute' || e.id === 'wall';
         // 4.1 cosmetic summon effect: only recolours the player's own summon circle and pillar
         const hex = e.team === 0 && typeof CDSkins !== 'undefined' ? CDSkins.summonColor() : null, sc = hex ? (summonColours[hex] || (summonColours[hex] = colour(hex))) : null;
         effect('summon', { x: e.x, z: e.y, team: e.team, r: big ? 34 : 26, c: sc }, .75);
@@ -527,6 +531,18 @@ const V = (() => {
             for (let j = 0; j < 3; j++) billboard(glows, e.x + Math.sin(j * 2.1 + e.x) * 7, 6 + k * 26 + j * 5, e.z + Math.cos(j * 2.1) * 4, 7 * (1 - k * .5), 9 * (1 - k * .5), scaled(HEAL, .8 * Math.sin(Math.PI * k)));
             ground(rings, e.x, e.z, 26 + 10 * k, 26 + 10 * k, scaled(HEAL, .8 * (1 - k)), 0, .22);
             break;
+          case 'frost': {                                                   // ice crystals stand on the ground while the cold lasts
+            const inn = Math.min(1, e.t / .18), out = Math.min(1, (e.dur - e.t) / .5), v = inn * out;
+            ground(flats, e.x, e.z, e.r * 2.5, e.r * 2.5, scaled(ICE, .5 * v), 0, .2); ground(rings, e.x, e.z, e.r * 2.3, e.r * 2.3, scaled(ICE, 1.1 * v), 0, .24);
+            for (let j = 0; j < 9; j++) { const a = e.seed + j * .698, d = e.r * (.42 + .5 * ((j * 5) % 9) / 9), x = e.x + Math.cos(a) * d, z = e.z + Math.sin(a) * d, h = (13 + (j % 3) * 7) * v; billboard(glows, x, h * .5, z, 5.5, h * 1.5, scaled(ICE, 1.15 * v)); billboard(glows, x, h * .4, z, 2.4, h, scaled(WHITE, .9 * v)); }
+            break;
+          }
+          case 'rally': {
+            const fade = 1 - k, r = e.r * 2 * (.25 + 1.0 * easeOut(k));
+            ground(waves, e.x, e.z, r, r, scaled(GOLD, 1.5 * fade), 0, .36); ground(flats, e.x, e.z, e.r * 2.4, e.r * 2.4, scaled(e.c, .7 * fade * fade)); ground(runes, e.x, e.z, e.r * 2, e.r * 2, scaled(GOLD, 1.1 * fade), time * 1.4);
+            for (let j = 0; j < 8; j++) { const a = j * .785, d = e.r * .8 * easeOut(k); billboard(glows, e.x + Math.cos(a) * d, 5 + k * 26, e.z + Math.sin(a) * d, 5, 18 * fade, scaled(GOLD, 1.1 * fade)); }
+            break;
+          }
           case 'hit':
             billboard(glows, e.x, e.y, e.z, e.size * (.7 + .6 * k), e.size * (.7 + .6 * k), scaled(e.c, 1.1 * (1 - k)));
             break;
@@ -665,6 +681,7 @@ const V = (() => {
       on = true; last = performance.now();
       inspection=null;introAt=0;window.CDCamera38?.enter(state);refreshTowerBounds();cinematicShot=false;fit();
       R.shadowMap.needsUpdate = true;
+      if (plate) plate.begin();
     }
     const unitOpts = u => ({ shadows: q.unitShadows && !shadowReduced, tint: u && u.tint ? u.tint : u && u.team === 0 && typeof CDSkins !== 'undefined' ? CDSkins.tintFor(u.id) : null });
 
@@ -704,6 +721,7 @@ const V = (() => {
         o.update(time, ice ? 0 : gameDt, x, z);
         const s = o.size;
         if (ice) { ground(rings, x, z, s * 3.1, s * 3.1, scaled(ICE, 1.5), 0, .21); billboard(glows, x, 14, z, s * 2.6, s * 2.8, scaled(ICE, .75)); }
+        if (u.rallyT > 0) { const b = .6 + .4 * Math.sin(time * 9 + u.x); ground(rings, x, z, s * 3, s * 3, scaled(GOLD, 1.3 * b), 0, .23); billboard(glows, x, 6 + ((time * 26 + u.x) % 26), z, 4, 9, scaled(GOLD, .7)); }
         ground(blobs, x, z, s * 2.5, s * 2.1, WHITE, 0, .1);
         const ringColor = u.bonus ? GOLD : TEAM[u.team], pulse = u.attacking ? 1.25 : 1;
         ground(rings, x, z, s * 2.3, s * 2.3, scaled(ringColor, .95 * pulse), 0, .19);
@@ -736,6 +754,7 @@ const V = (() => {
         o.update(time, gameDt, cam, attackers.has(o.t));
         // 5.0: a team-coloured ring at the foot of every tower (same instanced batch, no extra draw call): whose tower is it?
         if (o.t.hp > 0) { const d = o.t.king ? 112 : 58; ground(rings, o.t.x, o.t.y, d, d, scaled(TEAM[o.t.team], .85 + .1 * Math.sin(time * 2 + o.t.x)), 0, .2); }
+        if (o.t.frz > 0 && o.t.hp > 0) { const d = o.t.king ? 122 : 66; ground(rings, o.t.x, o.t.y, d, d, scaled(ICE, 1.6), 0, .23); for (let j = 0; j < 5; j++) billboard(glows, o.t.x + Math.cos(j * 1.26) * d * .3, 14 + (j % 2) * 16, o.t.y + Math.sin(j * 1.26) * d * .3 + 6, 8, 30, scaled(ICE, .85)); }
         if (o.isCollapsing && o.isCollapsing()) collapsing = true;
       }
       if (collapsing && R.shadowMap.enabled && !R.shadowMap.autoUpdate) R.shadowMap.needsUpdate = true;
@@ -757,7 +776,7 @@ const V = (() => {
         shaken = true;
       } else if(state.sel>=0) shake=0;
       if (R.info && R.info.reset) R.info.reset();
-      try { R.render(sc, cam); } finally { if (shaken || cinematicShot) restoreCamera(); }
+      try { if (plate) plate.render(cam, !shaken && !cinematicShot && !inspection && !introAt && !frozen); else R.render(sc, cam); } finally { if (shaken || cinematicShot) restoreCamera(); }
 
       // Statistics and adaptive quality.
       lastCalls = R.info.render.calls; lastTris = R.info.render.triangles;
@@ -770,6 +789,7 @@ const V = (() => {
         frames = 0; elapsed = 0; work = 0;
       }
     }
+    const plate = window.CDPlate ? CDPlate.create(R, sc) : null;      // build 76: the still arena is painted once (plate-76.js)
     // Lower resolution only when the device really struggles. A steady 30 FPS is the iOS
     // Low Power Mode cap, not a slow GPU, so it does not count as struggling.
     function adapt() {
@@ -820,10 +840,10 @@ const V = (() => {
       const r = cv.getBoundingClientRect(), v = new T.Vector3(x, y, z).project(baseCamera);
       return { clientX: r.left + (v.x + 1) * r.width / 2, clientY: r.top + (1 - v.y) * r.height / 2, ndcX: v.x, ndcY: v.y, ndcZ: v.z };
     }
-    function stop() { inspection=null;introAt=0;on = false; clearBattle(); towerFitPoints.length=0;occluders.length=0;cinematicShot=false;window.CDCamera38?.leave(); }
+    function stop() { inspection=null;introAt=0;on = false; clearBattle(); if (plate) plate.end(); towerFitPoints.length=0;occluders.length=0;cinematicShot=false;window.CDCamera38?.leave(); }
     function stats() {
       return {
-        quality, adaptive, dpr, profile: QP ? QP.id : null, shadowType: R.shadowMap.type === T.PCFSoftShadowMap ? 'pcfsoft' : 'pcf', antialias: !!R.getContextAttributes()?.antialias, shadowReduced, shadowMode: !R.shadowMap.enabled ? 'off' : R.shadowMap.autoUpdate ? 'dynamic' : 'static',
+        quality, plate: plate ? plate.stats : null, adaptive, dpr, profile: QP ? QP.id : null, shadowType: R.shadowMap.type === T.PCFSoftShadowMap ? 'pcfsoft' : 'pcf', antialias: !!R.getContextAttributes()?.antialias, shadowReduced, shadowMode: !R.shadowMap.enabled ? 'off' : R.shadowMap.autoUpdate ? 'dynamic' : 'static',
         hdModels: ArenaHDModels.stats(), characterModels: ArenaCharacterModels.stats(),
         fps, frameMs: +frameMs.toFixed(2), workMs: +workMs.toFixed(2), drawCalls: lastCalls, triangles: lastTris, peakCalls, peakTriangles,
         units: units.size, effects: fx.length, instances: { rings: rings.size, blobs: blobs.size, bars: barFill.size, glows: glows.size, beams: beams.size }, textures: R.info.memory.textures, geometries: R.info.memory.geometries, three: T.REVISION, canvas: [cv.width, cv.height]
@@ -835,7 +855,70 @@ const V = (() => {
       if (!loading) loading = Promise.all([ArenaHDModels.preload(), ArenaCharacterModels.preload()]).then(() => { loaded = true; }).catch(e => { loading = null; throw e; });
       return loading;
     }
-    return { ok: true, prepare, begin, frame, pick, project, preview, stop, stats, refitCamera, cameraStats, inspectCamera, closeInspection, beginIntro, endIntro };
+    /* Build 75 — loading screen support. WebGL builds a shader program the first time a material is drawn; a battle needs
+       about 90 of them. Built all at once they froze the first battle (and the first use of every rune).
+       warm() builds them one by one between screen updates and keeps one hidden sample of each tower and unit,
+       so the programs stay alive for all later battles. It draws nothing the player sees and changes no rules. */
+    let samples = null, warmKey = '', warming = null;
+    const lookKey = () => [quality, R.shadowMap.enabled ? R.shadowMap.type + ':' + sun.shadow.mapSize.x : 'off', window.CDQuality ? CDQuality.level() : '', window.CDRoyal && CDRoyal.selected ? CDRoyal.selected() : ''].join('|');
+    const needsWarm = () => warmKey === '' || warmKey !== lookKey();
+    const breathe = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 400); });
+    function warm(report) {
+      if (!warming) warming = warmNow(report || (() => {})).finally(() => { warming = null; });
+      return warming;
+    }
+    async function warmNow(report) {
+      if (on) return;
+      try { env.update(performance.now() / 1000, null); } catch (e) { console.warn('warm arena:', e.message); }   // the chosen realm builds its scenery now
+      const g = R.getContext(), hold = new T.Group(), added = [];
+      if (!samples) {
+        const list = []; samples = { list };
+        try { for (const t of structures()) { const o = ArenaTowers3D.build(t); list.push(o); await breathe(); } } catch (e) { console.warn('warm towers:', e.message); }
+        for (const id of Object.keys(CARDS)) {
+          const c = CARDS[id]; if (c.sp) continue;
+          try { list.push(ArenaCharacters3D.build({ ...c, id, team: 0, x: 180, y: 300, hp: c.hp, max: c.hp, rad: 12, path: 'attack', cd: 1, attackSeq: 0 }, { shadows: q.unitShadows && !shadowReduced, tint: null })); } catch (e) { console.warn('warm unit:', id, e.message); }
+          await breathe();
+        }
+      }
+      if (on || g.isContextLost()) return;
+      for (const o of samples.list) if (o.root) { hold.add(o.root); added.push(o.root); }
+      sc.add(hold);
+      const walk = sc.traverse;
+      try {
+        if (window.CDQuality && CDQuality.capTextures) CDQuality.capTextures(sc);
+        const seen = new Set(), jobs = [], tex = new Set();
+        sc.traverse(o => {
+          for (const m of [].concat(o.material || [])) {
+            if (!m) continue;
+            const key = m.uuid + (o.isInstancedMesh ? 'i' + (o.instanceColor ? 'c' : '') : '') + (o.isSkinnedMesh ? 's' : '');
+            if (seen.has(key)) continue; seen.add(key); jobs.push(o);
+            for (const k of ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) { const x = m[k]; if (x && x.image && !x.isVideoTexture && (x.image.width || x.image.data)) tex.add(x); }
+          }
+        });
+        sc.updateMatrixWorld(true);
+        const total = jobs.length + tex.size + 1; let n = 0, t = performance.now();
+        const tick = async () => { n++; if (performance.now() - t < 22) return; report(n / total); await breathe(); t = performance.now(); };
+        for (const o of jobs) {
+          if (g.isContextLost()) return;
+          sc.traverse = fn => fn(o);                                   // compile() asks the scene for its materials: give it one object at a time
+          try { R.compile(sc, baseCamera); } finally { sc.traverse = walk; }
+          await tick();
+        }
+        for (const x of tex) { if (g.isContextLost()) return; try { R.initTexture(x); } catch (_) {} await tick(); }
+        // One covered frame from above: geometry upload and the shadow map.
+        const eye = new T.OrthographicCamera(-700, 700, 700, -700, 1, 4000); eye.position.set(180, 1600, 280); eye.up.set(0, 0, -1); eye.lookAt(180, 0, 280); eye.updateMatrixWorld(true);
+        if (R.shadowMap.enabled) R.shadowMap.needsUpdate = true;
+        if (!on) R.render(sc, eye);
+        await breathe();
+      } finally {
+        delete sc.traverse;
+        for (const root of added) hold.remove(root);
+        sc.remove(hold);
+        for (const o of samples.list) if (o.dispose && !o.rested) { o.rested = true; try { o.dispose(); } catch (_) {} }
+      }
+      warmKey = lookKey(); report(1);
+    }
+    return { ok: true, plate, prepare, warm, needsWarm, begin, frame, pick, project, preview, stop, stats, refitCamera, cameraStats, inspectCamera, closeInspection, beginIntro, endIntro };
   } catch (error) {
     console.error('Crystal Dominion renderer:', error);
     return { ok: false, error: String(error) };

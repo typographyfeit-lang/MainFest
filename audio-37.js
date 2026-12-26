@@ -275,9 +275,9 @@ window.ArenaAudio = (() => {
   function ui(kind){unlock();const key=kind==='error'?'error':kind==='unlock'||kind==='upgrade'?'upgrade':'ui';if(kind==='error')vibrate(12);play(key,{priority:2,ui:true,bus:'ui',vol:key==='upgrade'?.23:.16})}
   function begin(state){stopLoops();stopVoices();brPrev=[];chargeSide=-1;current=state||null;ended=false;seen=new WeakSet();stepped=new WeakMap();lastUnits=new Set();evi=0;shrineOwner=-1;shrineTick=-1;lastMix=0;intensity=0;lastSound.clear();clearBudget();unlock();startLoops();play('start',{priority:3,vol:.31})}
   const pos=o=>({x:Number.isFinite(o?.x)?o.x:180,y:Number.isFinite(o?.y)?o.y:280});
-  const creature=id=>id==='hounds'?'voicebeast':id==='mage'||id==='imp'?'voicemagic':'voiceguard';
-  const feet=id=>id==='guard'?'stepmetal':id==='colossus'||id==='brute'||id==='swarm'?'stepstone':id==='hounds'?'stepbeast':'steplight';
-  const strike=id=>id==='colossus'||id==='brute'?'heavy':id==='hounds'?'hound':id==='swarm'?'swarm':'metal';
+  const creature=id=>id==='hounds'||id==='gryphon'?'voicebeast':['mage','imp','priest','summoner','wall'].includes(id)?'voicemagic':'voiceguard';
+  const feet=id=>id==='guard'?'stepmetal':id==='colossus'||id==='brute'||id==='swarm'||id==='wall'?'stepstone':id==='hounds'?'stepbeast':'steplight';
+  const strike=id=>id==='colossus'||id==='brute'?'heavy':id==='hounds'||id==='gryphon'?'hound':id==='swarm'?'swarm':'metal';
   function event(e){
     const at=pos(e);
     if(e.type==='cast'&&!e.sp){play('summon',{...at,vol:e.team===0?.22:.15,priority:2});if(e.id!=='swarm')play(creature(e.id),{...at,vol:.14,priority:1,bus:'voice',delay:.10});if(e.team===0)vibrate(9)}
@@ -289,7 +289,7 @@ window.ArenaAudio = (() => {
   let destroyed=new WeakSet();const oldBegin=begin;
   function fx(f){const a=pos(f.a),b=pos(f.b);if(f.k==='m'){play(strike(f.a?.id),{...b,vol:f.a?.big?.42:.28,priority:2});return}
     if(f.k==='l'){const tower=f.a?.king!==undefined;play(tower?'towercast':'arrow',{...a,vol:.20,priority:1});play(tower?'towerhit':'arrowhit',{...b,vol:.25,priority:2,delay:tower?.16:.14});return}
-    if(f.k!=='c')return;const p=pos(f);switch(f.card){case 'mage':play('firecast',{...a,vol:.22,priority:1});play('firehit',{...p,vol:.35,priority:2,delay:.15});break;case 'meteor':play('meteorcast',{...p,vol:.28,priority:2});play('meteor',{...p,vol:.57,priority:4,delay:.14});play('rubble',{...p,vol:.3,priority:3,delay:.24});vibrate(30);break;case 'spark':play('spark',{...p,vol:.46,priority:3});play('crackle',{...p,vol:.3,priority:3,delay:.09});play('crackle',{...p,vol:.24,priority:3,delay:.19});vibrate(16);break;case 'imp':play('imp',{...p,vol:.42,priority:3});break;case 'shrine':break;default:play('firehit',{...p,vol:.27,priority:2})}
+    if(f.k!=='c')return;const p=pos(f);switch(f.card){case 'mage':play('firecast',{...a,vol:.22,priority:1});play('firehit',{...p,vol:.35,priority:2,delay:.15});break;case 'meteor':play('meteorcast',{...p,vol:.28,priority:2});play('meteor',{...p,vol:.57,priority:4,delay:.14});play('rubble',{...p,vol:.3,priority:3,delay:.24});vibrate(30);break;case 'spark':play('spark',{...p,vol:.46,priority:3});play('crackle',{...p,vol:.3,priority:3,delay:.09});play('crackle',{...p,vol:.24,priority:3,delay:.19});vibrate(16);break;case 'imp':play('imp',{...p,vol:.42,priority:3});break;case 'freeze':play('crackle',{...p,vol:.42,priority:3});play('spark',{...p,vol:.22,priority:2,delay:.06});play('crackle',{...p,vol:.26,priority:2,delay:.24});vibrate(16);break;case 'rally':play('rage',{...p,vol:.34,priority:3});vibrate(12);break;case 'heal':case 'call':play('summon',{...p,vol:.09,priority:1});break;case 'shrine':break;default:play('firehit',{...p,vol:.27,priority:2})}
   }
   function frame(state){
     if(!state||!game||game.hidden)return;current=state;

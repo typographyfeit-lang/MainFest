@@ -508,7 +508,7 @@
     const keyLight = lights.filter(l => l.o.isDirectionalLight).sort((a, b) => b.i - a.i)[0];
 
     const kitRoot = new T.Group(); kitRoot.name = 'Realms 6.6'; root.add(kitRoot);
-    let kit = null, painted = null, tint = null, bgTarget = null, ev = { every: 12, len: 3 }, partObj = null, crystalMats = [];
+    let kit = null, painted = null, calm = null, tint = null, bgTarget = null, ev = { every: 12, len: 3 }, partObj = null, crystalMats = [];
     function disposeKit() {
       if (!kit) return;
       kit.traverse(o => { if (o.geometry && !Object.values(GEO).includes(o.geometry) && o.geometry !== tuftGeo) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
@@ -529,7 +529,8 @@
       const p = REALMS[key] || REALMS.royal; key = REALMS[key] ? key : 'royal';
       if (winter) winter.visible = p.winter;
       if (terrain && originalImage) {
-        const image = (p.meadow || p.pathFx) ? (painted && painted.key === key ? painted : (painted = Object.assign(paint(originalImage, p, key), { key }))) : originalImage;
+        const plain = (p.meadow || p.pathFx) ? (painted && painted.key === key ? painted : (painted = Object.assign(paint(originalImage, p, key), { key }))) : originalImage;
+        const image = window.CDClarity ? (calm && calm.key === key && calm.from === plain ? calm.out : (calm = { key, from: plain, out: CDClarity.bake(plain, key) }).out) : plain;   // 6.0
         if (terrain.material.map.image !== image) { terrain.material.map.image = image; terrain.material.map.needsUpdate = true; }
       }
       if (bush && bush.instanceColor && bushBase) {

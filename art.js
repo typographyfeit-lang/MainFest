@@ -16,10 +16,12 @@ const ArenaArt3D = window.THREE ? (() => {
   const mix=(a,b,t)=>a+(b-a)*t;
   function noise(seed,period){
     const r=rng(seed),grid=Float32Array.from({length:period*period},()=>r());
-    const at=(x,y)=>grid[((y%period+period)%period)*period+(x%period+period)%period];
-    return (u,v)=>{const x=u*period,y=v*period,ix=Math.floor(x),iy=Math.floor(y);let fx=x-ix,fy=y-iy;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);return mix(mix(at(ix,iy),at(ix+1,iy),fx),mix(at(ix,iy+1),at(ix+1,iy+1),fx),fy)};
+    // Build 76: the same numbers as before, without two divisions and four calls per sample (textures are painted at every start).
+    return (u,v)=>{const x=u*period,y=v*period,ix=Math.floor(x),iy=Math.floor(y);let fx=x-ix,fy=y-iy;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+      let x0=ix%period,y0=iy%period;if(x0<0)x0+=period;if(y0<0)y0+=period;const x1=x0+1===period?0:x0+1,r0=y0*period,r1=(y0+1===period?0:y0+1)*period;
+      const p=grid[r0+x0],q=grid[r1+x0],a=p+(grid[r0+x1]-p)*fx,b=q+(grid[r1+x1]-q)*fx;return a+(b-a)*fy};
   }
-  const field=(seed,periods,weights)=>{const ns=periods.map((p,i)=>noise(seed+i*719,p));return (u,v)=>ns.reduce((s,n,i)=>s+n(u,v)*weights[i],0)};
+  const field=(seed,periods,weights)=>{const ns=periods.map((p,i)=>noise(seed+i*719,p)),k=ns.length;return (u,v)=>{let s=0;for(let i=0;i<k;i++)s+=ns[i](u,v)*weights[i];return s}};
   function mapData(w,h,draw,repeat=true){const t=texture(w,h,draw,repeat);t.encoding=T.LinearEncoding;return t}
   function pixels(g,w,h,fn){const im=g.createImageData(w,h),d=im.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=fn(x/w,y/h,x,y),i=(y*w+x)*4;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=255}g.putImageData(im,0,0)}
   const mono=n=>[n,n,n];

@@ -17,14 +17,15 @@ const CDCampaign = (() => {
     { id: 'forest', n: 'Изумрудные земли', short: 'Лес', rule: 'spring', c: '#7be08f',
       ruleName: 'Живой источник', ruleText: 'Кто владеет святилищем, у того бойцы постепенно лечатся по всему полю.', chest: { cubes: 200, shards: 30 }, rune: 'spark' },
     { id: 'frost', n: 'Ледяное королевство', short: 'Лёд', rule: 'blizzard', c: '#9fe4ff',
-      ruleName: 'Метель', ruleText: 'Иногда налетает метель, и все бойцы идут вдвое медленнее. Дальний бой не слабеет.', chest: { cubes: 250, shards: 35, cosmetic: 'title-pathfinder' } },
+      ruleName: 'Метель', ruleText: 'Иногда налетает метель, и все бойцы идут вдвое медленнее. Дальний бой не слабеет.', chest: { cubes: 250, shards: 35, cosmetic: 'title-pathfinder' }, rune: 'gryphon' },
     { id: 'ember', n: 'Пепельная бездна', short: 'Пепел', rule: 'geyser', c: '#ff9a5a',
-      ruleName: 'Гейзеры', ruleText: 'Земля светится перед взрывом. Гейзер бьёт и твоих, и чужих, поэтому не ставь бойцов в круг.', chest: { cubes: 300, shards: 40 } },
+      ruleName: 'Гейзеры', ruleText: 'Земля светится перед взрывом. Гейзер бьёт и твоих, и чужих, поэтому не ставь бойцов в круг.', chest: { cubes: 300, shards: 40 }, rune: 'wall' },
     { id: 'sky', n: 'Небесная цитадель', short: 'Небо', rule: 'storm', c: '#c9b6ff',
-      ruleName: 'Гроза', ruleText: 'Молния бьёт в самую плотную группу бойцов. Не собирай всех в одном месте.', chest: { cubes: 350, shards: 45 } },
+      ruleName: 'Гроза', ruleText: 'Молния бьёт в самую плотную группу бойцов. Не собирай всех в одном месте.', chest: { cubes: 350, shards: 45 }, rune: 'rally' },
     { id: 'void', n: 'Пустота', short: 'Пустота', rule: 'rift', c: '#d58bff',
-      ruleName: 'Притяжение', ruleText: 'Кристалл тянет всех к центру, а хранитель пробуждается каждые 20 секунд.', chest: { cubes: 450, shards: 60, cosmetic: 'title-conqueror' } }
+      ruleName: 'Притяжение', ruleText: 'Кристалл тянет всех к центру, а хранитель пробуждается каждые 20 секунд.', chest: { cubes: 450, shards: 60, cosmetic: 'title-conqueror' }, rune: 'summoner' }
   ];
+  const STAGE_RUNES = { '1-3': 'freeze', '2-3': 'priest' };        // 6.0: two new runes come early, the rest from bosses
   /* ------------------------------------------------------------------ goals */
   // m: the finished match (see game.js end()). Goal 1 is always the victory itself; goals 2–3 need a victory too.
   const GOAL = {
@@ -67,25 +68,25 @@ const CDCampaign = (() => {
     { n: 'Первый снег', story: 'Здесь даже шаги замерзают.', deck: ['guard', 'archer', 'mage'], bot: [3.2, 1.15, 1], lv: 3, hp: 1, goals: [['flawless'], ['crystal']] },
     { n: 'Замёрзший мост', story: 'В метель побеждает тот, кто уже дошёл.', deck: ['hounds', 'mage', 'guard', 'spark'], bot: [2.9, 1.1, 1], lv: 3, hp: 1.05, goals: [['obelisk', 1], ['core', 85]] },
     { n: 'Белая осада', story: 'Два тяжёлых бойца идут сквозь снег, как корабли.', deck: ['colossus', 'brute', 'archer'], bot: [2.9, 1.1, 1], lv: 3, hp: 1.1, goals: [['guardian', 1], ['flawless']] },
-    { n: 'Ледяные стрелы', story: 'Лучники врага пристрелялись. Не давай им стоять на месте.', deck: ['archer', 'mage', 'guard', 'meteor'], bot: [2.8, 1.08, 1], lv: 3, hp: 1.1, goals: [['time', 140], ['obelisk', 2]] },
+    { n: 'Ледяные стрелы', story: 'Лучники врага пристрелялись. Не давай им стоять на месте.', deck: ['archer', 'mage', 'guard', 'freeze'], bot: [2.8, 1.08, 1], lv: 3, hp: 1.1, goals: [['time', 140], ['obelisk', 2]] },
     { n: 'Ледяной дух', story: 'Последний хранитель севера забыл, что такое тепло.', deck: ['archer', 'guard', 'mage'], bot: [5.2, 1.45, 1], lv: 3, hp: 1, boss: 'ice', goals: [['core', 60], ['time', 140]] },
     // 4. Пепельная бездна
     { n: 'Край вулкана', story: 'Земля предупреждает один раз. Смотри под ноги.', deck: ['imp', 'guard', 'mage'], bot: [2.5, 1.05, 2], lv: 4, hp: 1.1, goals: [['flawless'], ['core', 85]] },
     { n: 'Бесы пепла', story: 'Они смеются, пока бегут. Останови их до башни.', deck: ['imp', 'hounds', 'swarm', 'meteor'], bot: [2.3, 1, 2], lv: 4, hp: 1.15, goals: [['crystal'], ['time', 145]] },
-    { n: 'Кузнец войны', story: 'Его броню ковали в лаве. Бей тяжёлым.', deck: ['brute', 'colossus', 'mage', 'spark'], bot: [2.9, 1.12, 1], lv: 4, hp: 1.05, goals: [['guardian', 1], ['obelisk', 1]] },
+    { n: 'Кузнец войны', story: 'Его броню ковали в лаве. Бей тяжёлым.', deck: ['brute', 'colossus', 'priest', 'spark'], bot: [2.9, 1.12, 1], lv: 4, hp: 1.05, goals: [['guardian', 1], ['obelisk', 1]] },
     { n: 'Огненный обмен', story: 'Каждая руна на счету. Не трать их на пустое поле.', deck: ['mage', 'archer', 'guard', 'meteor'], bot: [2.4, 1.02, 2], lv: 4, hp: 1.1, goals: [['squad', 24], ['flawless']] },
     { n: 'Феникс пепла', story: 'Его нельзя убить. Но можно убить дважды.', deck: ['imp', 'guard', 'archer'], bot: [4.6, 1.3, 2], lv: 4, hp: 1, boss: 'phoenix', goals: [['core', 60], ['time', 145]] },
     // 5. Небесная цитадель
-    { n: 'Врата облаков', story: 'Молния не разбирает, кто герой. Она бьёт в толпу.', deck: ['archer', 'hounds', 'guard', 'spark'], bot: [2, 0.96, 2], lv: 5, hp: 1.15, goals: [['core', 85], ['crystal']] },
-    { n: 'Небесная гвардия', story: 'Лучшие стражи цитадели ещё ни разу не отступали.', deck: ['guard', 'brute', 'mage', 'spark'], bot: [2.35, 1.02, 2], lv: 5, hp: 1.1, goals: [['flawless'], ['guardian', 2]] },
+    { n: 'Врата облаков', story: 'Молния не разбирает, кто герой. Она бьёт в толпу.', deck: ['archer', 'gryphon', 'guard', 'spark'], bot: [2, 0.96, 2], lv: 5, hp: 1.15, goals: [['core', 85], ['crystal']] },
+    { n: 'Небесная гвардия', story: 'Лучшие стражи цитадели ещё ни разу не отступали.', deck: ['guard', 'gryphon', 'mage', 'spark'], bot: [2.35, 1.02, 2], lv: 5, hp: 1.1, goals: [['flawless'], ['guardian', 2]] },
     { n: 'Гонка ветров', story: 'Гончие здесь быстрее грома.', deck: ['hounds', 'imp', 'archer', 'meteor'], bot: [1.8, 0.92, 2], lv: 6, hp: 1.15, goals: [['time', 130], ['obelisk', 2]] },
     { n: 'Башня бурь', story: 'Два колосса, одна молния. Выбирай, кому она достанется.', deck: ['colossus', 'mage', 'swarm', 'spark'], bot: [1.9, 0.93, 2], lv: 6, hp: 1.2, goals: [['kill'], ['core', 80]] },
     { n: 'Грозовой дракон', story: 'Он носит бурю на крыльях и считает небо своим.', deck: ['archer', 'hounds', 'guard'], bot: [4, 1.2, 2], lv: 5, hp: 1, boss: 'storm', goals: [['core', 60], ['time', 145]] },
     // 6. Пустота
-    { n: 'Шёпот', story: 'Отсюда погас кристалл. Отсюда же он и загорится.', deck: ['mage', 'swarm', 'guard', 'spark'], bot: [1.6, 0.89, 2], lv: 6, hp: 1.2, goals: [['crystal'], ['flawless']] },
+    { n: 'Шёпот', story: 'Отсюда погас кристалл. Отсюда же он и загорится.', deck: ['mage', 'summoner', 'guard', 'spark'], bot: [1.8, 0.94, 2], lv: 6, hp: 1.2, goals: [['crystal'], ['flawless']] },
     { n: 'Отражения', story: 'Враг повторяет твои ошибки. И запоминает их.', deck: ['brute', 'archer', 'hounds', 'meteor'], bot: [1.55, 0.88, 2], lv: 6, hp: 1.2, goals: [['guardian', 2], ['core', 80]] },
     { n: 'Тяжесть', story: 'Всё падает к центру: бойцы, башни, надежда.', deck: ['colossus', 'brute', 'mage', 'spark'], bot: [2.3, 1, 2], lv: 6, hp: 1.1, goals: [['obelisk', 2], ['time', 150]] },
-    { n: 'Последние врата', story: 'За ними только он.', deck: ['guard', 'mage', 'hounds', 'meteor'], bot: [1.45, 0.86, 2], lv: 6, hp: 1.2, goals: [['kill'], ['flawless']] },
+    { n: 'Последние врата', story: 'За ними только он.', deck: ['guard', 'mage', 'priest', 'rally'], bot: [1.45, 0.86, 2], lv: 6, hp: 1.2, goals: [['kill'], ['flawless']] },
     { n: 'Владыка Пустоты', story: 'Он погасил кристалл, потому что боялся света. Покажи ему свет.', deck: ['swarm', 'archer', 'mage'], bot: [3.6, 1.15, 2], lv: 6, hp: 1.1, boss: 'abyss', goals: [['core', 50], ['time', 150]] }
   ];
   // First victory and each further goal, by realm. Bosses pay double for the victory.
@@ -100,6 +101,12 @@ const CDCampaign = (() => {
       reward: { win: PAY[w].win * (s.boss ? 2 : 1), goal: PAY[w].goal, shards: s.boss ? 10 : 0 } };
   });
   const BY = Object.fromEntries(STAGES.map(s => [s.id, s]));
+  const runeOf = st => (st ? STAGE_RUNES[st.id] || (st.boss ? REALMS[st.w].rune : '') || '' : '');
+  const runeStage = id => { const s = STAGES.find(x => runeOf(x) === id); return s ? s.id : ''; };
+  // The nearest rune the player can still win: { id, stage, left: battles to go }.
+  function nextRune(S) { const from = STAGES.findIndex(s => !cleared(S, s.id)); if (from < 0) return null; const s = STAGES.slice(from).find(x => runeOf(x) && !S.own.includes(runeOf(x))); return s ? { id: runeOf(s), stage: s, left: s.k - from + 1 } : null; }
+  // Runes added in 6.0 for battles the player won earlier: returns what was granted now.
+  function syncRunes(S) { const got = []; for (const s of STAGES) { const id = runeOf(s); if (id && cleared(S, s.id) && !S.own.includes(id)) { S.own.push(id); S.lv[id] = 1; got.push(id); } } return got; }
 
   /* ------------------------------------------------------------------ progress */
   const camp = S => { const m = S.meta || (S.meta = {}); if (!m.camp || typeof m.camp !== 'object') m.camp = {}; const c = m.camp; c.s = c.s || {}; c.f = c.f || {}; c.c = c.c || []; return c; };
@@ -133,13 +140,18 @@ const CDCampaign = (() => {
 
   /* ------------------------------------------------------------------ battle */
   let pending = null;
-  const launch = id => { pending = BY[id] || null; return !!pending; };
+  const launch = id => { pending = typeof id === 'object' && id ? id : BY[id] || null; return !!pending; };   // an object: a gate of the Abyss (abyss-72.js)
   const take = () => { const p = pending; pending = null; return p; };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const note = (G, text, tone) => G.ev.push({ type: 'note', text, tone });
 
   // Called by game.js start() right after G is created.
+  const abyss = st => !!(st && st.abyss && typeof CDAbyss !== 'undefined');
   function setup(G, S) {
+    if (abyss(G.stage)) return CDAbyss.setup(G, S, base);
+    base(G, S);
+  }
+  function base(G, S) {
     const st = G.stage, h = help(S, st.id), slow = 1 + HELP_STEP * h;
     G.bot = { wait: st.bot[0] * slow, factor: st.bot[1] * slow };
     G.help = h;
@@ -260,6 +272,7 @@ const CDCampaign = (() => {
 
   // Called by game.js end(). Pays only what is new; returns what the result card shows.
   function finish(G, S, m) {
+    if (abyss(G.stage)) return CDAbyss.finish(G, S, m);
     const st = G.stage, c = camp(S), before = c.s[st.id] | 0, out = { id: st.id, stage: st, before: bits(before), stars: bits(before), got: [], cubes: 0, shards: 0, rune: null, first: false, chest: false, next: null };
     if (!m.win) { c.f[st.id] = Math.min(9, (c.f[st.id] | 0) + 1); out.help = help(S, st.id); return out; }
     delete c.f[st.id];
@@ -269,8 +282,8 @@ const CDCampaign = (() => {
     c.s[st.id] = now; out.stars = bits(now); out.first = !(before & 1);
     const pay = (bit, cubes, shards, label) => { if (!(now & bit) || before & bit) return; const g = CDMeta.grant(S, { cubes, shards }, 'campaign', `camp:${st.id}:${bit}`, `Поход ${st.id}: ${label}`); out.cubes += g.cubes; out.shards += g.shards; };
     pay(1, st.reward.win, st.reward.shards, st.n); pay(2, st.reward.goal, 0, 'звезда'); pay(4, st.reward.goal, 0, 'звезда');
-    if (out.first && st.boss && REALMS[st.w].rune) {
-      const id = REALMS[st.w].rune;
+    if (out.first && runeOf(st)) {
+      const id = runeOf(st);
       if (!S.own.includes(id)) { S.own.push(id); S.lv[id] = 1; out.rune = { id, n: CARDS[id].n }; }
       else { const g = CDMeta.grant(S, { cubes: RUNE_CUBES }, 'campaign', 'camp-rune:' + id, `Руна «${CARDS[id].n}» уже открыта`); out.cubes += g.cubes; out.rune = { id, n: CARDS[id].n, cubes: g.cubes }; }
     }
@@ -291,6 +304,6 @@ const CDCampaign = (() => {
   function learn(S, r) { if (!S.meta) return; const s = skill(S) + (r > 0 ? SKILL.win : r < 0 ? -SKILL.loss : 0); S.meta.skill = +Math.max(0, Math.min(1, s)).toFixed(3); }
 
   return { REALMS, STAGES, BOSSES, GOAL, BY, PAY, CHEST_STARS, TIERS, RUNE_CUBES, sanitize, camp, mask, stars, cleared, unlocked, total, realmStars, next, goals, goalText, help, chestReady, openChest,
-    launch, take, pending: () => pending, setup, step, speed, result, finish, skill, autoBot, learn, strike };
+    runeOf, runeStage, nextRune, syncRunes, launch, take, pending: () => pending, setup, step, speed, result, finish, skill, autoBot, learn, strike };
 })();
 if (typeof window !== 'undefined') window.CDCampaign = CDCampaign;

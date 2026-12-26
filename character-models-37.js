@@ -5,6 +5,8 @@ const ArenaCharacterModels = typeof THREE !== 'undefined' && typeof ArenaArt3D !
   const A = ArenaArt3D, T = A.T, C = A.C, cache = new Map();
   const skins = ['titan', 'dragon', 'phoenix', 'frost'], skinPending = new Map(), levelMaterials = new Map();
   const ids = ['guard', 'archer', 'colossus', 'imp', 'mage', 'hounds', 'swarm', 'brute'];
+  // 6.0 characters: if a file is missing the unit borrows an older look, so a battle always starts.
+  const LATER = { priest: 'mage', gryphon: 'imp', wall: 'colossus', summoner: 'mage' };
   const LOOPS = { Idle: true, Walk: true, Victory: true };
   const FADE = { Attack: .06, Death: .1, Spawn: .01, Hit: .08 };
   const HERO_GEN = ['Crystal Dominion Hero Workshop 6.7'];
@@ -111,8 +113,9 @@ const ArenaCharacterModels = typeof THREE !== 'undefined' && typeof ArenaArt3D !
     return magicMaterials.get(team);
   }
   function preload() {
-    if (ids.every(id => cache.has(id))) return Promise.resolve();
-    if (!pending) pending = Promise.all(ids.map(async id => { if (!cache.has(id)) register(id, await ArenaBinary.load(id + '-unit')); })).catch(e => { pending = null; throw e; });
+    if (ids.every(id => cache.has(id)) && Object.keys(LATER).every(id => cache.has(id))) return Promise.resolve();
+    if (!pending) pending = Promise.all(ids.map(async id => { if (!cache.has(id)) register(id, await ArenaBinary.load(id + '-unit')); })).catch(e => { pending = null; throw e; })
+      .then(() => Promise.all(Object.keys(LATER).map(async id => { if (cache.has(id)) return; try { register(id, await ArenaBinary.load(id + '-unit')); } catch (e) { console.info('Unit look fallback:', id, e && e.message); cache.set(id, cache.get(LATER[id])); } })));
     return pending;
   }
 

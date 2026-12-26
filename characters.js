@@ -4,8 +4,9 @@
 // deltas, so the walk cycle plays correctly at 30, 60 and 120 Hz.
 const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() => {
   const A = ArenaArt3D, { T } = A;
-  const SCALE = { guard: 1, archer: .88, colossus: 1.45, imp: .78, mage: .96, hounds: .9, swarm: .69, brute: 1.35 };
-  const VIS = 1.2, BOSS = 1.62;    // 5.0: units are drawn larger for phone screens (looks only: u.rad, u.r and every rule stay)
+  const SCALE = { guard: 1, archer: .88, colossus: 1.45, imp: .78, mage: .96, hounds: .9, swarm: .69, brute: 1.35, priest: .94, gryphon: 1.02, wall: .92, summoner: .98 };
+  const LIFT = 11;                 // 6.0 flying units hover this high above the ground
+  const VIS = 1.42, BOSS = 1.62;    // 5.0, 6.0: units are drawn larger for phone screens (looks only: u.rad, u.r and every rule stay)
   const WALK_CYCLE = .68;          // seconds per Walk clip at rate 1 (two steps)
   const SPAWN_TIME = .34;
   const TURN_RATE = 8.5;           // rad/s: a half turn takes ~0.37 s
@@ -28,7 +29,7 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
     body.rotation.y = ry;
     const size = (u.big ? 19 : u.k > 2 ? 10 : 12) * (u.boss ? 1.75 : u.bonus ? 1.14 * 1.1 : VIS);
     // Height of the health bar above the ground (animals and the small golems are lower).
-    const height = (u.id === 'hounds' ? 26 : u.id === 'swarm' ? 20 : 42) * s + 5;
+    const height = (u.id === 'hounds' ? 26 : u.id === 'swarm' ? 20 : u.id === 'wall' ? 30 : 42) * s + 5 + (u.fly ? LIFT : 0);
     return {
       u, root, size, height, rig,
       isDying: () => dying,
@@ -39,7 +40,7 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
         deathAge += dt;
         rig.pose('Death', dt);
         const k = Math.max(0, Math.min(1, (deathAge - .4) / .3));
-        root.position.y = -k * k * 7;
+        root.position.y = -k * k * 7 + (u.fly ? LIFT * Math.max(0, 1 - deathAge * 2.2) : 0);
         body.scale.setScalar(s * (1 - .5 * k));
         return deathAge;
       },
@@ -47,7 +48,7 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
         age += dt;
         const sx = u.px === undefined ? u.x - lastX : u.x - u.px, sz = u.py === undefined ? u.y - lastZ : u.y - u.py;
         lastX = u.x; lastZ = u.y;
-        const moving = u.moving === undefined ? Math.hypot(sx, sz) > .02 : !!u.moving;
+        const moving = u.wall ? false : u.moving === undefined ? Math.hypot(sx, sz) > .02 : !!u.moving;
         walk += ((moving ? 1 : 0) - walk) * Math.min(1, dt * 10);
         // Facing: along the last step while walking, towards the target while fighting.
         // The step vector is low-pass filtered (back-and-forth jostling cancels out instead of flipping the body),
@@ -88,9 +89,9 @@ const ArenaCharacters3D = typeof ArenaArt3D !== 'undefined' && ArenaArt3D ? (() 
         const k = Math.min(1, age / SPAWN_TIME), entering = age < SPAWN_TIME;
         const drop = entering ? (1 - k) * (1 - k) * 16 : 0;
         const f = flinch / .18;
-        body.scale.setScalar(s * (entering ? .55 + .45 * easeOutBack(k) : 1 + .07 * f));
+        body.scale.setScalar(s * (entering && !u.wall ? .55 + .45 * easeOutBack(k) : 1 + .07 * f));
         body.rotation.set(-.24 * f, ry, 0);
-        root.position.set(x, bob + drop, z);
+        root.position.set(x, bob + (u.wall ? 0 : drop) + (u.fly ? LIFT : 0), z);
       }
     };
   }

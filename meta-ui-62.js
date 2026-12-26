@@ -7,7 +7,9 @@ window.CDMetaUI = (() => {
   const M = CDMeta, $ = s => document.querySelector(s);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const AV_POS = { guard: '0% 0%', archer: '25% 0%', colossus: '50% 0%', imp: '75% 0%', mage: '100% 0%', hounds: '0% 100%', swarm: '25% 100%', brute: '50% 100%' };
-  const avatar = (id, pf = '') => `<span class="av ${pf}" style="--p:${AV_POS[String(id).replace('av-', '')] || '0% 0%'}" aria-hidden="true"></span>`;
+  const AV72 = { priest: '50% 0%', gryphon: '100% 0%', wall: '0% 100%', summoner: '100% 100%' };   // 6.0 portraits: cards-72.webp, 3×2
+  Object.assign(AV_POS, AV72);
+  const avatar = (id, pf = '') => `<span class="av ${pf}${AV72[String(id).replace('av-', '')] ? ' av72' : ''}" style="--p:${AV_POS[String(id).replace('av-', '')] || '0% 0%'}" aria-hidden="true"></span>`;
   const ic = (n, c) => window.CDIcons ? CDIcons.svg(n, c) : '';
   const cubeN = n => `<span class="cu-n"><i class="cube-ic" aria-hidden="true"></i>${typeof n === 'number' ? n.toLocaleString('ru') : n}</span>`;
   const shardN = n => `<span class="sh-n"><i class="shard-ic" aria-hidden="true"></i>${typeof n === 'number' ? n.toLocaleString('ru') : n}</span>`;
@@ -39,7 +41,7 @@ window.CDMetaUI = (() => {
   /* ---------------- header */
   function header() {
     const pf = M.profile(S), chip = $('#pchip');
-    if (chip) chip.innerHTML = `${avatar(pf.avatar, pf.pframe)}<span class="pc-txt"><b>${esc(pf.name)}</b><small>Ур. ${pf.lvl} · ${esc(pf.title)}</small></span><i class="pc-xp"><i style="width:${Math.round(pf.xp / pf.need * 100)}%"></i></i>`;
+    if (chip) chip.innerHTML = `${avatar(pf.avatar, pf.pframe)}<span class="pc-txt"><b>${esc(pf.name)}</b><small>Уровень ${pf.lvl}</small></span><i class="pc-xp"><i style="width:${Math.round(pf.xp / pf.need * 100)}%"></i></i>`;
     const co = $('#co'); if (co) { co.innerHTML = `<i class="shard-ic" aria-hidden="true"></i><span>${S.coin.toLocaleString('ru')}</span>`; co.setAttribute('aria-label', `Осколки: ${S.coin}. Открыть облики`); }
     const cu = $('#cu'); if (cu) { cu.innerHTML = `<i class="cube-ic" aria-hidden="true"></i><span>${S.cubes.toLocaleString('ru')}</span>`; cu.setAttribute('aria-label', `Кубы: ${S.cubes}. Открыть Кузницу`); }
     const tr = $('#tr'); if (tr && typeof leagueOf === 'function') tr.innerHTML = `<span>${S.tr} · ${esc(leagueOf(S.tr).n)}</span>`;
@@ -232,6 +234,7 @@ window.CDMetaUI = (() => {
   }
   function receipt(title, lines) { sheet(`<h2>${esc(title)}</h2><ul class="sheet-list">${lines.map(l => `<li>${l}</li>`).join('')}</ul><button type="button" class="claim" data-close>Готово</button>`); }
   function dailySheet() {
+    if (S.battles < 2) return false;                                    // 6.0: a newcomer first plays, the login gift comes later
     const d = M.dailyStatus(S); if (!d.can || S.meta.daily.popped === d.today) return false;
     S.meta.daily.popped = d.today; save();
     sheet(`<h2>Награда за вход</h2><p class="muted">День ${d.cycleDay} из 7 · пропуск дня не сбрасывает награды</p>${dailyPanel(true)}<button type="button" class="plain" data-close>Позже</button>`);
@@ -289,6 +292,20 @@ window.CDMetaUI = (() => {
   document.body.classList.add('cd40');
   M.touch(S); M.upgrade(S); M.pathCheckIn(S); M.ensureQuests(S); save(); refresh();
   setInterval(() => { if (document.hidden || !$('#game').hidden) return; if (M.pathCheckIn(S)) { save(); refresh(); } else { header(); const ev = $('#events'); if (ev && ev.classList.contains('on')) eventsScreen(); } }, 60e3);
-  setTimeout(() => { if ($('#game') && !$('#game').hidden) return; pathSheet() || dailySheet(); }, 900);
+  (window.CDEntrance ? CDEntrance.done : Promise.resolve()).then(() => {
+    // 6.1: the gift waits until the player is really on the home screen: never over the map, a window or a battle
+    const busy = () => !!document.querySelector('#battle-load:not([hidden])') || !$('#game').hidden || !$('#battle').classList.contains('on') || ['#camp-map', '#abyss', '#pvp', '#kingdom-hall', '#rune-reveal', '#news-60', '#res'].some(s => { const el = $(s); return el && !el.hidden && el.getClientRects().length; });
+    const offer = () => {
+      if (busy()) { setTimeout(offer, 1500); return; }
+      const daily = !pathSheet(); if (daily && !dailySheet()) return;
+      // build 75: if the player goes into a battle while the gift is open, it steps aside and is offered again at home
+      const watch = setInterval(() => {
+        const el = $('#meta-sheet'); if (!el || el.hidden) { clearInterval(watch); return; }
+        if ($('#game').hidden && !document.querySelector('#battle-load:not([hidden])')) return;
+        clearInterval(watch); closeSheet(); if (daily) { S.meta.daily.popped = ''; save(); } setTimeout(offer, 1500);
+      }, 150);
+    };
+    setTimeout(offer, window.CDEntrance ? 2800 : 900);
+  });
   return { refresh, resultBlock, dailySheet, pathSheet, avatar };
 })();

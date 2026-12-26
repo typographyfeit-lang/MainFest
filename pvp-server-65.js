@@ -201,8 +201,8 @@ function collectNew(m) {
   return { fx, ev };
 }
 
-const UF = ['x', 'y', 'hp', 'max', 'moving', 'attackSeq', 'targetX', 'targetY', 'attacking', 's'];
-function unitRow(u) { return [r1(u.x), r1(u.y), Math.round(u.hp), Math.round(u.max), u.moving ? 1 : 0, u.attackSeq | 0, Number.isFinite(u.targetX) ? r1(u.targetX) : null, Number.isFinite(u.targetY) ? r1(u.targetY) : null, u.attacking ? 1 : 0, u.s || 0]; }
+const UF = ['x', 'y', 'hp', 'max', 'moving', 'attackSeq', 'targetX', 'targetY', 'attacking', 's', 'freezeT', 'rallyT'];
+function unitRow(u) { return [r1(u.x), r1(u.y), Math.round(u.hp), Math.round(u.max), u.moving ? 1 : 0, u.attackSeq | 0, Number.isFinite(u.targetX) ? r1(u.targetX) : null, Number.isFinite(u.targetY) ? r1(u.targetY) : null, u.attacking ? 1 : 0, u.s || 0, u.freezeT > 0 ? 1 : 0, u.rallyT > 0 ? 1 : 0]; }
 function shrineRow(s) { return [r2(s.next), s.owner, s.candidate, r2(s.pulse), s.lastAward, s.awards[0], s.awards[1], r2(s.ctrl), r2(s.held[0]), r2(s.held[1]), r2(s.shock), s.state, s.lost]; }
 /* Снимок для стороны side: только изменившиеся поля относительно того, что эта сторона уже получила. */
 function sendSnap(room, side, full, extra) {
@@ -390,7 +390,9 @@ setInterval(() => {
 }, Math.max(200, 5000 * SCALE)).unref();
 
 /* ------------------------------------------------------------------ HTTP */
-const originOk = o => !ORIGINS.length || ORIGINS.includes(String(o || '').replace(/\/$/, ''));
+// 5.1: our own app shells load the game from inside the app, so their page address is not a website.
+const APP_ORIGINS = ['game://app', 'https://appassets.androidplatform.net'];
+const originOk = o => { const v = String(o || '').replace(/\/$/, ''); return !ORIGINS.length || ORIGINS.includes(v) || APP_ORIGINS.includes(v); };
 const server = http.createServer((req, res) => {
   const o = req.headers.origin;
   if (o && originOk(o)) res.setHeader('Access-Control-Allow-Origin', o);
@@ -422,5 +424,5 @@ setInterval(() => {
   }
 }, 2000).unref();
 
-server.listen(PORT, () => console.log(`Crystal Dominion PvP server on :${PORT}; origins: ${ORIGINS.join(', ') || 'any (dev)'}`));
+server.listen(PORT, () => console.log(`Svetorun PvP server on :${PORT}; origins: ${ORIGINS.join(', ') || 'any (dev)'}`));
 module.exports = { server, rooms, metrics };

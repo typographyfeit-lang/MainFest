@@ -54,8 +54,9 @@ window.CDMeta = (() => {
     ]
   };
   const MASTERY = { steps: [10, 40, 100, 250, 600], reward: [20, 40, 60, 100, 150] };   // casts → cubes once (never combat power)
-  const UNIT_IDS = ['guard', 'archer', 'colossus', 'imp', 'mage', 'hounds', 'swarm', 'brute'];
-  const RUNE_NAMES = { guard: 'Страж', archer: 'Лучники', colossus: 'Колосс', imp: 'Бес', mage: 'Маг огня', hounds: 'Гончие', swarm: 'Рой', brute: 'Громила', meteor: 'Метеорит', spark: 'Искра' };
+  const UNIT_IDS = ['guard', 'archer', 'colossus', 'imp', 'mage', 'hounds', 'swarm', 'brute', 'priest', 'gryphon', 'wall', 'summoner'];
+  const DAILY_UNITS = UNIT_IDS.slice(0, 8);                    // «сыграй бойцом …» asks only for runes everyone can have
+  const RUNE_NAMES = { guard: 'Страж', archer: 'Лучники', colossus: 'Колосс', imp: 'Бес', mage: 'Маг огня', hounds: 'Гончие', swarm: 'Рой', brute: 'Громила', meteor: 'Метеорит', spark: 'Искра', priest: 'Жрица', gryphon: 'Грифон', wall: 'Стена', summoner: 'Шаман', freeze: 'Стужа', rally: 'Клич' };
   // Rune levels 6–10 open only with player level (earned by playing, cannot be bought): stops a cube rush to the cap.
   const LEVEL_REQ = { 6: 5, 7: 8, 8: 12, 9: 16, 10: 20 };
 
@@ -140,6 +141,8 @@ window.CDMeta = (() => {
     { id: 'title-master', kind: 'title', n: 'Мастер арены', price: null, d: 'Испытание мастера' },
     { id: 'title-pathfinder', kind: 'title', n: 'Первопроходец севера', price: null, d: 'Поход: сундук третьего мира' },
     { id: 'title-conqueror', kind: 'title', n: 'Покоритель Пустоты', price: null, d: 'Поход: сундук шестого мира' },
+    { id: 'title-abyss', kind: 'title', n: 'Покоритель Бездны', price: null, d: 'Врата Бездны: глубина 10' },
+    { id: 'title-abyss20', kind: 'title', n: 'Смотревший вниз', price: null, d: 'Врата Бездны: глубина 20' },
     { id: 'title-crystal', kind: 'title', n: 'Голос кристалла', price: null, d: 'Испытание «Воля кристалла»' },
     { id: 'title-faithful', kind: 'title', n: 'Верный страж', price: null, d: 'Путь Хранителя: 14 дней' },
     { id: 'title-legend', kind: 'title', n: 'Легенда святилища', price: null, d: 'Путь Хранителя: 50 дней' },
@@ -240,6 +243,7 @@ window.CDMeta = (() => {
       lastSeen: int(raw.lastSeen), firstSeen: int(raw.firstSeen) || now(),
       // 5.0: campaign progress and the adaptive bot's estimate of the player (campaign-70.js)
       camp: typeof CDCampaign !== 'undefined' ? CDCampaign.sanitize(raw.camp) : (raw.camp && typeof raw.camp === 'object' ? raw.camp : { s: {}, f: {}, c: [], tut: 0 }),
+      abyss: typeof CDAbyss !== 'undefined' ? CDAbyss.sanitize(raw.abyss) : (raw.abyss && typeof raw.abyss === 'object' ? raw.abyss : { best: 0, runs: 0, paid: 0, run: null }),
       skill: Number.isFinite(raw.skill) ? Math.max(0, Math.min(1, raw.skill)) : undefined,
       mode: ''
     };
@@ -344,11 +348,11 @@ window.CDMeta = (() => {
   function ensureQuests(S, today = dayKey(new Date(now())), week = weekKey(new Date(now()))) {
     const q = S.meta.quests;
     if (q.day !== today) {
-      const seed = hash('d' + today), unit = UNIT_IDS[seed % UNIT_IDS.length];
+      const seed = hash('d' + today), unit = DAILY_UNITS[seed % DAILY_UNITS.length];
       q.day = today; q.list = pick(QUESTS.daily, 3, seed).map(t => ({ id: t.id, n: t.n.replace('{u}', RUNE_NAMES[unit]), goal: t.goal, r: t.r, key: t.key, unit: t.key === 'unitWin' ? unit : undefined, p: 0, claimed: false }));
     }
     if (q.week !== week) {
-      const seed = hash('w' + week), unit = UNIT_IDS[(seed >>> 3) % UNIT_IDS.length];
+      const seed = hash('w' + week), unit = DAILY_UNITS[(seed >>> 3) % DAILY_UNITS.length];
       q.week = week; q.wlist = pick(QUESTS.weekly, 3, seed).map(t => ({ id: t.id, n: t.n.replace('{u}', RUNE_NAMES[unit]), goal: t.goal, r: t.r, key: t.key, unit: t.key === 'unitPlay' ? unit : undefined, p: 0, claimed: false }));
     }
     if (q.trialWeek !== week) { q.trialWeek = week; q.trialDone = false; }
@@ -366,7 +370,7 @@ window.CDMeta = (() => {
       case 'winsHard': return m.win && m.difficulty === 'hard' ? 1 : 0;
       case 'unitWin': return m.win && x && m.deck.includes(x.unit) ? 1 : 0;
       case 'unitPlay': return x && m.deck.includes(x.unit) ? 1 : 0;
-      case 'winsNoSpellDeck': return m.win && !m.deck.some(id => id === 'meteor' || id === 'spark') ? 1 : 0;
+      case 'winsNoSpellDeck': return m.win && !m.deck.some(id => ['meteor', 'spark', 'freeze', 'rally'].includes(id)) ? 1 : 0;
       case 'streak': return null;                                    // handled as "set to the current streak"
       default: return 0;
     }

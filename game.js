@@ -24,7 +24,7 @@ const CAPTURE = {
   exitPad: 4,           // hysteresis: a unit inside stays counted until it is this far beyond the rim
   // Capture weight per unit. A whole card is worth about one standard unit, so splitting into many
   // bodies (hounds, swarm, archers) never multiplies capture power; heavy bodies are worth a little more.
-  weight: { guard: 1, archer: .5, colossus: 1.5, imp: .5, mage: 1, hounds: 1 / 3, swarm: .25, brute: 1.25 }
+  weight: { guard: 1, archer: .5, colossus: 1.5, imp: .5, mage: 1, hounds: 1 / 3, swarm: .25, brute: 1.25, priest: .75, gryphon: .75, wall: 0, summoner: 1 }
 };
 // 4.6 lava rift across the middle: ground units cross only on the two crystal drawbridges.
 // One state per bridge drives both the deck (render) and route choice (sim), so nobody walks on air.
@@ -63,11 +63,21 @@ const CARDS = {
   swarm: { n: 'Рой', ic: 'swarm', desc: 'Четыре маленьких голема', hp: 45, d: 18, r: 14, s: 52, as: .9, k: 4, col: '#6b5b4b', hd: '#8a7866' },
   brute: { n: 'Громила', ic: 'brute', desc: 'Сильный и выносливый боец', hp: 800, d: 95, r: 22, s: 30, as: 1.3, k: 1, big: 1, col: '#a8553a', hd: '#d2a679' },
   meteor: { n: 'Метеорит', ic: 'meteor', desc: 'Удар по большой области', sp: 1, d: 250, rad: 50 },
-  spark: { n: 'Искра', ic: 'spark', desc: 'Молния по небольшой области', sp: 1, d: 170, rad: 28 }
+  spark: { n: 'Искра', ic: 'spark', desc: 'Молния по небольшой области', sp: 1, d: 170, rad: 28 },
+  // 6.0 — six runes with new roles, earned in «Поход» (campaign-70.js RUNE_AT). Flags: heal (mends allies), fly (ignores lava,
+  // bridges and buildings), wall (stands still, crumbles by itself), call (summons a small golem), frz / rally (spell effects, seconds).
+  freeze: { n: 'Стужа', ic: 'freeze', desc: 'Замораживает врагов и их башни на 3 секунды', sp: 1, d: 90, rad: 46, frz: 3 },
+  priest: { n: 'Жрица', ic: 'priest', desc: 'Лечит раненых рядом с собой, слабо бьёт издалека', hp: 230, d: 22, r: 88, s: 33, as: 1.15, k: 1, heal: 46, col: '#efe7d6', hd: '#f0c3a2' },
+  gryphon: { n: 'Грифон', ic: 'gryphon', desc: 'Летит над лавой прямо к башням, мосты ему не нужны', hp: 390, d: 80, r: 20, s: 56, as: 1.15, k: 1, fly: 1, col: '#8d6438', hd: '#fbf4e4' },
+  wall: { n: 'Стена', ic: 'wall', desc: 'Три кристалла держат врагов и рассыпаются через 15 секунд', hp: 520, d: 0, r: 0, s: 0, as: 9, k: 3, wall: 15, gap: 23, col: '#7fd2fa', hd: '#a8e8ff' },
+  rally: { n: 'Клич', ic: 'rally', desc: 'Лечит своих бойцов и ускоряет их на 7 секунд', sp: 1, d: 0, rad: 58, rally: 7 },
+  summoner: { n: 'Шаман', ic: 'summoner', desc: 'Каждые 5 секунд зовёт на помощь маленького голема', hp: 270, d: 34, r: 78, s: 29, as: 1.5, k: 1, call: 5, col: '#2f5a58', hd: '#e9e2cf' }
 };
+const CAMP_RUNES = ['freeze', 'priest', 'gryphon', 'wall', 'rally', 'summoner'];   // cannot be bought in the Forge
+const RALLY = { speed: 1.35, attack: 1.35, heal: .2 };
 // 3.3 balance (tests/balance-audit.js, scripted player, ~60 games per card): hounds 10→8 s had the lowest win
 // contribution (−20 % → −14 %); brute 12→13 s won 96 % of duels and had the highest (+17 % → +11 %).
-const CD = { guard: 7, archer: 9, colossus: 14, imp: 7, mage: 11, hounds: 8, swarm: 8, brute: 13, meteor: 15, spark: 12 };
+const CD = { guard: 7, archer: 9, colossus: 14, imp: 7, mage: 11, hounds: 8, swarm: 8, brute: 13, meteor: 15, spark: 12, freeze: 12, priest: 10, gryphon: 11, wall: 10, rally: 12, summoner: 12 };
 const START = ['guard', 'archer', 'colossus', 'imp', 'mage', 'hounds', 'swarm', 'meteor'];
 const DEFAULT = ['guard', 'mage', 'colossus', 'meteor'];
 const UNIT_IDS = Object.keys(CARDS).filter(id => !CARDS[id].sp);
@@ -86,12 +96,21 @@ const AI_DECKS = [
   ['brute', 'mage', 'swarm', 'spark'],
   ['imp', 'hounds', 'archer', 'meteor']
 ];
+// 6.0: squads with the new runes join after the fifth victory, so a newcomer first meets the basic ones.
+const AI_DECKS_60 = [
+  ['guard', 'priest', 'archer', 'freeze'],
+  ['gryphon', 'brute', 'mage', 'rally'],
+  ['summoner', 'wall', 'archer', 'spark'],
+  ['colossus', 'priest', 'hounds', 'meteor'],
+  ['gryphon', 'summoner', 'guard', 'freeze'],
+  ['wall', 'mage', 'swarm', 'rally']
+];
 const TANKS = ['colossus', 'brute', 'guard'];
-const SUPPORT = ['archer', 'mage', 'hounds', 'swarm', 'imp'];
+const SUPPORT = ['priest', 'archer', 'mage', 'hounds', 'summoner', 'swarm', 'imp'];
 const COUNTER = {
-  crowd: ['mage', 'archer', 'guard', 'brute', 'hounds'],     // against many small units
-  heavy: ['hounds', 'swarm', 'imp', 'brute', 'guard'],       // against heavy units
-  any: ['guard', 'brute', 'hounds', 'archer', 'mage', 'swarm', 'imp']
+  crowd: ['mage', 'wall', 'archer', 'guard', 'brute', 'hounds'],     // against many small units
+  heavy: ['hounds', 'wall', 'swarm', 'imp', 'brute', 'summoner', 'guard'],       // against heavy units
+  any: ['guard', 'brute', 'hounds', 'archer', 'mage', 'wall', 'summoner', 'swarm', 'gryphon', 'priest', 'imp']
 };
 
 /* ------------------------------------------------------------------ progression (3.3) */
@@ -212,13 +231,17 @@ function cardEl(id, cls = '', battle = false) {
 // «Карты» screen only: portrait card with fixed stat slots (battle hand and forge keep cardEl).
 function menuCard(id, cls = '') {
   const c = CARDS[id], lv = levelOf(id), m = levelMult(lv), owned = S.own.includes(id), cd = CD[id] + 'с';
-  const stats = c.sp
+  const stats = c.frz ? [['area', c.rad, 'Радиус'], ['frz', c.frz + 'с', 'Заморозка'], ['cd', cd, 'Перезарядка']]
+    : c.rally ? [['area', c.rad, 'Радиус'], ['spd', '35%', 'Скорость и атака'], ['cd', cd, 'Перезарядка']]
+    : c.heal ? [['hp', Math.round(c.hp * m), 'Здоровье'], ['heal', Math.round(c.heal * m), 'Лечение'], ['cd', cd, 'Перезарядка']]
+    : c.wall ? [['hp', Math.round(c.hp * m) + '<small>×' + c.k + '</small>', 'Здоровье каждого кристалла'], ['frz', c.wall + 'с', 'Стоит'], ['cd', cd, 'Перезарядка']]
+    : c.sp
     ? [['area', c.rad, 'Радиус удара'], ['dmg', Math.round(c.d * m), 'Урон'], ['cd', cd, 'Перезарядка']]
     : [['hp', Math.round(c.hp * m) + (c.k > 1 ? '<small>×' + c.k + '</small>' : ''), c.k > 1 ? `Здоровье каждого из ${c.k}` : 'Здоровье'], ['dmg', Math.round(c.d * m), 'Урон'], ['cd', cd, 'Перезарядка']];
-  const label = `${c.n}, уровень ${lv}. ${stats.map(([, v, t]) => `${t} ${String(v).replace(/<[^>]+>/g, '')}`).join(', ')}. ${c.desc}${owned ? '' : '. Открывается в Кузнице'}`;
+  const label = `${c.n}, уровень ${lv}. ${stats.map(([, v, t]) => `${t} ${String(v).replace(/<[^>]+>/g, '')}`).join(', ')}. ${c.desc}${owned ? '' : CAMP_RUNES.includes(id) ? '. Награда Похода' : '. Открывается в Кузнице'}`;
   return `<button type="button" class="card rune mc ${cls}${owned && lv >= 10 ? ' asc' : ''}" data-id="${id}"${owned ? skinAttr(id) : ''} aria-pressed="${cls.includes('sel')}" aria-label="${label}">` +
-    `<span class="mc-art" aria-hidden="true"><span class="mc-lv">ур.${lv}</span>${owned && stars(lv) ? `<span class="mc-stars s${stars(lv)}"></span>` : ''}<span class="mc-check"></span>${owned ? '' : '<span class="mc-lock">Кузница</span>'}</span>` +
-    `<span class="rune-name${c.n.length > 11 ? ' long' : ''}">${c.n}</span>` +
+    `<span class="mc-art" aria-hidden="true"><span class="mc-lv">ур.${lv}</span>${owned && stars(lv) ? `<span class="mc-stars s${stars(lv)}"></span>` : ''}<span class="mc-check"></span>${owned ? '' : `<span class="mc-lock">${CAMP_RUNES.includes(id) ? 'Поход' : 'Кузница'}</span>`}</span>` +
+    `<span class="rune-name${c.n.length > 8 && c.n !== 'Маг огня' ? ' long' : ''}">${c.n.replace("Бес-подрывник", "Подрывник")}</span>` +
     `<span class="mc-stats" aria-hidden="true">${stats.map(([k, v, t]) => `<span class="mc-stat ${k}" title="${t}"><i></i>${v}</span>`).join('')}</span></button>`;
 }
 function forgeItem(id) {
@@ -226,8 +249,10 @@ function forgeItem(id) {
   const pips = `<span class="lv-pips" aria-hidden="true">${Array.from({ length: MAX_LEVEL }, (_, i) => `<i class="${i < lv ? 'on' : ''}${i === 4 || i === 7 || i === 9 ? ' mile' : ''}"></i>`).join('')}</span>`;
   let action, info;
   if (!owned) {
-    action = `<button type="button" class="forge-btn" data-unlock="${id}" ${S.cubes < UNLOCK_COST ? 'disabled' : ''}>Открыть<b>${cube}${UNLOCK_COST}</b></button>`;
-    info = 'Новая руна для отряда';
+    const at = CAMP_RUNES.includes(id) && typeof CDCampaign !== 'undefined' ? CDCampaign.runeStage(id) : '';
+    action = at ? `<button type="button" class="forge-btn camp" data-camp-open="${at}">Поход<b>бой ${at.replace('-', '.')}</b></button>`
+      : `<button type="button" class="forge-btn" data-unlock="${id}" ${S.cubes < UNLOCK_COST ? 'disabled' : ''}>Открыть<b>${cube}${UNLOCK_COST}</b></button>`;
+    info = at ? c.desc : 'Новая руна для отряда';
   } else if (lv >= MAX_LEVEL) {
     action = '<button type="button" class="forge-btn max" disabled>Максимум<b>ур. 10</b></button>';
     info = `Вознесена · +${levelBonus(lv)}% ${c.sp ? 'урона' : 'здоровья и урона'}`;
@@ -274,14 +299,16 @@ $('#deck').onclick = e => {
 $('#coll').onclick = e => {
   const el = e.target.closest('.card');
   if (el && S.own.includes(el.dataset.id)) { selected = el.dataset.id; ui(); }
-  else if (el) $('#deckhint').textContent = 'Эту руну можно открыть в Кузнице.';
+  else if (el) $('#deckhint').textContent = CAMP_RUNES.includes(el.dataset.id) && typeof CDCampaign !== 'undefined' ? `«${CARDS[el.dataset.id].n}» ждёт в Походе: победи в бою ${CDCampaign.runeStage(el.dataset.id).replace('-', '.')}.` : 'Эту руну можно открыть в Кузнице.';
 };
 $('#unlock-list').onclick = e => {
+  const camp = e.target.closest('[data-camp-open]');
+  if (camp) { if (window.CDCampaignUI) CDCampaignUI.openMap(camp.dataset.campOpen); return; }
   const unlock = e.target.closest('[data-unlock]')?.dataset.unlock;
   const upgrade = e.target.closest('[data-upgrade]')?.dataset.upgrade;
   const spendCubes = (amt, ref, note) => typeof CDMeta !== 'undefined' ? CDMeta.wallet.spend(S, 'cube', amt, 'forge', ref, note) : (S.cubes >= amt ? (S.cubes -= amt, true) : false);
   const flash = (id, text) => { const el = document.querySelector(`#unlock-list [data-forge="${id}"]`); if (!el) return; el.classList.remove('leveled'); void el.offsetWidth; el.classList.add('leveled'); el.dataset.gain = text; };
-  if (unlock && hasOwn(CARDS, unlock) && !S.own.includes(unlock) && S.cubes >= UNLOCK_COST) {
+  if (unlock && hasOwn(CARDS, unlock) && !CAMP_RUNES.includes(unlock) && !S.own.includes(unlock) && S.cubes >= UNLOCK_COST) {
     if (!spendCubes(UNLOCK_COST, 'unlock:' + unlock, 'Открыта руна «' + CARDS[unlock].n + '»')) return;
     S.own.push(unlock); S.lv[unlock] = 1; const got = grantAchievements(); save(); ui(); sound('unlock'); flash(unlock, 'Открыта!');
     $('#shopmsg').textContent = `Открыта руна: ${CARDS[unlock].n}` + got.map(a => ` · Достижение «${a.n}» +${a.r}`).join('');
@@ -377,6 +404,7 @@ function waypoint(u, x, y) {
 function constrain(u, oldX = u.x, oldY = u.y) {
   const rad = u.rad || 12;
   u.x = clamp(u.x, rad, W - rad); u.y = clamp(u.y, rad, H - rad);
+  if (u.fly) return;
   if (G && G.br && inRift(u.y, rad) && !deckAt(u.x, rad)) {
     const was = inRift(oldY, rad) ? deckAt(oldX, rad) : null;
     if (was) u.x = clamp(u.x, was.x - BRIDGE_W / 2 + rad * .5, was.x + BRIDGE_W / 2 - rad * .5);
@@ -411,14 +439,39 @@ function spawn(id, team, x, y, { bonus = false } = {}) {
   const c = CARDS[id];
   if (!c || c.sp) return;
   const m = bonus ? 1 : (G.mult && G.mult[team] && G.mult[team][id]) || 1;
-  for (let i = 0; i < c.k; i++) {
+  const B = team === 0 && G.mod && !bonus ? G.mod : null, hp = c.hp * m * (B ? 1 + (B.hp || 0) : 1), dm = c.d * m * (B ? 1 + (B.dmg || 0) : 1), k = c.k + (B && B.crowd && c.k > 1 && !c.wall ? B.crowd : 0);
+  for (let i = 0; i < k; i++) {
     if (alive(team) >= UNIT_LIMIT) break;
-    const u = { ...c, id, team, x: x + (i - (c.k - 1) / 2) * 18, y: y + rnd(-4, 4), hp: Math.round(c.hp * m), max: Math.round(c.hp * m), d: Math.round(c.d * m), cd: .5, rad: c.big ? 19 : c.k > 2 ? 10 : 12, path: bonus ? 'attack' : route(x), bonus, attackSeq: 0, moving: false };
+    const u = { ...c, id, team, x: x + (i - (k - 1) / 2) * (c.gap || 18), y: y + (c.wall ? 0 : rnd(-4, 4)), hp: Math.round(hp), max: Math.round(hp), d: Math.round(dm), cd: .5, rad: c.big ? 19 : c.wall ? 11 : c.k > 2 ? 10 : 12, path: bonus || c.fly ? 'attack' : route(x), bonus, attackSeq: 0, moving: false };
+    if (c.heal) u.heal = Math.round(c.heal * m);
+    if (B && B.spd && !c.wall) u.s = c.s * (1 + B.spd);
+    if (c.wall) u.life = c.wall;
     if (bonus) { u.hp = u.max = 1050; u.d = 75; u.s = 34; u.r = 20; u.as = 1.2; u.bld = 0; u.rad = 19; }
     else u.y = team ? Math.min(u.y, H - DEPLOY) : Math.max(u.y, DEPLOY);
     constrain(u);
     u.px = u.x; u.py = u.y;          // previous step position, for render interpolation
     G.u.push(u);
+  }
+}
+// 6.0 summoner: one small golem next to the caller, never more than four of its own at a time.
+function callMinion(u) {
+  if (alive(u.team) >= UNIT_LIMIT || G.u.filter(o => o.caller === u && o.hp > 0).length >= 4) return;
+  const c = CARDS.swarm, m = u.max / CARDS.summoner.hp, a = (G.u.length % 2 ? 1 : -1) * 17, dir = u.team ? 1 : -1;
+  const o = { ...c, id: 'swarm', team: u.team, x: u.x + a, y: u.y + dir * 6, hp: Math.round(c.hp * 1.3 * m), max: Math.round(c.hp * 1.3 * m), d: Math.round(c.d * 1.2 * m), cd: .5, rad: 10, path: u.path, bonus: false, attackSeq: 0, moving: false, caller: u };
+  constrain(o, u.x, u.y); o.px = o.x; o.py = o.y; G.u.push(o); u.attackSeq++;
+  G.fx.push({ k: 'c', x: o.x, y: o.y, r: 14, l: .3, card: 'call', team: u.team });
+}
+function castSpell(id, team, x, y, d) {
+  const c = CARDS[id], r = c.rad * (team === 0 && G.mod ? 1 + (G.mod.spell || 0) : 1);
+  if (c.rally) {
+    G.fx.push({ k: 'c', x, y, r, l: .32, card: 'rally', team });
+    for (const o of G.u) if (o.team === team && o.hp > 0 && !o.wall && Math.hypot(o.x - x, o.y - y) <= r + o.rad) { o.rallyT = c.rally; o.hp = Math.min(o.max, o.hp + o.max * RALLY.heal * (o.bonus ? .4 : 1)); }
+    return;
+  }
+  blast(x, y, r, d, team, .4, id);
+  if (c.frz) {
+    for (const o of G.u) if (o.team !== team && o.hp > 0 && !o.wall && Math.hypot(o.x - x, o.y - y) <= r + o.rad) o.freezeT = Math.max(o.freezeT || 0, o.boss ? c.frz * .35 : c.frz);
+    for (const o of G.tw) if (o.team !== team && o.hp > 0 && Math.hypot(o.x - x, o.y - y) <= r + o.rad) o.frz = c.frz;
   }
 }
 function blast(x, y, r, d, team, m, card = 'impact', src = null) {
@@ -431,9 +484,9 @@ function playRune(team, id, p) {
   if (!c.sp && (team === 0 ? p.y < DEPLOY : p.y > H - DEPLOY)) return false;
   if (!c.sp && G.tw.some(t => t.hp > 0 && dist(p, t) < t.rad + (c.big ? 19 : 12))) return false;
   if (!c.sp && alive(team) >= UNIT_LIMIT) return false;
-  G.cool[team][id] = CD[id] * (team ? (G.bot || DIFF[G.difficulty]).factor : 1) * (c.sp && G.mode === 'starfall' ? .5 : 1);
-  if (c.sp) blast(p.x, p.y, c.rad, Math.round(c.d * ((G.mult[team] && G.mult[team][id]) || 1)), team, .4, id);
-  else spawn(id, team, p.x, p.y);
+  G.cool[team][id] = CD[id] * (team ? (G.bot || DIFF[G.difficulty]).factor : 1 - (G.mod && G.mod.cd || 0)) * (c.sp && G.mode === 'starfall' ? .5 : 1);
+  if (c.sp) castSpell(id, team, p.x, p.y, Math.round(c.d * ((G.mult[team] && G.mult[team][id]) || 1) * (team === 0 && G.mod ? 1 + (G.mod.spell || 0) : 1)));
+  else { spawn(id, team, p.x, p.y); if (team === 0 && G.mod && G.mod.twin > (G.twins || 0)) { G.twins = (G.twins || 0) + 1; spawn(id, team, p.x, p.y + 16); } }
   G.ev.push({ type: 'cast', team, id, x: p.x, y: p.y, sp: !!c.sp });
   if (G.stats) G.stats.runes[team]++;
   if (team === 0) { const t = G.tally || (G.tally = { cast: {}, units: 0, spells: 0 }); if (c.sp) t.spells++; else { t.cast[id] = (t.cast[id] || 0) + 1; t.units += c.k || 1; } }
@@ -441,7 +494,7 @@ function playRune(team, id, p) {
 }
 // 4.3: in a friend match (G.net) the rune is sent to the server, which validates and plays it; solo play is unchanged.
 function castRune(id, p, slot) { return G.net ? G.net.cast(slot, id, p) : playRune(0, id, p); }
-function pickAiDeck() { return [...pick(AI_DECKS)]; }
+function pickAiDeck() { return [...pick(S.wins >= 5 ? [...AI_DECKS, ...AI_DECKS_60] : AI_DECKS)]; }
 // The bot keeps up with the player's rune upgrades: easy never does, normal stays one level
 // behind, hard matches the player's average level (at least level 2).
 function botLevelFor(difficulty) {
@@ -630,7 +683,7 @@ $('#pause').onclick = () => setPaused(true);
 $('#resume').onclick = () => setPaused(false);
 $('#quit').onclick = () => {
   const q = $('#quit');
-  if (q.dataset.confirm !== '1') { q.dataset.confirm = '1'; q.textContent = G && G.net ? 'Точно сдаться? Победа уйдёт сопернику' : 'Точно выйти? Бой не засчитается'; return; }
+  if (q.dataset.confirm !== '1') { q.dataset.confirm = '1'; q.textContent = G && G.stage && G.stage.abyss ? 'Точно выйти? Потеряешь искру жизни' : G && G.net ? 'Точно сдаться? Победа уйдёт сопернику' : 'Точно выйти? Бой не засчитается'; return; }
   if (G && G.net) { G.net.forfeit(); return; }
   leaveBattle();
 };
@@ -650,7 +703,8 @@ function loop(now) {
   if (document.hidden) { G.acc = 0; raf = requestAnimationFrame(loop); return; }
   if (G.net) G.net.frame(now);
   else if (!G.done && !G.paused) {
-    G.acc += G.tutHold ? dt * .1 : dt;                               // guided battle: time slows while it waits for the player
+    const slow = G.slowT > 0 ? (G.slowT -= dt, G.slowK || .35) : 1;   // 6.0: short slow motion on big moments (feel-72.js)
+    G.acc += G.tutHold ? dt * .1 : dt * slow;                               // guided battle: time slows while it waits for the player
     while (G.acc + 1e-9 >= FIXED && !G.done) { step(FIXED); G.acc -= FIXED; }
     G.alpha = clamp(G.acc / FIXED, 0, 1);
   }
@@ -673,7 +727,7 @@ function shrineStep(dt) {
   s.pulse = Math.max(0, s.pulse - dt);
   s.shock = Math.max(0, s.shock - dt);
   // A meteor or spark that lands on the crystal interrupts channelling for everyone.
-  for (const f of G.fx) if (f.k === 'c' && !f.shrineSeen && (f.card === 'meteor' || f.card === 'spark')) {
+  for (const f of G.fx) if (f.k === 'c' && !f.shrineSeen && (f.card === 'meteor' || f.card === 'spark' || f.card === 'freeze')) {
     f.shrineSeen = true;
     if (Math.hypot(f.x - SHRINE.x, f.y - SHRINE.y) <= SHRINE.rad + (f.r || 0) * .5) s.shock = C.shock;
   }
@@ -772,6 +826,7 @@ function chooseLane() {
   return r < .38 ? 'center' : r < .69 ? 'left' : 'right';
 }
 function pickAttack(units) {
+  units = units.filter(id => !CARDS[id].wall); if (!units.length) return '';
   if (G.difficulty === 'easy') return pick(units);
   if (G.aiPush && G.t > G.aiPush.until) { const s = SUPPORT.find(id => units.includes(id)); if (s) return s; }
   if (G.shrine.next < 12 && units.includes('mage')) return 'mage';
@@ -791,13 +846,19 @@ function aiStep(dt) {
   //    3.2: a spell on the crystal while the player is about to own it freezes the capture (CAPTURE.shock).
   const crystal = G.shrine;
   if (G.difficulty !== 'easy' && crystal.owner !== 0 && crystal.ctrl > .55 && crystal.w[0] > crystal.w[1]) {
-    const id = ready.find(k => CARDS[k].sp);
+    const id = ready.find(k => CARDS[k].sp && !CARDS[k].rally);
     const zone = foes.filter(u => u.inZone);
     if (id && zone.length) { const c = zone.reduce((a, b) => ({ x: a.x + b.x / zone.length, y: a.y + b.y / zone.length }), { x: 0, y: 0 }); if (playRune(1, id, c)) return; }
   }
   for (const id of ready.filter(k => CARDS[k].sp)) {
-    const c = CARDS[id], target = bestBlast(foes, c.rad);
-    const need = id === 'meteor' ? 3 : 2;
+    const c = CARDS[id];
+    if (c.rally) {                                                                // 6.0: cheer a group of its own that is already fighting
+      const own = bestBlast(G.u.filter(u => u.team === 1 && u.hp > 0 && !u.wall && (u.attacking || u.y > 210)), c.rad * .8);
+      if (own && own.n >= 3 && playRune(1, id, own)) return;
+      continue;
+    }
+    const target = bestBlast(foes, c.rad);
+    const need = id === 'meteor' || id === 'freeze' ? 3 : 2;
     if (target && (target.n >= need || (target.big && target.y < 240 && G.difficulty !== 'easy'))) { if (playRune(1, id, target)) return; }
     if (G.difficulty === 'hard' && id === 'meteor') {
       const weak = G.tw.find(t => t.team === 0 && t.hp > 0 && t.hp <= c.d * .4 * G.mult[1][id]);
@@ -810,7 +871,7 @@ function aiStep(dt) {
   //    unit no longer blocks a squad: match the player's weight with the heaviest capture weight available.
   const sh = G.shrine, towerDanger = threat.some(u => u.y < 150);
   if (G.difficulty !== 'easy' && !towerDanger && sh.next > 1 && (sh.ctrl > .15 || (sh.w[0] > 0 && sh.w[0] >= sh.w[1])) && sh.w[1] < sh.w[0] + 1) {
-    const id = units.reduce((a, b) => (CAPTURE.weight[b] || 1) > (CAPTURE.weight[a] || 1) ? b : a);
+    const id = units.reduce((a, b) => (CAPTURE.weight[b] ?? 1) > (CAPTURE.weight[a] ?? 1) ? b : a);
     if (playRune(1, id, { x: 180, y: 225 })) return;
   }
   // 3. Defence: answer units that crossed into the bot half.
@@ -820,10 +881,24 @@ function aiStep(dt) {
     if (playRune(1, id, { x: clamp(lead.x, 25, 335), y: 205 }) || playRune(1, id, { x: 180, y: 225 })) return;
   }
   // 4. Attack: tanks lead a lane, support follows on normal and hard.
-  const id = pickAttack(units), lane = chooseLane(), x = lane === 'left' ? 96 : lane === 'right' ? 264 : 180;
+  const id = pickAttack(units); if (!id) return;
+  const lane = chooseLane(), x = lane === 'left' ? 96 : lane === 'right' ? 264 : 180;
   if (playRune(1, id, { x, y: 225 }) || playRune(1, id, { x: 180, y: 225 })) {
     if (TANKS.includes(id) && G.difficulty !== 'easy') G.aiPush = { lane, until: G.t - 6 };
   }
+}
+// 6.0: every fallen fighter is counted once (kill series in feel-72.js); gifts of the Abyss react to it.
+function fallen(u) {
+  const M = G.mod;
+  if (u.team === 0 && M && M.rise && !u.risen && !u.bonus && !u.wall && !u.boom && u.k < 3 && Math.random() < M.rise) { u.risen = true; u.hp = Math.round(u.max * .4); G.fx.push({ k: 'c', x: u.x, y: u.y, r: 16, l: .3, card: 'rally', team: 0 }); return; }
+  const k = G.kills || (G.kills = [0, 0]);
+  k[1 - u.team]++;
+  if (u.team === 1 && M && M.harvest) { const cd = G.cool[0]; for (const id of Object.keys(cd)) cd[id] = Math.max(0, cd[id] - M.harvest); }
+}
+function modStep(dt) {
+  const M = G.mod;
+  if (M.regen) for (const u of G.u) if (u.team === 0 && u.hp > 0 && u.hp < u.max && !u.wall) u.hp = Math.min(u.max, u.hp + u.max * M.regen * dt);
+  if (M.mend) { const k = core(0); if (k.hp > 0 && k.hp < k.max) k.hp = Math.min(k.max, k.hp + k.max * M.mend * dt); }
 }
 function step(dt) {
   G.steps = (G.steps || 0) + 1;
@@ -835,11 +910,14 @@ function step(dt) {
     const rate = G.t <= FINAL || G.rage[team] > 0 ? 2 : 1, cd = G.cool[team];
     for (const id of Object.keys(cd)) cd[id] = cd[id] - dt * rate < 1e-7 ? 0 : cd[id] - dt * rate;
   }
+  for (const u of G.u) { if (u.rallyT > 0) u.rallyT = Math.max(0, u.rallyT - dt); if (!G.stage && u.freezeT > 0) u.freezeT = Math.max(0, u.freezeT - dt); }
+  if (G.mod) modStep(dt);
   aiStep(dt);
   G.u.forEach(u => act(u, dt));
   G.tw.forEach(t => t.hp > 0 && tow(t, dt));
   sep();
   for (const u of G.u) if (u.moving && Math.hypot(u.x - u.px, u.y - u.py) < (u.s || 40) * dt * .3) u.moving = false;
+  for (const u of G.u) if (u.hp <= 0 && u !== G.boss) fallen(u);
   G.u = G.u.filter(u => u.hp > 0 || (u === G.boss && !G.bossWon && !u.reborn));   // a fallen boss is resolved by the campaign step
   G.fx.forEach(f => f.l -= dt);
   G.fx = G.fx.filter(f => f.l > 0);
@@ -862,11 +940,11 @@ function step(dt) {
 }
 // Detour around intact structures rather than pushing directly into them.
 function move(u, x, y, dt) {
-  [x, y] = waypoint(u, x, y);
+  if (!u.fly) [x, y] = waypoint(u, x, y);
   const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy);
   if (d < .001) return;
   let nx = dx / d, ny = dy / d;
-  for (const t of G.tw) {
+  for (const t of u.fly ? [] : G.tw) {
     if (t.hp <= 0 || Math.hypot(x - t.x, y - t.y) < .1) continue;
     const ox = t.x - u.x, oy = t.y - u.y, dd = Math.hypot(ox, oy), clear = t.rad + u.rad + 5, forward = ox * nx + oy * ny, side = ox * ny - oy * nx;
     if (dd > clear + 28 || forward <= 0 || forward > d || Math.abs(side) >= clear) continue;
@@ -887,7 +965,7 @@ function move(u, x, y, dt) {
     nx /= n; ny /= n;
     break;
   }
-  const amount = Math.min(d, u.s * dt * (G.stage ? CDCampaign.speed(G, u) : 1)), ox = u.x, oy = u.y;
+  const amount = Math.min(d, u.s * dt * (u.rallyT > 0 ? RALLY.speed : 1) * (G.stage ? CDCampaign.speed(G, u) : 1)), ox = u.x, oy = u.y;
   u.x += nx * amount; u.y += ny * amount;
   constrain(u, ox, oy);
   if (amount > .001) u.moving = true;
@@ -895,15 +973,26 @@ function move(u, x, y, dt) {
 function act(u, dt) {
   if (u.hp <= 0) return;
   if (u.freezeT > 0) { u.attacking = false; return; }              // frozen or casting (campaign only)
-  u.cd -= dt; u.attacking = false;
+  if (u.wall) { u.life -= dt; if (u.life <= 0) u.hp = 0; return; }
+  u.cd -= dt * (u.rallyT > 0 ? RALLY.attack : 1); u.attacking = false;
+  if (u.call) { u.callT = (u.callT === undefined ? 2.2 : u.callT) - dt * (u.rallyT > 0 ? RALLY.attack : 1); if (u.callT <= 0) { u.callT = u.call; callMinion(u); } }
   // On a bridge deck nobody stops to fight: finish the crossing first, so the deck can clear for its cycle.
-  if (G.br && inRift(u.y, u.rad) && deckAt(u.x, u.rad)) { const b = deckAt(u.x, u.rad), dir = deckDir(u); move(u, laneX(b, u, dir), RIFT.y + dir * (RIFT.half + u.rad + 4), dt); return; }
+  if (!u.fly && G.br && inRift(u.y, u.rad) && deckAt(u.x, u.rad)) { const b = deckAt(u.x, u.rad), dir = deckDir(u); move(u, laneX(b, u, dir), RIFT.y + dir * (RIFT.half + u.rad + 4), dt); return; }
+  if (u.heal) {                                                    // 6.0 priest: the most wounded ally in reach comes first; she stays while someone needs her
+    let hurt = null, low = .97;
+    for (const o of G.u) if (o !== u && o.team === u.team && o.hp > 0 && !o.wall && o.hp < o.max && dist(u, o) - o.rad <= u.r) { const k = o.hp / o.max; if (k < low) { low = k; hurt = o; } }
+    if (hurt) {
+      u.targetX = hurt.x; u.targetY = hurt.y; u.attacking = true;
+      if (u.cd <= 0) { u.cd = u.as; u.attackSeq++; hurt.hp = Math.min(hurt.max, hurt.hp + u.heal); G.fx.push({ k: 'c', x: hurt.x, y: hurt.y, r: 12, l: .3, card: 'heal', team: u.team }); }
+      return;
+    }
+  }
   let target = null, bd = Infinity;
   const center = u.path === 'center' && !u.bonus, flank = u.path === 'left' || u.path === 'right', before = u.team ? u.y < 325 : u.y > 235;
   // Attack near opponents; central squads do not abandon the shrine for remote targets.
   if (!u.bld) for (const o of G.u) {
     if (o === u || o.team === u.team || o.hp <= 0) continue;
-    const d = dist(u, o) - o.rad, reach = center ? Math.max(u.r, 32) : Math.max(85, u.r);
+    const d = dist(u, o) - o.rad, reach = center ? Math.max(u.r, 32) : u.fly ? 38 : Math.max(85, u.r);
     if (d < bd && d <= reach && (!center || dist(o, SHRINE) < 85 || d <= u.r)) { bd = d; target = o; }
   }
   // Buildings are engaged opportunistically, or become the destination after the route.
@@ -940,6 +1029,7 @@ function act(u, dt) {
   if (target && target.hp > 0) { u.targetX = target.x; u.targetY = target.y; move(u, target.x, target.y, dt); }
 }
 function tow(t, dt) {
+  if (t.frz > 0) { t.frz = Math.max(0, t.frz - dt); return; }
   t.cd -= dt;
   let target = null, bd = t.r;
   for (const o of G.u) if (o.team !== t.team && o.hp > 0) { const d = dist(t, o); if (d < bd) { bd = d; target = o; } }
@@ -948,13 +1038,13 @@ function tow(t, dt) {
 function sep() {
   for (let i = 0; i < G.u.length; i++) for (let j = i + 1; j < G.u.length; j++) {
     const a = G.u[i], b = G.u[j];
-    if (a.hp <= 0 || b.hp <= 0) continue;
+    if (a.hp <= 0 || b.hp <= 0 || !a.fly !== !b.fly || (a.wall && b.wall)) continue;
     let dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy);
     const m = a.rad + b.rad;
     if (d >= m) continue;
     if (d < .001) { dx = 1; dy = 0; d = 1; }
     const f = (m - d) / d * .25, ax = a.x, ay = a.y, bx = b.x, by = b.y;
-    a.x += dx * f; a.y += dy * f; b.x -= dx * f; b.y -= dy * f;
+    if (a.wall) { b.x -= dx * f * 2; b.y -= dy * f * 2; } else if (b.wall) { a.x += dx * f * 2; a.y += dy * f * 2; } else { a.x += dx * f; a.y += dy * f; b.x -= dx * f; b.y -= dy * f; }
     constrain(a, ax, ay); constrain(b, bx, by);
   }
 }
@@ -968,6 +1058,7 @@ function nextStepTip(r, st) {
   const crystalGap = st.crystal[1] - st.crystal[0];
   if (r < 0 && crystalGap > 20) return 'Враг дольше держал святилище. Веди в центр тяжёлых бойцов: решает вес отряда, а не число.';
   if (r < 0 && st.obelisks[0] === 0) return 'Ты не разрушил ни одного обелиска. Колосс и Громила лучше всего ломают башни.';
+  if (r < 0 && st.obelisks[1] >= 1 && S.own.includes('wall') && !S.deck.includes('wall')) return 'Враг прорвал оборону. Возьми в отряд Стену: она задержит его у обелиска.';
   if (r < 0 && st.obelisks[1] >= 1) return 'Враг прорвал оборону. Держи Стража или Лучников у своих обелисков.';
   if (r > 0 && S.difficulty !== 'hard' && S.difficulty !== 'auto' && S.streak >= 3) return `${S.streak} победы подряд — попробуй сложность выше на главном экране.`;
   return upgradeTip() || (r > 0 ? 'Чтобы ускорить победу, разрушь обелиск: ядро врага станет уязвимее.' : 'Метеорит и Искра по кристаллу замораживают захват врага.');
@@ -997,7 +1088,7 @@ function end() {
   if (typeof CDMeta !== 'undefined' && S.meta) { meta = CDMeta.onMatchEnd(S, match); reward = meta.cubes; }
   else { reward = r > 0 ? 30 : 12; S.cubes += reward; }
   const camp = stage ? CDCampaign.finish(G, S, match) : null;
-  if (camp) { reward += camp.cubes; if (meta) { meta.cubes += camp.cubes; meta.shards = (meta.shards || 0) + camp.shards; if (camp.cubes) meta.lines.push(['Поход', camp.cubes]); } }
+  if (camp) { reward += camp.cubes; if (meta) { meta.cubes += camp.cubes; meta.shards = (meta.shards || 0) + camp.shards; if (camp.cubes) meta.lines.push([camp.label || 'Поход', camp.cubes]); } }
   G.campResult = camp;
   const got = grantAchievements(match);
   const bonus = got.reduce((n, x) => n + x.r, 0), bonusShards = got.reduce((n, x) => n + (x.s || 0), 0), lgAfter = leagueOf(S.tr);
@@ -1011,7 +1102,7 @@ function end() {
     <p class="res-rank"${stage ? ' hidden' : ''}>${trophyDelta > 0 ? '+' : ''}${trophyDelta} <i class="trophy-ic" aria-hidden="true"></i> · ${S.tr} · ${lgAfter.n}${lgAfter !== lgBefore ? ' — новая лига!' : ''}${S.streak >= 2 ? ` · серия ${S.streak}` : ''}</p>
     ${got.length ? `<p class="res-ach">${got.length > 1 ? 'Достижения' : 'Достижение'}: ${got.map(x => `«${x.n}»`).join(', ')} <b>+${bonus} кубов${bonusShards ? ` · +${bonusShards} осколков` : ''}</b></p>` : ''}
     ${meta && typeof CDMetaUI !== 'undefined' ? CDMetaUI.resultBlock(meta, got) : ''}`;
-  $('#rhint').textContent = stage && r < 0 && stage.boss ? CDCampaign.BOSSES[stage.boss].tip : nextStepTip(r, st);
+  $('#rhint').textContent = stage && stage.abyss && r > 0 ? 'Выбери дар: он останется с тобой до конца забега.' : stage && r < 0 && stage.boss ? CDCampaign.BOSSES[stage.boss].tip : nextStepTip(r, st);
   if (window.CDCampaignUI) CDCampaignUI.onResult(G, camp);
   $('#pausemenu').hidden = true;
   const game = G;
@@ -1028,12 +1119,31 @@ function prepareAssets() {
   if (!assetsLoading) assetsLoading = Promise.resolve().then(() => V.prepare ? V.prepare() : null).then(() => { assetsReady = true; }).catch(e => { assetsLoading = null; throw e; });
   return assetsLoading;
 }
+/* Build 75: the loading screen before a battle. The first battle (and the first one in every realm) needs its graphics
+   prepared; that used to happen silently after the tap, so the game looked frozen. Now the player sees the progress. */
+const LOAD_TIPS = ['Страж держит удар впереди, а Маг бьёт из-за его спины', 'Колосс ломает башни быстрее всех', 'Займи святилище в центре, и на твою сторону встанет хранитель', 'Обелиск врага пал? Его ядро стало уязвимее', 'Стая задержит крупного бойца, пока башни стреляют', 'Заклинание можно бросить в любую точку поля', 'В последнюю минуту руны заряжаются вдвое быстрее'];
+async function battleReady() {
+  await prepareAssets();
+  if (!V.warm) return () => {};
+  if (window.CDQuality && CDQuality.beforeBattle) CDQuality.beforeBattle();
+  if (!V.needsWarm()) return () => {};
+  const el = $('#battle-load'), bar = el && el.querySelector('i'), pct = el && el.querySelector('em');
+  const show = k => { if (bar) bar.style.transform = `scaleX(${k.toFixed(3)})`; if (pct) pct.textContent = Math.round(k * 100) + '%'; };
+  if (el) { show(0); el.querySelector('p').textContent = LOAD_TIPS[Math.floor(Math.random() * LOAD_TIPS.length)]; el.hidden = false; el.classList.remove('out'); }
+  await new Promise(r => { let ok = false; const go = () => { if (!ok) { ok = true; r(); } }; requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 500); });   // let the screen appear first
+  try { await V.warm(show); } catch (e) { console.warn('Battle warm-up:', e.message); }        // only a preparation: the battle starts anyway
+  return () => {                                                    // called after start(): fades out once the arena has really been drawn
+    if (!el) return;
+    const out = () => { el.classList.add('out'); setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 320); };
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(out))); setTimeout(() => { if (!el.hidden && !el.classList.contains('out')) out(); }, 2500);
+  };
+}
 const playButton = $('#play'), loadStatus = $('#loadstatus');
 function status(text) { loadStatus.textContent = text; }
 playButton.onclick = async () => {
   if (!V.ok) { status('3D-движок не загрузился. Обнови страницу и проверь, что WebGL включён.'); return; }
   playButton.disabled = true;
-  try { status(assetsReady ? '' : 'Загрузка 3D-моделей…'); await prepareAssets(); status(''); start(); }
+  try { status(assetsReady ? '' : 'Загрузка 3D-моделей…'); const done = await battleReady(); status(''); try { start(); } finally { done(); } }
   catch (e) {
     console.error('Asset loading:', e);
     if (G) { if (raf) cancelAnimationFrame(raf); raf = 0; if (V.stop) V.stop(); G = null; $('#game').hidden = true; $('#res').hidden = true; }
@@ -1096,7 +1206,8 @@ function upd() {
   }
   const boost = G.rage[0] > 0 || fin;
   const full = alive(0) >= UNIT_LIMIT;
-  const key2 = G.hand.map(id => Math.ceil(G.cool[0][id] * 10)).join(',') + '|' + G.sel + '|' + boost + '|' + full;
+  const often = window.CDQuality && CDQuality.level && CDQuality.level() === 0 ? 4 : 10;      // a slow phone redraws the charge bars less often
+  const key2 = G.hand.map(id => Math.ceil(G.cool[0][id] * often)).join(',') + '|' + G.sel + '|' + boost + '|' + full;
   if (h.runes !== key2) {
     $('#hand').classList.toggle('boost', boost);
     [...$('#hand').children].forEach((el, i) => {

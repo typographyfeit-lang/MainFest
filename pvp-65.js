@@ -31,7 +31,8 @@
     return { name: pf.name || 'Хранитель', av: (S.meta && S.meta.cosm && S.meta.cosm.avatar) || 'av-guard' };
   };
   const avatar = id => (window.CDMetaUI && CDMetaUI.avatar ? CDMetaUI.avatar(id || 'av-guard') : '<span class="av"></span>');
-  const inviteLink = id => `${location.origin}${location.pathname}?room=${encodeURIComponent(id)}`;
+  // 5.1: inside the app the page address is internal, so the invitation points to the public site (the friend plays there or pastes the link in the app).
+  const inviteLink = id => `${window.CDNative && CDNative.site ? CDNative.site : location.origin + location.pathname}?room=${encodeURIComponent(id)}`;
   const roomFromText = t => { t = String(t || '').trim(); const m = t.match(/[?&]room=([A-Za-z0-9_-]{6,24})/); return m ? m[1] : /^[A-Za-z0-9_-]{6,24}$/.test(t) ? t : ''; };
 
   /* ------------------------------------------------------------------ соединение */
@@ -264,19 +265,19 @@
   async function copyLink() {
     const link = inviteLink(P.room.id), inp = $('#pvp-link');
     let ok = false;
-    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(link); ok = true; } } catch (_) {}
+    try { if (navigator.clipboard && (window.isSecureContext || window.CDNative)) { await navigator.clipboard.writeText(link); ok = true; } } catch (_) {}
     if (!ok && inp) { try { inp.focus(); inp.select(); inp.setSelectionRange(0, link.length); ok = document.execCommand('copy'); } catch (_) {} }
     if (ok) { P.copied = performance.now(); render(); setTimeout(render, 2600); toast('Ссылка скопирована'); }
     else { if (inp) { inp.focus(); inp.select(); } toast('Выдели ссылку и скопируй вручную'); }
   }
   async function shareLink() {
-    const link = inviteLink(P.room.id), data = { title: 'Crystal Dominion — дуэль', text: `${me().name} зовёт тебя на дуэль 1 на 1 в Crystal Dominion!`, url: link };
+    const link = inviteLink(P.room.id), data = { title: 'Светорун — дуэль', text: `${me().name} зовёт тебя на дуэль 1 на 1 в игре «Светорун»!`, url: link };
     if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     copyLink();
   }
 
   /* ------------------------------------------------------------------ сетевой бой */
-  const UF = ['x', 'y', 'hp', 'max', 'moving', 'attackSeq', 'targetX', 'targetY', 'attacking', 's'];
+  const UF = ['x', 'y', 'hp', 'max', 'moving', 'attackSeq', 'targetX', 'targetY', 'attacking', 's', 'freezeT', 'rallyT'];
   function beginMatch(m) {
     const resume = P.match && P.match.side === m.side && G && G.net;
     P.side = m.side; P.view = 'match'; P.result = null;
@@ -287,11 +288,11 @@
     P.match = { side: m.side, foe: m.foe, deck: m.deck, foeDeck: m.foeDeck, arena: m.arena, prevWorld, units: new Map(), seq: 0, pending: new Map(), snapAt: 0, gap: 66, lastFrame: performance.now(), paused: false, foeOnline: true, started: false, goAt: 0 };
     const st = $('#loadstatus');
     if (st) st.textContent = 'Загрузка арены для дуэли…';
-    (typeof prepareAssets === 'function' ? prepareAssets() : Promise.resolve()).then(() => {
-      if (!P.match) return;
+    if (window.CDRoyal && CDRoyal.select && WORLDS.includes(m.arena)) CDRoyal.select(m.arena);   // before the loading screen, so the right arena is prepared
+    (typeof battleReady === 'function' ? battleReady() : Promise.resolve(() => {})).then(done => {
+      if (!P.match) { done(); return; }
       if (st) st.textContent = '';
-      if (window.CDRoyal && CDRoyal.select && WORLDS.includes(m.arena)) CDRoyal.select(m.arena);
-      startNet(P.match);
+      try { startNet(P.match); } finally { done(); }
       N.send({ t: 'loaded' });
     }).catch(() => { if (st) st.textContent = 'Не удалось загрузить модели — обнови страницу.'; });
   }
@@ -349,7 +350,7 @@
       const [id, card, team, bonus] = r, c = CARDS[card] || {};
       let u = pm.units.get(id), fresh = !u;
       if (fresh) {
-        u = { ...c, id: card, uid: id, team: MT(team), bonus: !!bonus, rad: bonus ? 19 : c.big ? 19 : c.k > 2 ? 10 : 12, path: 'center', attackSeq: 0 };
+        u = { ...c, id: card, uid: id, team: MT(team), bonus: !!bonus, rad: bonus ? 19 : c.big ? 19 : c.wall ? 11 : c.k > 2 ? 10 : 12, path: 'center', attackSeq: 0 };
         pm.units.set(id, u); G.u.push(u);
       }
       for (let i = 0; i < UF.length; i++) setField(u, i, r[4 + i]);
